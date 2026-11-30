@@ -1,0 +1,15 @@
+name: Auto Merge Trial Push
+
+on:
+    push:
+        branches:
+            - ci/auto-merge-trial-base
+
+permissions:
+    contents: read
+
+jobs:
+    observe:
+        runs-on: ubuntu-latest
+        steps:
+            - run: echo "Test branch push was observed."

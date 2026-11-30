@@ -1,0 +1,86 @@
+name: Trusted PR Auto Merge
+
+on:
+    pull_request_target:
+        branches:
+            - main
+            - ci/auto-merge-trial-base
+        types: [opened, reopened, synchronize, ready_for_review, edited]
+
+permissions:
+    contents: read
+    pull-requests: read
+
+concurrency:
+    group: trusted-auto-merge-${{ github.event.pull_request.number }}
+    cancel-in-progress: false
+
+jobs:
+    auto-merge:
+        if: >-
+            github.repository == 'bbc/bug' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            !github.event.pull_request.draft &&
+            (github.event.pull_request.user.login == 'geoffhouse' ||
+             github.event.pull_request.user.login == 'dependabot[bot]')
+        runs-on: ubuntu-latest
+        steps:
+            - name: Fetch Dependabot metadata
+              if: github.event.pull_request.user.login == 'dependabot[bot]'
+              id: metadata
+              uses: dependabot/fetch-metadata@v2
+              with:
+                  github-token: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Enable auto-merge
+              if: >-
+                  github.event.pull_request.user.login == 'geoffhouse' ||
+                  steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
+                  steps.metadata.outputs.update-type == 'version-update:semver-patch'
+              env:
+                  GH_TOKEN: ${{ secrets.RELEASE_PR_TOKEN }}
+                  PR_ID: ${{ github.event.pull_request.node_id }}
+                  PR_NUMBER: ${{ github.event.pull_request.number }}
+                  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+                  BASE_REF: ${{ github.event.pull_request.base.ref }}
+                  AUTHOR: ${{ github.event.pull_request.user.login }}
+              run: |
+                  if [[ -z "$GH_TOKEN" ]]; then
+                      echo "::error::RELEASE_PR_TOKEN is required; Dependabot-triggered runs need it as a Dependabot secret too."
+                      exit 1
+                  fi
+
+                  branch=$(printf '%s' "$BASE_REF" | jq -sRr @uri)
+                  rules=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/rules/branches/$branch")
+                  if ! jq -e '
+                      any(.[][]; .type == "merge_queue" and .parameters.grouping_strategy == "ALLGREEN" and .parameters.max_entries_to_merge == 1) and
+                      any(.[][]; .type == "required_status_checks" and .parameters.strict_required_status_checks_policy == true and
+                          any(.parameters.required_status_checks[]; .context == "required" and .integration_id == 15368))
+                  ' <<< "$rules" >/dev/null; then
+                      echo "::error::The target branch must require the CI check on up-to-date branches and a single-PR, all-green merge queue."
+                      exit 1
+                  fi
+
+                  pr=$(gh api graphql -f id="$PR_ID" -f query='
+                      query($id: ID!) {
+                          node(id: $id) {
+                              ... on PullRequest {
+                                  state isDraft headRefOid baseRefName isInMergeQueue
+                                  author { login }
+                                  headRepository { nameWithOwner }
+                                  autoMergeRequest { enabledAt }
+                              }
+                          }
+                      }')
+                  if ! jq -e --arg head "$HEAD_SHA" --arg base "$BASE_REF" --arg author "$AUTHOR" --arg repo "$GITHUB_REPOSITORY" '
+                      .data.node | .state == "OPEN" and .isDraft == false and .headRefOid == $head and
+                      .baseRefName == $base and .author.login == $author and .headRepository.nameWithOwner == $repo
+                  ' <<< "$pr" >/dev/null; then
+                      echo "::error::The PR changed since this workflow was triggered; refusing to enable auto-merge."
+                      exit 1
+                  fi
+                  if jq -e '.data.node.isInMergeQueue or (.data.node.autoMergeRequest != null)' <<< "$pr" >/dev/null; then
+                      echo "Auto-merge is already enabled or the PR is in the merge queue."
+                      exit 0
+                  fi
+                  gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --auto --match-head-commit "$HEAD_SHA"
