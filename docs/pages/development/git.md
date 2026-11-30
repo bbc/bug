@@ -57,4 +57,4 @@ To keep our codebase clean, maintainable, and easy to collaborate on, we recomme
 
 ## Module versioning
 
-Automatic module version and changelog updates are paused while the release workflow is replaced. Module versions are recorded in each module's `module.json` and displayed to users when updates are available.
+When release automation is enabled, runtime changes are batched into a generated version pull request. Each affected module's `module.json` patch version is incremented once, and its changelog links to the relevant commits. Module-prefixed commit messages are not required. The workflow is disabled until the prerequisites in the Documentation Workflow page are met.

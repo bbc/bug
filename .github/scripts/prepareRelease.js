@@ -50,7 +50,7 @@ function releaseBaseline(version) {
     const tag = `refs/tags/v${version}`;
     const taggedCommit = git("rev-parse", "--verify", `${tag}^{commit}`);
     if (version === "3.1.93" && taggedCommit === "f5b3a63141f54e5dff9757277ffd36fabaa0347b") {
-        return "5433a0bbe5ebcac7d1698e8c5ab58e75495fe03a";
+        return "4266870bb061479d617d8296a66c8407d9c04cf2";
     }
 
     const taggedVersion = JSON.parse(git("show", `${taggedCommit}:package.json`)).version;
@@ -78,9 +78,9 @@ function changelog(file, version, commits, moduleName) {
 }
 
 function main() {
-    const [base, head] = process.argv.slice(2);
-    if (process.argv.length !== 4 || !/^[0-9a-f]{40}$/.test(base || "") || !/^[0-9a-f]{40}$/.test(head || "")) {
-        throw new Error("Usage: node .github/scripts/prepareRelease.js <base SHA> <head SHA>");
+    const [head] = process.argv.slice(2);
+    if (process.argv.length !== 3 || !/^[0-9a-f]{40}$/.test(head || "")) {
+        throw new Error("Usage: node .github/scripts/prepareRelease.js <head SHA>");
     }
     if (git("rev-parse", "HEAD") !== head) {
         throw new Error("HEAD must be the specified release source SHA");
@@ -88,14 +88,11 @@ function main() {
     if (git("status", "--porcelain", "--untracked-files=all")) {
         throw new Error("Release preparation requires a clean working tree");
     }
-    if (!git("rev-list", "--first-parent", head).split("\n").includes(base)) {
-        throw new Error("The release baseline must be on the source commit's first-parent history");
-    }
     const root = readJson("package.json");
     const nextVersion = bump(root.data.version, "package.json");
-    const expectedBaseline = releaseBaseline(root.data.version);
-    if (base !== expectedBaseline) {
-        throw new Error(`Expected release baseline ${expectedBaseline}, got ${base}`);
+    const base = releaseBaseline(root.data.version);
+    if (!git("rev-list", "--first-parent", head).split("\n").includes(base)) {
+        throw new Error("The release baseline must be on the source commit's first-parent history");
     }
 
     const hashes = git("rev-list", "--first-parent", `${base}..${head}`).split("\n").filter(Boolean);

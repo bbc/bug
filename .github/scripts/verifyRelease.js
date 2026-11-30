@@ -46,7 +46,7 @@ function main() {
     try {
         git(root, "worktree", "add", "--detach", worktree, base);
         added = true;
-        execFileSync(process.execPath, [path.join(root, ".github/scripts/prepareRelease.js"), release.base, base], {
+        execFileSync(process.execPath, [path.join(root, ".github/scripts/prepareRelease.js"), base], {
             cwd: worktree,
             stdio: "inherit",
             env: { ...process.env, VERIFY_RELEASE_COMMIT: head },
