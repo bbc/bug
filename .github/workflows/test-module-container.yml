@@ -14,6 +14,8 @@ on:
         paths:
             - "src/modules/**"
             - "src/server/core/**"
+            - "scripts/module-test-discovery.js"
+            - ".github/scripts/discoverModuleTests.js"
             - ".github/workflows/test-module-container.yml"
     workflow_dispatch:
 
@@ -39,7 +41,6 @@ jobs:
         outputs:
             matrix: ${{ steps.discover.outputs.matrix }}
             has_modules: ${{ steps.discover.outputs.has_modules }}
-            selected_modules: ${{ steps.discover.outputs.selected_modules }}
             module_count: ${{ steps.discover.outputs.module_count }}
         steps:
             - name: checkout repository
@@ -47,118 +48,12 @@ jobs:
               with:
                   fetch-depth: 0
 
-            - name: set commit range
-              id: commit-range
-              shell: bash
-              run: |
-                  base_sha="${{ github.event.before }}"
-                  head_sha="${{ github.sha }}"
-                  if [[ "$base_sha" =~ ^0+$ ]]; then
-                      base_sha="$(git rev-parse "$head_sha^")"
-                  fi
-                  echo "base_sha=$base_sha" >> "$GITHUB_OUTPUT"
-                  echo "head_sha=$head_sha" >> "$GITHUB_OUTPUT"
-
             - name: discover changed and testable modules
               id: discover
               env:
-                  BASE_SHA: ${{ steps.commit-range.outputs.base_sha }}
-                  HEAD_SHA: ${{ steps.commit-range.outputs.head_sha }}
-                  GITHUB_EVENT_NAME: ${{ github.event_name }}
-              run: |
-                  node <<'NODE'
-                  const fs = require("fs");
-                  const path = require("path");
-                  const { execSync } = require("child_process");
-
-                  const baseSha = process.env.BASE_SHA;
-                  const headSha = process.env.HEAD_SHA;
-                  const eventName = process.env.GITHUB_EVENT_NAME;
-
-                  let changedFiles = [];
-                  try {
-                      const diff = execSync(`git diff --name-only ${baseSha} ${headSha}`, { encoding: "utf8" });
-                      changedFiles = diff.split("\n").map((s) => s.trim()).filter(Boolean);
-                  } catch {
-                      changedFiles = [];
-                  }
-
-                  const changedModules = Array.from(
-                      new Set(
-                          changedFiles
-                              .map((file) => {
-                                  const match = file.match(/^src\/modules\/([^/]+)\//);
-                                  return match ? match[1] : null;
-                              })
-                              .filter(Boolean)
-                      )
-                  );
-
-                  const coreChanged =
-                      eventName === "workflow_dispatch" ||
-                      changedFiles.some((file) => file.startsWith("src/server/core/"));
-
-                  const modulesRoot = path.join("src", "modules");
-                  const testableModules = [];
-
-                  function hasTestFiles(dirPath) {
-                      const stack = [dirPath];
-
-                      while (stack.length > 0) {
-                          const current = stack.pop();
-                          const entries = fs.readdirSync(current, { withFileTypes: true });
-
-                          for (const entry of entries) {
-                              if (entry.name === "node_modules" || entry.name.startsWith(".")) {
-                                  continue;
-                              }
-
-                              const fullPath = path.join(current, entry.name);
-                              if (entry.isDirectory()) {
-                                  stack.push(fullPath);
-                                  continue;
-                              }
-
-                              if (/\.(test|spec)\.[cm]?[jt]sx?$/.test(entry.name)) {
-                                  return true;
-                              }
-                          }
-                      }
-
-                      return false;
-                  }
-
-                  for (const moduleName of fs.readdirSync(modulesRoot)) {
-                      const containerPath = path.join(modulesRoot, moduleName, "container");
-                      const packagePath = path.join(modulesRoot, moduleName, "container", "package.json");
-                      if (!fs.existsSync(packagePath)) {
-                          continue;
-                      }
-
-                      try {
-                          const pkg = JSON.parse(fs.readFileSync(packagePath, "utf8"));
-                          if (pkg?.scripts?.test && hasTestFiles(containerPath)) {
-                              testableModules.push(moduleName);
-                          }
-                      } catch {
-                          // Skip invalid package.json files.
-                      }
-                  }
-
-                  const selected = coreChanged
-                      ? testableModules
-                      : testableModules.filter((moduleName) => changedModules.includes(moduleName));
-
-                  const matrix = selected.map((moduleName) => ({
-                      module: moduleName,
-                  }));
-
-                  const out = process.env.GITHUB_OUTPUT;
-                  fs.appendFileSync(out, `matrix=${JSON.stringify(matrix)}\n`);
-                  fs.appendFileSync(out, `has_modules=${matrix.length > 0}\n`);
-                  fs.appendFileSync(out, `selected_modules=${selected.join(",")}\n`);
-                  fs.appendFileSync(out, `module_count=${matrix.length}\n`);
-                  NODE
+                  BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+                  HEAD_SHA: ${{ github.sha }}
+              run: node .github/scripts/discoverModuleTests.js
 
     module-tests:
         name: Module Tests
@@ -174,35 +69,21 @@ jobs:
               uses: actions/checkout@v6
 
             - name: module under test
+              env:
+                  MODULE: ${{ matrix.module }}
               run: |
-                  echo "Testing module: ${{ matrix.module }}"
+                  echo "Testing module: $MODULE"
 
             - name: setup node
               uses: actions/setup-node@v6
               with:
                   node-version: 22
 
-            - name: ensure module test Dockerfile exists
-              run: |
-                  dockerfile_path="src/modules/${{ matrix.module }}/container/Dockerfile.test"
-                  if [[ -f "$dockerfile_path" ]]; then
-                      echo "Using existing test Dockerfile at $dockerfile_path"
-                      exit 0
-                  fi
-
-                  echo "No test Dockerfile found at $dockerfile_path, creating CI test Dockerfile"
-                  cat > "$dockerfile_path" <<EOF_DOCKER
-                  FROM node:22-alpine
-                  WORKDIR /home/node/module
-                  COPY src/server/core ./core
-                  COPY src/modules/${{ matrix.module }}/container ./
-                  RUN npm install
-                  CMD ["npm", "run", "development"]
-                  EOF_DOCKER
-
             - name: run tests for module
+              env:
+                  MODULE: ${{ matrix.module }}
               run: |
-                  cd "src/modules/${{ matrix.module }}/container"
+                  cd "src/modules/$MODULE/container"
                   npm ci
                   npm run test
 
@@ -214,7 +95,7 @@ jobs:
         steps:
             - name: print skip reason
               run: |
-                  echo "No changed modules with both a test script and test files were detected. Module count: ${{ needs.discover-modules.outputs.module_count }}"
+                  echo "No container tests selected. See the discovery summary for modules without tests or containers."
 
     slack-finish:
         name: Slack final status
