@@ -97,7 +97,11 @@ When enabled, the workflow:
 1. Prepares a version pull request for remaining runtime changes. Affected modules are bumped once per batch, with commit links in their changelogs. Commit-message prefixes are not required.
 1. Publishes the merged version commit after its own push CI succeeds. The image's revision label, Git tag, and recorded image digest identify that commit.
 
-CI regenerates release metadata from the version pull request's exact base and rejects stale or altered output. The pull request still needs to be merged normally; automatic merging is not yet configured.
+CI regenerates release metadata from the version pull request's exact base and rejects stale or altered output. The generated PR is eligible for trusted-PR auto-merge and must pass the required checks and merge queue.
+
+The trusted-PR workflow enables auto-merge for non-draft, same-repository PRs by BBC organization members and for Dependabot minor or patch updates. Fork PRs and other authors are not auto-merged. Mark work as draft to prevent automatic merging. The workflow checks that the target branch still requires the `required` check on up-to-date branches and a single-PR, all-green merge queue; it never bypasses those rules.
+
+`RELEASE_PR_TOKEN` is also needed as a Dependabot secret for Dependabot-triggered runs. Store the token through GitHub settings, not in source or chat. Auto-merge will fail explicitly if the token is unavailable.
 
 Release selection excludes Markdown, test files, and test-only directories. Shared manifests and module assets are treated as runtime inputs, so a test-only edit to a shared manifest can still trigger a release.
 
