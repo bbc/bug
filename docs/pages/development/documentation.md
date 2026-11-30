@@ -88,11 +88,31 @@ This means module docs are regenerated at publish time, not manually curated in 
 
 ### Version and Changelog Automation
 
-Automatic version and changelog updates and stable image publishing are paused while their replacement is developed. Nightly image publishing remains active.
+The stable release workflow (`.github/workflows/release.yml`) is disabled unless the repository variable `RELEASE_AUTOMATION` is set to `enabled`. Nightly image publishing is separate.
 
-The replacement batch-preparation script, `.github/scripts/prepareRelease.js`, is not yet connected to a publishing workflow. It accepts explicit baseline and source commit SHAs, selects runtime changes by file path, and prepares versions, changelogs, and `.github/release.json` in a clean checkout of the source commit. The baseline must be the current app version's Git tag. For the initial migration only, the existing incorrect `v3.1.93` tag is replaced by the baseline immediately before the two pending Cisco SG commits.
+When enabled, the workflow:
 
-CI checks that app version changes and release metadata occur together. It regenerates the proposed release from the exact base commit and rejects stale, incomplete, or altered release changes. Release preparation does not publish an image or check whether an image tag already exists; it must not be used on its own to perform a release.
+1. Reconciles the latest `main` commit only after its push CI succeeds.
+1. Publishes any pending release commit after checking that exact commit passed push CI and its generated metadata is valid.
+1. Prepares a version pull request for remaining runtime changes. Affected modules are bumped once per batch, with commit links in their changelogs. Commit-message prefixes are not required.
+1. Publishes the merged version commit after its own push CI succeeds. The image's revision label, Git tag, and recorded image digest identify that commit.
+
+CI regenerates release metadata from the version pull request's exact base and rejects stale or altered output. The pull request still needs to be merged normally; automatic merging is not yet configured.
+
+Release selection excludes Markdown, test files, and test-only directories. Shared manifests and module assets are treated as runtime inputs, so a test-only edit to a shared manifest can still trigger a release.
+
+Before enabling the workflow:
+
+- Configure `main` to require the `required` check on up-to-date branches. The workflow refuses to run without this rule.
+- Add `RELEASE_PR_TOKEN` as a repository secret. Use a token with contents and pull-request write access so generated pull requests trigger CI. Do not put the token in source or chat.
+- Ensure no other publisher writes stable version tags or `latest`. GHCR tags are mutable, and the workflow's conflict checks cannot prevent a simultaneous independent writer from changing a tag between a check and a write.
+- Verify that failing checks block merges. An account with ruleset bypass privileges can bypass these safeguards; do not use bypass to merge a release.
+
+Then set `RELEASE_AUTOMATION` to `enabled` and run the Release workflow on `main`. Manual runs still require successful push CI for the exact commits they process.
+
+Publication keeps a `sha-<commit>` staging tag for recovery. It refuses conflicting version tags, records the image digest in an annotated Git tag, and does not move `latest` backwards. If a release fails partway through, rerun the Release workflow; do not delete the staging image or rewrite the Git tag.
+
+For the first batch only, the existing incorrect `v3.1.93` Git tag is bypassed in favour of the commit recorded in the published `3.1.93` image. The batch includes the pending Cisco SG and Pinger changes. Do not merge the old generated Cisco SG pull request separately.
 
 ---
 
