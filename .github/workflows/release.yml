@@ -27,6 +27,9 @@ jobs:
               github.event.workflow_run.conclusion == 'success') ||
              (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
         runs-on: ubuntu-latest
+        env:
+            SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+            SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
         steps:
             - name: Require release PR credentials
               env:
@@ -73,6 +76,14 @@ jobs:
               env:
                   RELEASE_SHA: ${{ steps.commits.outputs.release }}
               run: node .github/scripts/verifyRelease.js "$(git rev-parse "$RELEASE_SHA^1")" "$RELEASE_SHA"
+
+            - name: Post Slack start message
+              id: slack
+              if: steps.ci.outputs.ready == 'true' && steps.commits.outputs.release != ''
+              continue-on-error: true
+              uses: ./source/.github/actions/slack-run-start
+              with:
+                  message_prefix: "Release ${{ steps.commits.outputs.version }}"
 
             - name: Check staged image
               id: stage
@@ -162,3 +173,13 @@ jobs:
                   body: |
                       Generated release metadata for the Checks-verified main commit.
                       The required CI check rejects this pull request if its base changes.
+
+            - name: Post Slack finish message
+              if: ${{ always() && steps.slack.outputs.ts != '' }}
+              continue-on-error: true
+              uses: ./source/.github/actions/slack-run-finish
+              with:
+                  ts: ${{ steps.slack.outputs.ts }}
+                  status: ${{ job.status }}
+                  message_prefix: "Release ${{ steps.commits.outputs.version }}"
+                  fail_on_error: "true"
