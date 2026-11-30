@@ -20,9 +20,28 @@ permissions:
 jobs:
     main-ci:
         runs-on: ubuntu-latest
+        timeout-minutes: 2
+        env:
+            SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+            SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
         outputs:
             green: ${{ steps.check.outputs.green }}
+            ts: ${{ steps.slack.outputs.ts }}
+            subject: ${{ steps.commit.outputs.subject }}
         steps:
+            - uses: actions/checkout@v6
+            - name: Identify commit
+              id: commit
+              run: |
+                  # Quotes and backslashes would break the Slack payload YAML.
+                  subject=$(git log -1 --format=%s "$GITHUB_SHA" | tr -d '"\\')
+                  echo "subject=$subject" >> "$GITHUB_OUTPUT"
+            - name: Post start message
+              id: slack
+              continue-on-error: true
+              uses: ./.github/actions/slack-run-start
+              with:
+                  message_prefix: "Nightly deploy on main: ${{ steps.commit.outputs.subject }}"
             - name: check latest main CI
               id: check
               env:
@@ -66,3 +85,43 @@ jobs:
                   labels: |
                       org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
                       org.opencontainers.image.revision=${{ github.sha }}
+
+    slack-finish:
+        if: ${{ always() && needs.main-ci.outputs.ts != '' }}
+        needs:
+            - main-ci
+            - docker
+        runs-on: ubuntu-latest
+        timeout-minutes: 2
+        continue-on-error: true
+        env:
+            SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+            SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
+        steps:
+            - uses: actions/checkout@v6
+            - name: Summarise deploy result
+              id: summary
+              env:
+                  GREEN: ${{ needs.main-ci.outputs.green }}
+                  DOCKER_RESULT: ${{ needs.docker.result }}
+              run: |
+                  status=failure
+                  extra_text=""
+                  if [[ "$DOCKER_RESULT" == success ]]; then
+                      status=success
+                  elif [[ "$GREEN" != true ]]; then
+                      status=cancelled
+                      extra_text=". Skipped: latest main CI is not green"
+                  elif [[ "$DOCKER_RESULT" == cancelled ]]; then
+                      status=cancelled
+                  fi
+                  echo "status=$status" >> "$GITHUB_OUTPUT"
+                  echo "extra_text=$extra_text" >> "$GITHUB_OUTPUT"
+            - name: Update Slack message
+              uses: ./.github/actions/slack-run-finish
+              with:
+                  ts: ${{ needs.main-ci.outputs.ts }}
+                  status: ${{ steps.summary.outputs.status }}
+                  message_prefix: "Nightly deploy on main: ${{ needs.main-ci.outputs.subject }}"
+                  extra_text: ${{ steps.summary.outputs.extra_text }}
+                  fail_on_error: "true"
