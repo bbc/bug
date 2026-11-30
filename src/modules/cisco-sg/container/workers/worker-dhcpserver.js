@@ -33,7 +33,7 @@ const main = async () => {
             const url = `http://${dhcpSource}:${modulePort}/api/capabilities/dhcp-server`;
             try {
                 // make the request
-                const response = await axios.get(url);
+                const response = await axios.get(url, { timeout: 5000 });
                 if (response?.data?.status === "success" && Array.isArray(response?.data?.data)) {
                     dhcpLeases = dhcpLeases.concat(response.data.data);
                 }
