@@ -9,9 +9,8 @@ on:
 
 permissions:
     actions: read
-    contents: write
+    contents: read
     packages: write
-    pull-requests: write
 
 concurrency:
     group: stable-release
@@ -27,6 +26,7 @@ jobs:
               github.event.workflow_run.conclusion == 'success') ||
              (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
         runs-on: ubuntu-latest
+        timeout-minutes: 30
         env:
             SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
             SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}

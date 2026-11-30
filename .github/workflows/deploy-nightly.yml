@@ -20,6 +20,7 @@ permissions:
 jobs:
     main-ci:
         runs-on: ubuntu-latest
+        timeout-minutes: 5
         outputs:
             green: ${{ steps.check.outputs.green }}
         steps:
@@ -34,6 +35,7 @@ jobs:
 
     docker:
         runs-on: ubuntu-latest
+        timeout-minutes: 60
         needs: main-ci
         if: needs.main-ci.outputs.green == 'true'
 
