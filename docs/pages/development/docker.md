@@ -25,7 +25,9 @@ Run `npm run test:modules:list` to list modules with container tests, or `npm ru
 
 The CI workflow runs client tests and build, server tests, and a production image build on pull requests to `main` and pushes to `main`. It also runs Docker tests for changed modules, or all testable modules when shared server core or module discovery changes, or the workflow is started manually. Its discovery summary distinguishes modules without container tests from modules without a container; neither is reported as tested. Client-only modules are covered separately by client tests where those tests exist.
 
-The existing individual test workflows remain active during the migration because the current release automation still depends on them. The new CI check does not yet gate releases.
+For pushes to `main`, CI posts a Slack message and updates it with the result. Notification failures are visible in the workflow logs but do not fail CI or block releases. Cancelled runs may not update their Slack message. Pull requests, merge queue checks, and manually started CI runs do not send this notification.
+
+CI also supports merge queue checks, comparing the merge group with its base to select module tests. Before enabling a queue, validate it on GitHub and configure it to merge at most one pull request at a time and only merge non-failing pull requests. Release metadata must still match its exact source commit: a release grouped with other changes may fail validation and need to be regenerated after those changes merge.
 
 ---
 

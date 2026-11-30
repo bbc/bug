@@ -1,0 +1,221 @@
+name: Release
+
+on:
+    workflow_run:
+        workflows: ["CI"]
+        types: [completed]
+        branches: [main]
+    workflow_dispatch:
+
+permissions:
+    actions: read
+    contents: write
+    packages: write
+    pull-requests: write
+
+concurrency:
+    group: stable-release
+    cancel-in-progress: false
+
+jobs:
+    release:
+        if: >-
+            github.event.repository.fork == false &&
+            vars.RELEASE_AUTOMATION == 'enabled' &&
+            ((github.event_name == 'workflow_run' &&
+              github.event.workflow_run.event == 'push' &&
+              github.event.workflow_run.conclusion == 'success') ||
+             (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+        runs-on: ubuntu-latest
+        steps:
+            - name: Require release PR credentials
+              env:
+                  RELEASE_PR_TOKEN: ${{ secrets.RELEASE_PR_TOKEN }}
+              run: |
+                  if [[ -z "$RELEASE_PR_TOKEN" ]]; then
+                      echo "::error::Set the RELEASE_PR_TOKEN secret before enabling release automation."
+                      exit 1
+                  fi
+
+            - name: Check out main
+              uses: actions/checkout@v6
+              with:
+                  ref: main
+                  path: source
+                  fetch-depth: 0
+
+            - name: Identify release commits
+              id: commits
+              working-directory: source
+              run: |
+                  echo "main=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+                  echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+                  echo "image=ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+                  if [[ -f .github/release.json ]]; then
+                      release=$(git log --first-parent -1 --format=%H -- .github/release.json)
+                      if [[ ! "$release" =~ ^[0-9a-f]{40}$ ]]; then
+                          echo "::error::Cannot find the release metadata commit."
+                          exit 1
+                      fi
+                      release_version=$(git show "$release:package.json" | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
+                      current_version=$(node -p "require('./package.json').version")
+                      if [[ "$release_version" != "$current_version" ]]; then
+                          echo "::error::Current version differs from the last release metadata commit."
+                          exit 1
+                      fi
+                      echo "release=$release" >> "$GITHUB_OUTPUT"
+                  fi
+
+            - name: Verify exact commits passed CI
+              id: ci
+              uses: actions/github-script@v7
+              env:
+                  MAIN_SHA: ${{ steps.commits.outputs.main }}
+                  RELEASE_SHA: ${{ steps.commits.outputs.release }}
+              with:
+                  script: |
+                      const rules = await github.paginate("GET /repos/{owner}/{repo}/rules/branches/{branch}", {
+                          ...context.repo,
+                          branch: "main",
+                          per_page: 100,
+                      });
+                      const strictRequired = rules.some(rule =>
+                          rule.type === "required_status_checks" &&
+                          rule.parameters?.strict_required_status_checks_policy === true &&
+                          rule.parameters.required_status_checks?.some(check => check.context === "required")
+                      );
+                      if (!strictRequired) {
+                          throw new Error("Main must require the 'required' check on up-to-date branches before releases can run.");
+                      }
+                      const main = (await github.rest.repos.getBranch({
+                          ...context.repo,
+                          branch: "main",
+                      })).data.commit.sha;
+                      if (main !== process.env.MAIN_SHA) {
+                          core.notice("Main advanced during release reconciliation; a later CI run will handle it.");
+                          core.setOutput("ready", "false");
+                          return;
+                      }
+                      async function passed(sha) {
+                          const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
+                              ...context.repo,
+                              workflow_id: "ci.yml",
+                              event: "push",
+                              head_sha: sha,
+                              per_page: 100,
+                          });
+                          const latest = runs
+                              .filter(run => run.head_sha === sha && run.head_branch === "main")
+                              .sort((a, b) => Date.parse(b.run_started_at || b.created_at) - Date.parse(a.run_started_at || a.created_at))[0];
+                          return latest?.status === "completed" && latest.conclusion === "success";
+                      }
+                      if (!(await passed(main))) {
+                          core.notice(`Waiting for successful main CI on ${main}.`);
+                          core.setOutput("ready", "false");
+                          return;
+                      }
+                      if (process.env.RELEASE_SHA && !(await passed(process.env.RELEASE_SHA))) {
+                          throw new Error(`Release commit ${process.env.RELEASE_SHA} has not passed main CI.`);
+                      }
+                      core.setOutput("ready", "true");
+
+            - name: Check out tested release commit
+              if: steps.ci.outputs.ready == 'true' && steps.commits.outputs.release != ''
+              uses: actions/checkout@v6
+              with:
+                  ref: ${{ steps.commits.outputs.release }}
+                  path: release
+                  fetch-depth: 0
+
+            - name: Verify release metadata
+              if: steps.ci.outputs.ready == 'true' && steps.commits.outputs.release != ''
+              working-directory: release
+              env:
+                  RELEASE_SHA: ${{ steps.commits.outputs.release }}
+              run: node .github/scripts/verifyRelease.js "$(git rev-parse "$RELEASE_SHA^1")" "$RELEASE_SHA"
+
+            - name: Check staged image
+              id: stage
+              if: steps.ci.outputs.ready == 'true' && steps.commits.outputs.release != ''
+              working-directory: source
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  RELEASE_SHA: ${{ steps.commits.outputs.release }}
+                  RELEASE_VERSION: ${{ steps.commits.outputs.version }}
+              run: node .github/scripts/releaseRegistry.js check-stage
+
+            - name: Set up Docker Buildx
+              if: steps.ci.outputs.ready == 'true' && steps.commits.outputs.release != '' && steps.stage.outputs.exists == 'false'
+              uses: docker/setup-buildx-action@v3
+
+            - name: Log in to GHCR
+              if: steps.ci.outputs.ready == 'true' && steps.commits.outputs.release != '' && steps.stage.outputs.exists == 'false'
+              uses: docker/login-action@v3
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Build tested commit into staging
+              if: steps.ci.outputs.ready == 'true' && steps.commits.outputs.release != '' && steps.stage.outputs.exists == 'false'
+              uses: docker/build-push-action@v6
+              with:
+                  context: ./release
+                  file: ./release/src/server/Dockerfile
+                  platforms: linux/amd64
+                  provenance: false
+                  push: true
+                  tags: ${{ steps.commits.outputs.image }}:sha-${{ steps.commits.outputs.release }}
+                  labels: |
+                      version=${{ steps.commits.outputs.version }}
+                      org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+                      org.opencontainers.image.revision=${{ steps.commits.outputs.release }}
+                      uk.co.bbc.bug.build.commit=${{ steps.commits.outputs.release }}
+
+            - name: Publish and tag tested release
+              if: steps.ci.outputs.ready == 'true' && steps.commits.outputs.release != ''
+              working-directory: source
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  RELEASE_SHA: ${{ steps.commits.outputs.release }}
+                  RELEASE_VERSION: ${{ steps.commits.outputs.version }}
+              run: node .github/scripts/releaseRegistry.js publish
+
+            - name: Prepare next batch
+              id: prepare
+              if: steps.ci.outputs.ready == 'true'
+              working-directory: source
+              env:
+                  MAIN_SHA: ${{ steps.commits.outputs.main }}
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  current=$(git ls-remote origin refs/heads/main | cut -f1)
+                  if [[ ! "$current" =~ ^[0-9a-f]{40}$ ]]; then
+                      echo "::error::Cannot resolve main on the remote repository."
+                      exit 1
+                  fi
+                  if [[ "$current" != "$MAIN_SHA" ]]; then
+                      echo "Main advanced; a later CI run will prepare the next batch."
+                      echo "ready=false" >> "$GITHUB_OUTPUT"
+                      exit 0
+                  fi
+                  node .github/scripts/prepareRelease.js "$MAIN_SHA"
+                  if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
+                      RELEASE_VERSION=$(node -p "require('./package.json').version") node .github/scripts/releaseRegistry.js check-version
+                  fi
+                  echo "ready=true" >> "$GITHUB_OUTPUT"
+
+            - name: Create or update version pull request
+              if: steps.prepare.outputs.ready == 'true'
+              uses: peter-evans/create-pull-request@v7
+              with:
+                  token: ${{ secrets.RELEASE_PR_TOKEN }}
+                  path: source
+                  base: main
+                  branch: ci/release-version
+                  delete-branch: true
+                  commit-message: "ci: prepare release"
+                  title: "ci: prepare release"
+                  body: |
+                      Generated release metadata for the CI-verified main commit.
+                      The required CI check rejects this pull request if its base changes.

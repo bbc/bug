@@ -43,6 +43,7 @@ Interface aliases, admin states, PoE admin states, and VLAN memberships are
 reconciled every five minutes; changes made through BUG update the database immediately.
 Tasks that require discovered interfaces or VLANs retry every five seconds until
 those prerequisites are available.
+DHCP source requests time out after five seconds so other sources can still be polled.
 
 ![Screenshot](./assets/screenshot.png)
 

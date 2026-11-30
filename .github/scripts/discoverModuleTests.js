@@ -23,7 +23,7 @@ if (checkedOutHead !== head) {
 let runAll = eventName === "workflow_dispatch";
 let changedFiles = [];
 if (!runAll) {
-    if (eventName !== "push" && eventName !== "pull_request") {
+    if (eventName !== "push" && eventName !== "pull_request" && eventName !== "merge_group") {
         throw new Error(`Unsupported event: ${eventName}`);
     }
     const base = process.env.BASE_SHA;
@@ -47,7 +47,6 @@ if (!runAll) {
                 [
                     "scripts/module-test-discovery.js",
                     ".github/scripts/discoverModuleTests.js",
-                    ".github/workflows/test-module-container.yml",
                     ".github/workflows/ci.yml",
                 ].includes(file)
         );

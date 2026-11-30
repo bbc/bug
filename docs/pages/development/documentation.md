@@ -48,6 +48,20 @@ Important behavior details:
 
 ---
 
+## Root README Module List
+
+The supported modules table and module count in the root `README.md` are generated from module metadata. The table shows each module's status, including `development` and `beta`; archived modules are excluded.
+
+When adding, removing, or changing module metadata, run the following command and include any README changes in the same pull request:
+
+```bash
+node scripts/generate-modules-readme.mjs
+```
+
+CI checks that the generated content is current. To run the same check without modifying the README, use `node scripts/generate-modules-readme.mjs --check`.
+
+---
+
 ## GitHub Actions Involved
 
 ### Documentation and Site Publishing
@@ -74,42 +88,35 @@ This means module docs are regenerated at publish time, not manually curated in 
 
 ### Version and Changelog Automation
 
-Workflow file: `.github/workflows/versioning.yml`
+The stable release workflow (`.github/workflows/release.yml`) is disabled unless the repository variable `RELEASE_AUTOMATION` is set to `enabled`. Nightly image publishing is separate.
 
-Trigger:
+When enabled, the workflow:
 
-- Push to `main` for `src/server/**`, `src/client/**`, and `src/modules/**`.
+1. Reconciles the latest `main` commit only after its push CI succeeds.
+1. Publishes any pending release commit after checking that exact commit passed push CI and its generated metadata is valid.
+1. Prepares a version pull request for remaining runtime changes. Affected modules are bumped once per batch, with commit links in their changelogs. Commit-message prefixes are not required.
+1. Publishes the merged version commit after its own push CI succeeds. The image's revision label, Git tag, and recorded image digest identify that commit.
 
-Scripts:
+CI regenerates release metadata from the version pull request's exact base and rejects stale or altered output. The generated PR is eligible for trusted-PR auto-merge and must pass the required checks and merge queue.
 
-- `.github/scripts/updateModules.js`
-- `.github/scripts/updateApp.js`
+The trusted-PR workflow enables auto-merge for non-draft, same-repository PRs by BBC organization members and for Dependabot minor or patch updates. Fork PRs and other authors are not auto-merged. Mark work as draft to prevent automatic merging. The workflow checks that the target branch still requires the `required` check on up-to-date branches and a single-PR, all-green merge queue; it never bypasses those rules.
 
-`updateModules.js` behavior:
+`RELEASE_PR_TOKEN` is also needed as a Dependabot secret for Dependabot-triggered runs. Store the token through GitHub settings, not in source or chat. Auto-merge will fail explicitly if the token is unavailable.
 
-- Scans commits per module path.
-- Accepts module commits in the format:
+Release selection excludes Markdown, test files, and test-only directories. Shared manifests and module assets are treated as runtime inputs, so a test-only edit to a shared manifest can still trigger a release.
 
-```
-[module-name] message
-```
+Before enabling the workflow:
 
-- Deduplicates by changelog description.
-- Bumps patch version in `src/modules/<module>/module.json`.
-- Prepends a new section in `src/modules/<module>/CHANGELOG.md` with commit links.
+- Configure `main` to require the `required` check on up-to-date branches. The workflow refuses to run without this rule.
+- Add `RELEASE_PR_TOKEN` as a repository secret. Use a token with contents and pull-request write access so generated pull requests trigger CI. Do not put the token in source or chat.
+- Ensure no other publisher writes stable version tags or `latest`. GHCR tags are mutable, and the workflow's conflict checks cannot prevent a simultaneous independent writer from changing a tag between a check and a write.
+- Verify that failing checks block merges. An account with ruleset bypass privileges can bypass these safeguards; do not use bypass to merge a release.
 
-`updateApp.js` behavior (non-module/app-wide):
+Then set `RELEASE_AUTOMATION` to `enabled` and run the Release workflow on `main`. Manual runs still require successful push CI for the exact commits they process.
 
-- Accepts commit messages in this format:
+Publication keeps a `sha-<commit>` staging tag for recovery. It refuses conflicting version tags, records the image digest in an annotated Git tag, and does not move `latest` backwards. If a release fails partway through, rerun the Release workflow; do not delete the staging image or rewrite the Git tag.
 
-```
-[app] message
-[app][breaking] message
-```
-
-- Updates root `CHANGELOG.md`.
-- Bumps root and client package versions (`package.json` and `src/client/package.json`).
-- Creates and pushes a git tag for the new app version.
+For the first batch only, the existing incorrect `v3.1.93` Git tag is bypassed in favour of the commit recorded in the published `3.1.93` image. The batch includes the pending Cisco SG and Pinger changes. Do not merge the old generated Cisco SG pull request separately.
 
 ---
 
@@ -118,9 +125,8 @@ Scripts:
 When documenting or changing a module, the typical flow is:
 
 1. Update `src/modules/<module>/README.md` and module assets.
-1. Commit module code/docs changes with module-prefixed commit messages, e.g. `[bmd-videohub] improve lock status docs`.
+1. Commit module code/docs changes with descriptive commit messages.
 1. Merge to `main`.
-1. Versioning workflow updates `module.json` and `CHANGELOG.md`.
 1. Documentation workflow regenerates module pages and deploys GitHub Pages.
 
 For local verification before pushing:
@@ -137,5 +143,4 @@ Then inspect `docs/pages/modules/index.md` and generated module pages.
 ## Maintenance Notes
 
 - Treat module `README.md` as the primary authored documentation.
-- Keep module commit messages consistent with `[module-name] ...` so changelog/version automation works.
 - Avoid hand-editing generated module output unless debugging the generator itself.
