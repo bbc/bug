@@ -1,4 +1,4 @@
-name: CI
+name: Checks
 
 on:
     push:
@@ -30,7 +30,7 @@ jobs:
             SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
         outputs:
             ts: ${{ steps.slack.outputs.ts }}
-            short_sha: ${{ steps.commit.outputs.short_sha }}
+            subject: ${{ steps.commit.outputs.subject }}
         steps:
             - uses: actions/checkout@v6
             - name: Check Slack configuration
@@ -41,12 +41,15 @@ jobs:
                   fi
             - name: Identify commit
               id: commit
-              run: echo "short_sha=${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
+              run: |
+                  # Quotes and backslashes would break the Slack payload YAML.
+                  subject=$(git log -1 --format=%s "$GITHUB_SHA" | tr -d '"\\')
+                  echo "subject=$subject" >> "$GITHUB_OUTPUT"
             - name: Post start message
               id: slack
               uses: ./.github/actions/slack-run-start
               with:
-                  message_prefix: "CI on main (${{ steps.commit.outputs.short_sha }})"
+                  message_prefix: "Checks on main: ${{ steps.commit.outputs.subject }}"
                   fail_on_error: "true"
             - name: Check message timestamp
               env:
@@ -286,6 +289,6 @@ jobs:
               with:
                   ts: ${{ needs.slack-start.outputs.ts }}
                   status: ${{ steps.summary.outputs.status }}
-                  message_prefix: "CI on main (${{ needs.slack-start.outputs.short_sha }})"
+                  message_prefix: "Checks on main: ${{ needs.slack-start.outputs.subject }}"
                   extra_text: ${{ steps.summary.outputs.extra_text }}
                   fail_on_error: "true"

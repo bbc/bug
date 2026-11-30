@@ -2,7 +2,7 @@ name: Release
 
 on:
     workflow_run:
-        workflows: ["CI"]
+        workflows: ["Checks"]
         types: [completed]
         branches: [main]
     workflow_dispatch:
@@ -141,9 +141,11 @@ jobs:
                       exit 0
                   fi
                   node .github/scripts/prepareRelease.js "$MAIN_SHA"
+                  version=$(node -p "require('./package.json').version")
                   if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
-                      RELEASE_VERSION=$(node -p "require('./package.json').version") node .github/scripts/releaseRegistry.js check-version
+                      RELEASE_VERSION="$version" node .github/scripts/releaseRegistry.js check-version
                   fi
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
                   echo "ready=true" >> "$GITHUB_OUTPUT"
 
             - name: Create or update version pull request
@@ -155,8 +157,8 @@ jobs:
                   base: main
                   branch: ci/release-version
                   delete-branch: true
-                  commit-message: "ci: prepare release"
-                  title: "ci: prepare release"
+                  commit-message: "Release ${{ steps.prepare.outputs.version }}"
+                  title: "Release ${{ steps.prepare.outputs.version }}"
                   body: |
-                      Generated release metadata for the CI-verified main commit.
+                      Generated release metadata for the Checks-verified main commit.
                       The required CI check rejects this pull request if its base changes.

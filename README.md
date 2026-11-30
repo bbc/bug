@@ -6,7 +6,7 @@
 
 **One web interface to control and monitor all your broadcast and media equipment.**
 
-[![CI](https://github.com/bbc/bug/actions/workflows/ci.yml/badge.svg)](https://github.com/bbc/bug/actions/workflows/ci.yml)
+[![Checks](https://github.com/bbc/bug/actions/workflows/ci.yml/badge.svg)](https://github.com/bbc/bug/actions/workflows/ci.yml)
 [![Documentation](https://github.com/bbc/bug/actions/workflows/documentation.yml/badge.svg)](https://github.com/bbc/bug/actions/workflows/documentation.yml)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
