@@ -12,7 +12,7 @@ module.exports = async (groupName, newGroupName) => {
 
     try {
         const panelConfigs = await panelConfigModel.list();
-        const panelsToUpdate = panelConfigs.filter(p => p.group.toLowerCase() === groupName.toLowerCase());
+        const panelsToUpdate = panelConfigs.filter(p => p.group?.toLowerCase() === groupName.toLowerCase());
 
         if (panelsToUpdate.length === 0) {
             throw new Error(`No panels found in group '${groupName}'`);
@@ -27,10 +27,9 @@ module.exports = async (groupName, newGroupName) => {
             })
         );
 
-        // check if any failed
         const failures = results.filter(r => r.status === "rejected");
         if (failures.length > 0) {
-            logger.error(`${failures.length} panel(s) failed to rename.`);
+            throw new Error(`${failures.length} of ${results.length} panel(s) failed to rename`);
         }
 
         logger.info(`successfully moved ${results.length} panels to '${newGroupName}'`);
