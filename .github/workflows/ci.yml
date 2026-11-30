@@ -91,11 +91,13 @@ jobs:
         needs: changes
         if: needs.changes.outputs.app == 'true'
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         steps:
             - uses: actions/checkout@v6
             - uses: actions/setup-node@v6
               with:
                   node-version: 22
+                  cache: npm
             - run: npm ci
             - run: npm run test:client
             - run: npm run build:client
@@ -103,6 +105,7 @@ jobs:
     readme-modules:
         name: Generated module README check
         runs-on: ubuntu-latest
+        timeout-minutes: 5
         steps:
             - uses: actions/checkout@v6
             - uses: actions/setup-node@v6
@@ -116,6 +119,7 @@ jobs:
         needs: changes
         if: needs.changes.outputs.app == 'true'
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         steps:
             - uses: actions/checkout@v6
             - uses: actions/setup-node@v6
@@ -128,6 +132,7 @@ jobs:
         needs: changes
         if: needs.changes.outputs.app == 'true'
         runs-on: ubuntu-latest
+        timeout-minutes: 20
         steps:
             - uses: actions/checkout@v6
             - name: Build without publishing
@@ -136,6 +141,7 @@ jobs:
     release-validation:
         name: Release metadata validation
         runs-on: ubuntu-latest
+        timeout-minutes: 5
         steps:
             - uses: actions/checkout@v6
               with:
@@ -152,6 +158,7 @@ jobs:
     discover-modules:
         name: Discover module tests
         runs-on: ubuntu-latest
+        timeout-minutes: 5
         outputs:
             matrix: ${{ steps.discover.outputs.matrix }}
             has_modules: ${{ steps.discover.outputs.has_modules }}
@@ -174,6 +181,7 @@ jobs:
         needs: discover-modules
         if: needs.discover-modules.outputs.has_modules == 'true'
         runs-on: ubuntu-latest
+        timeout-minutes: 30
         strategy:
             fail-fast: false
             matrix:
@@ -204,6 +212,7 @@ jobs:
             - discover-modules
             - modules
         runs-on: ubuntu-latest
+        timeout-minutes: 2
         steps:
             - name: Check CI results
               env:
@@ -246,6 +255,7 @@ jobs:
             - client
             - server
             - production-image
+            - readme-modules
             - release-validation
             - discover-modules
             - modules
@@ -264,6 +274,7 @@ jobs:
                   CLIENT_RESULT: ${{ needs.client.result }}
                   SERVER_RESULT: ${{ needs.server.result }}
                   IMAGE_RESULT: ${{ needs.production-image.result }}
+                  README_RESULT: ${{ needs.readme-modules.result }}
                   RELEASE_RESULT: ${{ needs.release-validation.result }}
                   DISCOVERY_RESULT: ${{ needs.discover-modules.result }}
                   HAS_MODULES: ${{ needs.discover-modules.outputs.has_modules }}
@@ -272,8 +283,8 @@ jobs:
                   status=failure
                   if [[ "$REQUIRED_RESULT" == success ]]; then
                       status=success
-                  elif [[ "$CLIENT_RESULT" != failure && "$SERVER_RESULT" != failure && "$IMAGE_RESULT" != failure && "$RELEASE_RESULT" != failure && "$DISCOVERY_RESULT" != failure && "$MODULES_RESULT" != failure ]] &&
-                      [[ "$REQUIRED_RESULT" == cancelled || "$CLIENT_RESULT" == cancelled || "$SERVER_RESULT" == cancelled || "$IMAGE_RESULT" == cancelled || "$RELEASE_RESULT" == cancelled || "$DISCOVERY_RESULT" == cancelled || "$MODULES_RESULT" == cancelled ]]; then
+                  elif [[ "$CLIENT_RESULT" != failure && "$SERVER_RESULT" != failure && "$IMAGE_RESULT" != failure && "$README_RESULT" != failure && "$RELEASE_RESULT" != failure && "$DISCOVERY_RESULT" != failure && "$MODULES_RESULT" != failure ]] &&
+                      [[ "$REQUIRED_RESULT" == cancelled || "$CLIENT_RESULT" == cancelled || "$SERVER_RESULT" == cancelled || "$IMAGE_RESULT" == cancelled || "$README_RESULT" == cancelled || "$RELEASE_RESULT" == cancelled || "$DISCOVERY_RESULT" == cancelled || "$MODULES_RESULT" == cancelled ]]; then
                       status=cancelled
                   fi
                   echo "status=$status" >> "$GITHUB_OUTPUT"
@@ -282,7 +293,7 @@ jobs:
                       if [[ "$DISCOVERY_RESULT" == success && "$HAS_MODULES" == false && "$MODULES_RESULT" == skipped ]]; then
                           MODULES_RESULT="skipped (no tests selected)"
                       fi
-                      echo "extra_text=. Client: $CLIENT_RESULT | Server: $SERVER_RESULT | Image: $IMAGE_RESULT | Release metadata: $RELEASE_RESULT | Module discovery: $DISCOVERY_RESULT | Modules: $MODULES_RESULT" >> "$GITHUB_OUTPUT"
+                      echo "extra_text=. Client: $CLIENT_RESULT | Server: $SERVER_RESULT | Image: $IMAGE_RESULT | Generated README: $README_RESULT | Release metadata: $RELEASE_RESULT | Module discovery: $DISCOVERY_RESULT | Modules: $MODULES_RESULT" >> "$GITHUB_OUTPUT"
                   fi
             - name: Update Slack message
               uses: ./.github/actions/slack-run-finish

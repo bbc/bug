@@ -1,9 +1,5 @@
 name: Documentation + Storybook
 
-env:
-    SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
-    SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
-
 on:
     push:
         branches: ["main"]
@@ -23,17 +19,19 @@ on:
 
 permissions:
     contents: read
-    pages: write
-    id-token: write
 
 concurrency:
     group: "pages"
-    cancel-in-progress: true
+    cancel-in-progress: false
 
 jobs:
     slack-start:
         name: Slack start message
         runs-on: ubuntu-latest
+        timeout-minutes: 2
+        env:
+            SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+            SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
         outputs:
             ts: ${{ steps.slack-start.outputs.ts }}
         steps:
@@ -48,10 +46,11 @@ jobs:
 
     codespell:
         runs-on: ubuntu-latest
+        timeout-minutes: 5
         steps:
             - uses: actions/checkout@v6
             - name: Spell Check Documentation
-              uses: codespell-project/actions-codespell@master
+              uses: codespell-project/actions-codespell@v2.4.3
               with:
                   check_filenames: true
                   check_hidden: true
@@ -59,11 +58,18 @@ jobs:
                   only_warn: 1
                   ignore_words_list: aoto,daa,rouge,te
 
-    storybook:
+    pages:
         runs-on: ubuntu-latest
+        timeout-minutes: 20
         steps:
             - name: Checkout
               uses: actions/checkout@v6
+
+            - name: Setup Node
+              uses: actions/setup-node@v6
+              with:
+                  node-version: 22
+                  cache: npm
 
             - name: Install Dependencies
               run: npm ci
@@ -73,37 +79,10 @@ jobs:
                   cd src/client
                   npm run build-storybook -- --output-dir storybook-static
 
-            - name: Upload Storybook Artifact
-              uses: actions/upload-artifact@v4
-              with:
-                  name: storybook
-                  path: src/client/storybook-static
-
-    pages:
-        runs-on: ubuntu-latest
-        needs: storybook
-        steps:
-            - name: Checkout
-              uses: actions/checkout@v6
-
-            - name: Download Storybook Artifact
-              uses: actions/download-artifact@v4
-              with:
-                  name: storybook
-                  path: storybook-static
-
             - name: Add Storybook to docs
               run: |
                   mkdir -p docs/storybook
-                  cp -a storybook-static/* docs/storybook/
-
-            - name: Setup Node
-              uses: actions/setup-node@v3
-              with:
-                  node-version: 20
-
-            - name: Install Dependencies
-              run: npm ci
+                  cp -a src/client/storybook-static/* docs/storybook/
 
             - name: Generate Modules Pages
               run: node docs/scripts/generateModules.js
@@ -125,6 +104,10 @@ jobs:
     deploy:
         needs: pages
         runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            pages: write
+            id-token: write
         environment:
             name: github-pages
             url: ${{ steps.deployment.outputs.page_url }}
@@ -139,10 +122,13 @@ jobs:
         needs:
             - slack-start
             - codespell
-            - storybook
             - pages
             - deploy
         runs-on: ubuntu-latest
+        timeout-minutes: 2
+        env:
+            SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+            SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
         steps:
             - name: checkout repository
               uses: actions/checkout@v6
@@ -155,7 +141,7 @@ jobs:
               id: workflow-status
               run: |
                   workflow_status="success"
-                  if [[ "${{ needs.codespell.result }}" == "failure" || "${{ needs.codespell.result }}" == "cancelled" || "${{ needs.storybook.result }}" == "failure" || "${{ needs.storybook.result }}" == "cancelled" || "${{ needs.pages.result }}" == "failure" || "${{ needs.pages.result }}" == "cancelled" || "${{ needs.deploy.result }}" == "failure" || "${{ needs.deploy.result }}" == "cancelled" ]]; then
+                  if [[ "${{ needs.codespell.result }}" == "failure" || "${{ needs.codespell.result }}" == "cancelled" || "${{ needs.pages.result }}" == "failure" || "${{ needs.pages.result }}" == "cancelled" || "${{ needs.deploy.result }}" == "failure" || "${{ needs.deploy.result }}" == "cancelled" ]]; then
                       workflow_status="failure"
                   fi
                   echo "status=$workflow_status" >> "$GITHUB_OUTPUT"
