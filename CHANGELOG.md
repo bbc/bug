@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.95
+
+- 2026-11-30: ci: configure isolated release queue trial ([af48a68](https://github.com/bbc/bug/commit/af48a684629f0a4cbfe9a543f04dc0f2928ce57e))
+
 ### version 3.1.94
 
 - 2026-11-30: [cisco-sg] update snmp polling and interface tasks ([b77d248](https://github.com/bbc/bug/commit/b77d2489ff3198bdf71c29434ad54b39b6f7962e))
