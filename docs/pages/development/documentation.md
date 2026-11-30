@@ -125,6 +125,8 @@ Scripts:
 - Bumps root and client package versions (`package.json` and `src/client/package.json`).
 - Creates and pushes a git tag for the new app version.
 
+The replacement batch-preparation script, `.github/scripts/prepareRelease.js`, is not yet connected to a workflow. It accepts explicit baseline and source commit SHAs, selects runtime changes by file path, and prepares version and changelog changes in a clean checkout of the source commit. It does not publish an image or check whether an image tag already exists; it must not be used on its own to perform a release.
+
 ---
 
 ## Practical Flow for Module Authors
