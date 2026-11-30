@@ -69,6 +69,7 @@ jobs:
                   ref: ${{ steps.commits.outputs.release }}
                   path: release
                   fetch-depth: 0
+                  persist-credentials: false
 
             - name: Verify release metadata
               if: steps.ci.outputs.ready == 'true' && steps.commits.outputs.release != ''

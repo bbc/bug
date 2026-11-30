@@ -28,7 +28,7 @@ jobs:
               env:
                   GH_TOKEN: ${{ github.token }}
               run: |
-                  conclusion=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push --limit 1 --json conclusion --jq '.[0].conclusion')
+                  conclusion=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push --commit "$GITHUB_SHA" --limit 1 --json conclusion --jq '.[0].conclusion')
                   echo "Latest main CI conclusion: ${conclusion:-none}"
                   echo "green=$([[ "$conclusion" == "success" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
