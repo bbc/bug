@@ -36,6 +36,6 @@ describe("status-get exception handling", () => {
         mockStatusGetSystem.mockResolvedValue(["f"]);
 
         await expect(statusGet()).resolves.toEqual(["h", "a", "d", "e", "f"]);
-        expect(mockStatusCheckHeartbeat).toHaveBeenCalledWith({ timeout: 30 });
+        expect(mockStatusCheckHeartbeat).toHaveBeenCalledWith({ timeout: 120 });
     });
 });
