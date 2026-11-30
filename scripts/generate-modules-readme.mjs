@@ -3,7 +3,7 @@
  * Regenerates the "Supported Modules" table in README.md between
  * the <!-- MODULES_START --> and <!-- MODULES_END --> sentinel comments.
  *
- * Modules with status "development", "beta", or "archived" are excluded.
+ * Archived modules are excluded.
  * Run with --check to verify the README without modifying it.
  */
 
@@ -14,8 +14,6 @@ import { fileURLToPath } from "url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const MODULES_DIR = join(ROOT, "src", "modules");
 const README_PATH = join(ROOT, "README.md");
-
-const EXCLUDED_STATUSES = new Set(["development", "beta", "archived"]);
 
 const START_SENTINEL = "<!-- MODULES_START -->";
 const END_SENTINEL = "<!-- MODULES_END -->";
@@ -39,16 +37,16 @@ const modules = readdirSync(MODULES_DIR, { withFileTypes: true })
         if (typeof mod?.name !== "string" || typeof mod.description !== "string" || typeof mod.status !== "string") {
             throw new Error(`Module metadata ${jsonPath} must contain string name, description, and status fields`);
         }
-        if (EXCLUDED_STATUSES.has(mod.status)) return [];
-        return [{ name: mod.name, description: mod.description }];
+        if (mod.status === "archived") return [];
+        return [{ name: mod.name, description: mod.description, status: mod.status }];
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 
 // Build the markdown table
 const table = [
-    "| Module | Description |",
-    "|---|---|",
-    ...modules.map((m) => `| \`${m.name}\` | ${m.description} |`),
+    "| Module | Description | Status |",
+    "|---|---|---|",
+    ...modules.map((m) => `| \`${m.name}\` | ${m.description} | ${m.status} |`),
 ].join("\n");
 
 // Splice into README between sentinels
