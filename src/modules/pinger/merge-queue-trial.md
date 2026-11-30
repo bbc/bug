@@ -1,0 +1,1 @@
+Temporary module discovery validation.
