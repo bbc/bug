@@ -20,6 +20,21 @@ function git(...args) {
     return execFileSync("git", args, { encoding: "utf8" }).trim();
 }
 
+function pushTag(tagRef) {
+    const token = process.env.RELEASE_PR_TOKEN;
+    if (!token) throw new Error("RELEASE_PR_TOKEN is required to push release tags");
+    const basic = Buffer.from(`x-access-token:${token}`).toString("base64");
+    execFileSync("git", ["push", "origin", tagRef], {
+        encoding: "utf8",
+        env: {
+            ...process.env,
+            GIT_CONFIG_COUNT: "1",
+            GIT_CONFIG_KEY_0: "http.https://github.com/.extraheader",
+            GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${basic}`,
+        },
+    });
+}
+
 function hash(bytes) {
     return `sha256:${crypto.createHash("sha256").update(bytes).digest("hex")}`;
 }
@@ -145,7 +160,7 @@ async function main() {
     const tagObject = git("rev-parse", tagRef);
     const remoteTag = git("ls-remote", "--refs", "origin", tagRef).split(/\s+/)[0];
     if (remoteTag && remoteTag !== tagObject) throw new Error(`Remote Git tag ${tag} conflicts with the release`);
-    if (!remoteTag) git("push", "origin", tagRef);
+    if (!remoteTag) pushTag(tagRef);
     if (git("ls-remote", "--refs", "origin", tagRef).split(/\s+/)[0] !== tagObject) {
         throw new Error(`Remote Git tag ${tag} does not match the release`);
     }
