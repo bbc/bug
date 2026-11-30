@@ -15,10 +15,27 @@ concurrency:
 permissions:
     contents: read
     packages: write
+    actions: read
 
 jobs:
+    main-ci:
+        runs-on: ubuntu-latest
+        outputs:
+            green: ${{ steps.check.outputs.green }}
+        steps:
+            - name: check latest main CI
+              id: check
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  conclusion=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push --limit 1 --json conclusion --jq '.[0].conclusion')
+                  echo "Latest main CI conclusion: ${conclusion:-none}"
+                  echo "green=$([[ "$conclusion" == "success" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
     docker:
         runs-on: ubuntu-latest
+        needs: main-ci
+        if: needs.main-ci.outputs.green == 'true'
 
         steps:
             - name: checkout repository
