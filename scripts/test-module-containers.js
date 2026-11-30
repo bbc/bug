@@ -1,72 +1,7 @@
 #!/usr/bin/env node
 
-const fs = require("fs");
-const path = require("path");
 const { spawnSync } = require("child_process");
-
-const repoRoot = path.resolve(__dirname, "..");
-const modulesRoot = path.join(repoRoot, "src", "modules");
-
-function hasTestFiles(dirPath) {
-    const stack = [dirPath];
-
-    while (stack.length > 0) {
-        const current = stack.pop();
-        const entries = fs.readdirSync(current, { withFileTypes: true });
-
-        for (const entry of entries) {
-            if (entry.name === "node_modules" || entry.name.startsWith(".")) {
-                continue;
-            }
-
-            const fullPath = path.join(current, entry.name);
-            if (entry.isDirectory()) {
-                stack.push(fullPath);
-                continue;
-            }
-
-            if (/\.(test|spec)\.[cm]?[jt]sx?$/.test(entry.name)) {
-                return true;
-            }
-        }
-    }
-
-    return false;
-}
-
-function getTestableModules() {
-    if (!fs.existsSync(modulesRoot)) {
-        throw new Error(`Modules root not found: ${modulesRoot}`);
-    }
-
-    const testable = [];
-
-    for (const moduleName of fs.readdirSync(modulesRoot)) {
-        const containerPath = path.join(modulesRoot, moduleName, "container");
-        const packagePath = path.join(containerPath, "package.json");
-
-        if (!fs.existsSync(packagePath)) {
-            continue;
-        }
-
-        try {
-            const pkg = JSON.parse(fs.readFileSync(packagePath, "utf8"));
-            if (!pkg?.scripts?.test) {
-                continue;
-            }
-
-            if (!hasTestFiles(containerPath)) {
-                continue;
-            }
-
-            testable.push({ moduleName, containerPath });
-        } catch (error) {
-            console.warn(`Skipping invalid package.json for ${moduleName}: ${error.message}`);
-        }
-    }
-
-    return testable.sort((a, b) => a.moduleName.localeCompare(b.moduleName));
-}
+const { discoverModules, getTestableModules } = require("./module-test-discovery");
 
 function parseJestSummary(output) {
     const lines = output.split(/\r?\n/);
@@ -106,7 +41,7 @@ function parseJestSummary(output) {
 
 function run() {
     const listOnly = process.argv.includes("--list");
-    const modules = getTestableModules();
+    const modules = getTestableModules(discoverModules());
 
     if (modules.length === 0) {
         console.log("No modules with both a test script and test files were found.");

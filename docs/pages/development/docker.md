@@ -19,6 +19,14 @@ This architecture keeps the core platform stable while allowing modules to be bu
 
 ---
 
+## Module Container Tests
+
+Run `npm run test:modules:list` to list modules with container tests, or `npm run test:modules` to run them through Docker. A module with container tests must provide a `container/package.json` test script and a `container/Dockerfile.test`.
+
+The module test workflow runs changed modules on pushes to `main`, or all testable modules when shared server core or module discovery changes, or the workflow is started manually. Its discovery summary distinguishes modules without container tests from modules without a container; neither is reported as tested. Client-only modules are covered separately by client tests where those tests exist.
+
+---
+
 ## Runtime Topology
 
 The default compose network is `bug` (bridge). Core and module containers communicate over this shared network.
