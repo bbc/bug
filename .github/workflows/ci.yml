@@ -19,6 +19,44 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
+    slack-start:
+        name: Slack start message
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        timeout-minutes: 2
+        continue-on-error: true
+        env:
+            SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+            SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
+        outputs:
+            ts: ${{ steps.slack.outputs.ts }}
+            short_sha: ${{ steps.commit.outputs.short_sha }}
+        steps:
+            - uses: actions/checkout@v6
+            - name: Check Slack configuration
+              run: |
+                  if [[ -z "$SLACK_BOT_TOKEN" || -z "$SLACK_CHANNEL_ID" ]]; then
+                      echo "::warning::Slack notification skipped: SLACK_BOT_TOKEN or SLACK_CHANNEL_ID is missing."
+                      exit 1
+                  fi
+            - name: Identify commit
+              id: commit
+              run: echo "short_sha=${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
+            - name: Post start message
+              id: slack
+              uses: ./.github/actions/slack-run-start
+              with:
+                  message_prefix: "CI on main (${{ steps.commit.outputs.short_sha }})"
+                  fail_on_error: "true"
+            - name: Check message timestamp
+              env:
+                  SLACK_TS: ${{ steps.slack.outputs.ts }}
+              run: |
+                  if [[ -z "$SLACK_TS" ]]; then
+                      echo "::warning::Slack start message did not return a timestamp."
+                      exit 1
+                  fi
+
     client:
         name: Client tests and build
         runs-on: ubuntu-latest
@@ -144,3 +182,59 @@ jobs:
                       true:success|false:skipped) ;;
                       *) exit 1 ;;
                   esac
+
+    slack-finish:
+        name: Slack final status
+        if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.slack-start.outputs.ts != '' }}
+        needs:
+            - slack-start
+            - required
+            - client
+            - server
+            - production-image
+            - release-validation
+            - discover-modules
+            - modules
+        runs-on: ubuntu-latest
+        timeout-minutes: 2
+        continue-on-error: true
+        env:
+            SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+            SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
+        steps:
+            - uses: actions/checkout@v6
+            - name: Summarise CI results
+              id: summary
+              env:
+                  REQUIRED_RESULT: ${{ needs.required.result }}
+                  CLIENT_RESULT: ${{ needs.client.result }}
+                  SERVER_RESULT: ${{ needs.server.result }}
+                  IMAGE_RESULT: ${{ needs.production-image.result }}
+                  RELEASE_RESULT: ${{ needs.release-validation.result }}
+                  DISCOVERY_RESULT: ${{ needs.discover-modules.result }}
+                  HAS_MODULES: ${{ needs.discover-modules.outputs.has_modules }}
+                  MODULES_RESULT: ${{ needs.modules.result }}
+              run: |
+                  status=failure
+                  if [[ "$REQUIRED_RESULT" == success ]]; then
+                      status=success
+                  elif [[ "$CLIENT_RESULT" != failure && "$SERVER_RESULT" != failure && "$IMAGE_RESULT" != failure && "$RELEASE_RESULT" != failure && "$DISCOVERY_RESULT" != failure && "$MODULES_RESULT" != failure ]] &&
+                      [[ "$REQUIRED_RESULT" == cancelled || "$CLIENT_RESULT" == cancelled || "$SERVER_RESULT" == cancelled || "$IMAGE_RESULT" == cancelled || "$RELEASE_RESULT" == cancelled || "$DISCOVERY_RESULT" == cancelled || "$MODULES_RESULT" == cancelled ]]; then
+                      status=cancelled
+                  fi
+                  echo "status=$status" >> "$GITHUB_OUTPUT"
+
+                  if [[ "$status" != success ]]; then
+                      if [[ "$DISCOVERY_RESULT" == success && "$HAS_MODULES" == false && "$MODULES_RESULT" == skipped ]]; then
+                          MODULES_RESULT="skipped (no tests selected)"
+                      fi
+                      echo "extra_text=. Client: $CLIENT_RESULT | Server: $SERVER_RESULT | Image: $IMAGE_RESULT | Release metadata: $RELEASE_RESULT | Module discovery: $DISCOVERY_RESULT | Modules: $MODULES_RESULT" >> "$GITHUB_OUTPUT"
+                  fi
+            - name: Update Slack message
+              uses: ./.github/actions/slack-run-finish
+              with:
+                  ts: ${{ needs.slack-start.outputs.ts }}
+                  status: ${{ steps.summary.outputs.status }}
+                  message_prefix: "CI on main (${{ needs.slack-start.outputs.short_sha }})"
+                  extra_text: ${{ steps.summary.outputs.extra_text }}
+                  fail_on_error: "true"

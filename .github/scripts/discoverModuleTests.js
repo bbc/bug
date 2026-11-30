@@ -47,7 +47,6 @@ if (!runAll) {
                 [
                     "scripts/module-test-discovery.js",
                     ".github/scripts/discoverModuleTests.js",
-                    ".github/workflows/test-module-container.yml",
                     ".github/workflows/ci.yml",
                 ].includes(file)
         );

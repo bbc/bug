@@ -10,6 +10,10 @@ inputs:
         description: Slack attachment color for running state.
         required: false
         default: "#1d4ed8"
+    fail_on_error:
+        description: Fail the action if the Slack request fails.
+        required: false
+        default: "false"
 
 outputs:
     ts:
@@ -29,6 +33,7 @@ runs:
           uses: slackapi/slack-github-action@v2.1.1
           with:
               method: chat.postMessage
+              errors: ${{ inputs.fail_on_error }}
               token: ${{ env.SLACK_BOT_TOKEN }}
               payload: |
                   channel: ${{ env.SLACK_CHANNEL_ID }}
