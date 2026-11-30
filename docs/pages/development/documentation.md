@@ -88,42 +88,7 @@ This means module docs are regenerated at publish time, not manually curated in 
 
 ### Version and Changelog Automation
 
-Workflow file: `.github/workflows/versioning.yml`
-
-Trigger:
-
-- Push to `main` for `src/server/**`, `src/client/**`, and `src/modules/**`.
-
-Scripts:
-
-- `.github/scripts/updateModules.js`
-- `.github/scripts/updateApp.js`
-
-`updateModules.js` behavior:
-
-- Scans commits per module path.
-- Accepts module commits in the format:
-
-```
-[module-name] message
-```
-
-- Deduplicates by changelog description.
-- Bumps patch version in `src/modules/<module>/module.json`.
-- Prepends a new section in `src/modules/<module>/CHANGELOG.md` with commit links.
-
-`updateApp.js` behavior (non-module/app-wide):
-
-- Accepts commit messages in this format:
-
-```
-[app] message
-[app][breaking] message
-```
-
-- Updates root `CHANGELOG.md`.
-- Bumps root and client package versions (`package.json` and `src/client/package.json`).
-- Creates and pushes a git tag for the new app version.
+Automatic version and changelog updates and stable image publishing are paused while their replacement is developed. Nightly image publishing remains active.
 
 The replacement batch-preparation script, `.github/scripts/prepareRelease.js`, is not yet connected to a publishing workflow. It accepts explicit baseline and source commit SHAs, selects runtime changes by file path, and prepares versions, changelogs, and `.github/release.json` in a clean checkout of the source commit. The baseline must be the current app version's Git tag. For the initial migration only, the existing incorrect `v3.1.93` tag is replaced by the baseline immediately before the two pending Cisco SG commits.
 
@@ -136,9 +101,8 @@ CI checks that app version changes and release metadata occur together. It regen
 When documenting or changing a module, the typical flow is:
 
 1. Update `src/modules/<module>/README.md` and module assets.
-1. Commit module code/docs changes with module-prefixed commit messages, e.g. `[bmd-videohub] improve lock status docs`.
+1. Commit module code/docs changes with descriptive commit messages.
 1. Merge to `main`.
-1. Versioning workflow updates `module.json` and `CHANGELOG.md`.
 1. Documentation workflow regenerates module pages and deploys GitHub Pages.
 
 For local verification before pushing:
@@ -155,5 +119,4 @@ Then inspect `docs/pages/modules/index.md` and generated module pages.
 ## Maintenance Notes
 
 - Treat module `README.md` as the primary authored documentation.
-- Keep module commit messages consistent with `[module-name] ...` so changelog/version automation works.
 - Avoid hand-editing generated module output unless debugging the generator itself.
