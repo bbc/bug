@@ -25,7 +25,7 @@ Run `npm run test:modules:list` to list modules with container tests, or `npm ru
 
 The CI workflow runs client tests and build, server tests, and a production image build on pull requests to `main` and pushes to `main`. It also runs Docker tests for changed modules, or all testable modules when shared server core or module discovery changes, or the workflow is started manually. Its discovery summary distinguishes modules without container tests from modules without a container; neither is reported as tested. Client-only modules are covered separately by client tests where those tests exist.
 
-The existing individual test workflows remain active during the migration because the current release automation still depends on them. The new CI check does not yet gate releases.
+The existing individual test workflows remain active during the migration. Stable release publishing is paused while its replacement is developed.
 
 ---
 

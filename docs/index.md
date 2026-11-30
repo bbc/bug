@@ -8,7 +8,6 @@ layout: home
 
 **Broadcast Universal Gateway**
 
-[![BUG Deploy](https://github.com/bbc/bug/actions/workflows/deploy.yml/badge.svg)](https://github.com/bbc/bug/actions/workflows/deploy.yml)
 [![Documentation](https://github.com/bbc/bug/actions/workflows/documentation.yml/badge.svg)](https://github.com/bbc/bug/actions/workflows/documentation.yml)
 
 BUG is a web-based system for **controlling and monitoring broadcast and media equipment from a single interface**.
