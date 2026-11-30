@@ -50,7 +50,7 @@ Important behavior details:
 
 ## Root README Module List
 
-The supported modules table and module count in the root `README.md` are generated from module metadata. Modules with `development`, `beta`, or `archived` status are excluded.
+The supported modules table and module count in the root `README.md` are generated from module metadata. The table shows each module's status, including `development` and `beta`; archived modules are excluded.
 
 When adding, removing, or changing module metadata, run the following command and include any README changes in the same pull request:
 
