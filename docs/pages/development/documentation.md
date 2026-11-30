@@ -125,7 +125,9 @@ Scripts:
 - Bumps root and client package versions (`package.json` and `src/client/package.json`).
 - Creates and pushes a git tag for the new app version.
 
-The replacement batch-preparation script, `.github/scripts/prepareRelease.js`, is not yet connected to a workflow. It accepts explicit baseline and source commit SHAs, selects runtime changes by file path, and prepares version and changelog changes in a clean checkout of the source commit. It does not publish an image or check whether an image tag already exists; it must not be used on its own to perform a release.
+The replacement batch-preparation script, `.github/scripts/prepareRelease.js`, is not yet connected to a publishing workflow. It accepts explicit baseline and source commit SHAs, selects runtime changes by file path, and prepares versions, changelogs, and `.github/release.json` in a clean checkout of the source commit. The baseline must be the current app version's Git tag. For the initial migration only, the existing incorrect `v3.1.93` tag is replaced by the baseline immediately before the two pending Cisco SG commits.
+
+CI checks that app version changes and release metadata occur together. It regenerates the proposed release from the exact base commit and rejects stale, incomplete, or altered release changes. Release preparation does not publish an image or check whether an image tag already exists; it must not be used on its own to perform a release.
 
 ---
 

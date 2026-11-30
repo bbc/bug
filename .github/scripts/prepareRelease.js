@@ -46,6 +46,20 @@ function serializeJson(data, original) {
     return JSON.stringify(data, null, indent) + (original.endsWith("\n") ? "\n" : "");
 }
 
+function releaseBaseline(version) {
+    const tag = `refs/tags/v${version}`;
+    const taggedCommit = git("rev-parse", "--verify", `${tag}^{commit}`);
+    if (version === "3.1.93" && taggedCommit === "f5b3a63141f54e5dff9757277ffd36fabaa0347b") {
+        return "5433a0bbe5ebcac7d1698e8c5ab58e75495fe03a";
+    }
+
+    const taggedVersion = JSON.parse(git("show", `${taggedCommit}:package.json`)).version;
+    if (taggedVersion !== version) {
+        throw new Error(`Tag v${version} points to package version ${taggedVersion}`);
+    }
+    return taggedCommit;
+}
+
 function changelog(file, version, commits, moduleName) {
     const existing = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "## Changelog\n\n";
     if (!/^## Changelog(?:\r?\n|$)/.test(existing)) {
@@ -77,6 +91,12 @@ function main() {
     if (!git("rev-list", "--first-parent", head).split("\n").includes(base)) {
         throw new Error("The release baseline must be on the source commit's first-parent history");
     }
+    const root = readJson("package.json");
+    const nextVersion = bump(root.data.version, "package.json");
+    const expectedBaseline = releaseBaseline(root.data.version);
+    if (base !== expectedBaseline) {
+        throw new Error(`Expected release baseline ${expectedBaseline}, got ${base}`);
+    }
 
     const hashes = git("rev-list", "--first-parent", `${base}..${head}`).split("\n").filter(Boolean);
     const commits = [];
@@ -101,7 +121,6 @@ function main() {
         return;
     }
 
-    const root = readJson("package.json");
     const client = readJson("src/client/package.json");
     const lock = readJson("package-lock.json");
     const version = root.data.version;
@@ -113,9 +132,14 @@ function main() {
     ) {
         throw new Error("Root, client and lockfile versions must match before preparing a release");
     }
-    const nextVersion = bump(version, "package.json");
     if (git("tag", "--list", `v${nextVersion}`)) {
-        throw new Error(`Git tag v${nextVersion} already exists`);
+        const verifyTarget = process.env.VERIFY_RELEASE_COMMIT;
+        if (
+            !/^[0-9a-f]{40}$/.test(verifyTarget || "") ||
+            git("rev-parse", `refs/tags/v${nextVersion}^{commit}`) !== verifyTarget
+        ) {
+            throw new Error(`Git tag v${nextVersion} already exists`);
+        }
     }
     root.data.version = nextVersion;
     client.data.version = nextVersion;
@@ -128,6 +152,7 @@ function main() {
         ["src/client/package.json", serializeJson(client.data, client.text)],
         ["package-lock.json", serializeJson(lock.data, lock.text)],
         ["CHANGELOG.md", changelog("CHANGELOG.md", nextVersion, commits)],
+        [".github/release.json", `${JSON.stringify({ base, source: head }, null, 4)}\n`],
     ]);
 
     for (const [name, moduleCommits] of modules) {
