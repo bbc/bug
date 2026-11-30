@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.98
+
+- 2026-11-30: Chore/remove dependabot auto approve (#363) ([26467b8](https://github.com/bbc/bug/commit/26467b83d11e5b7a9d42deedfcec8ac74886e940))
+
 ### version 3.1.97
 
 - 2026-11-30: Bump the dependencies group across 1 directory with 45 updates (#342) ([5cc9f8b](https://github.com/bbc/bug/commit/5cc9f8b3482a851e6f0f318a4ebb8572fae1c2f3))
