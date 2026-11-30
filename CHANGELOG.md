@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.99
+
+- 2026-11-30: chore: remove template code from example JSX component (#366) ([0db38b4](https://github.com/bbc/bug/commit/0db38b4d4db1e6a654aefb76480bfcb2d23af7d0))
+
 ### version 3.1.98
 
 - 2026-11-30: Chore/remove dependabot auto approve (#363) ([26467b8](https://github.com/bbc/bug/commit/26467b83d11e5b7a9d42deedfcec8ac74886e940))
