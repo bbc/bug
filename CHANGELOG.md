@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.96
+
+- 2026-11-30: Bump the dependencies group across 1 directory with 46 updates (#343) ([b71c896](https://github.com/bbc/bug/commit/b71c8969e74b5a567cc5026e967ac5bb46526601))
+
 ### version 3.1.95
 
 - 2026-11-30: [cisco-sg] update dhcp request timeout (#359) ([a7f2269](https://github.com/bbc/bug/commit/a7f2269f2b46225196d8fa8a3c6d62db3f3f894f))
