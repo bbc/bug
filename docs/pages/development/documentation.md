@@ -48,6 +48,20 @@ Important behavior details:
 
 ---
 
+## Root README Module List
+
+The supported modules table and module count in the root `README.md` are generated from module metadata. Modules with `development`, `beta`, or `archived` status are excluded.
+
+When adding, removing, or changing module metadata, run the following command and include any README changes in the same pull request:
+
+```bash
+node scripts/generate-modules-readme.mjs
+```
+
+CI checks that the generated content is current. To run the same check without modifying the README, use `node scripts/generate-modules-readme.mjs --check`.
+
+---
+
 ## GitHub Actions Involved
 
 ### Documentation and Site Publishing

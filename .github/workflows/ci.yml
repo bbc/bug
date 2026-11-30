@@ -25,6 +25,8 @@ jobs:
             - uses: actions/setup-node@v6
               with:
                   node-version: 22
+            - name: Check generated README module list
+              run: node scripts/generate-modules-readme.mjs --check
             - run: npm ci
             - run: npm run test:client
             - run: npm run build:client

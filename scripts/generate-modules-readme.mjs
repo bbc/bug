@@ -4,7 +4,7 @@
  * the <!-- MODULES_START --> and <!-- MODULES_END --> sentinel comments.
  *
  * Modules with status "development", "beta", or "archived" are excluded.
- * Run automatically by the update-readme-modules GitHub Actions workflow.
+ * Run with --check to verify the README without modifying it.
  */
 
 import { readdirSync, readFileSync, writeFileSync } from "fs";
@@ -19,19 +19,28 @@ const EXCLUDED_STATUSES = new Set(["development", "beta", "archived"]);
 
 const START_SENTINEL = "<!-- MODULES_START -->";
 const END_SENTINEL = "<!-- MODULES_END -->";
+const args = process.argv.slice(2);
+if (args.length > 1 || (args.length === 1 && args[0] !== "--check")) {
+    throw new Error("Usage: node scripts/generate-modules-readme.mjs [--check]");
+}
+const checkOnly = args[0] === "--check";
 
 // Collect and filter modules
 const modules = readdirSync(MODULES_DIR, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .flatMap((entry) => {
         const jsonPath = join(MODULES_DIR, entry.name, "module.json");
+        let mod;
         try {
-            const mod = JSON.parse(readFileSync(jsonPath, "utf8"));
-            if (EXCLUDED_STATUSES.has(mod.status)) return [];
-            return [{ name: mod.name, description: mod.description }];
-        } catch {
-            return [];
+            mod = JSON.parse(readFileSync(jsonPath, "utf8"));
+        } catch (error) {
+            throw new Error(`Cannot read module metadata ${jsonPath}: ${error.message}`, { cause: error });
         }
+        if (typeof mod?.name !== "string" || typeof mod.description !== "string" || typeof mod.status !== "string") {
+            throw new Error(`Module metadata ${jsonPath} must contain string name, description, and status fields`);
+        }
+        if (EXCLUDED_STATUSES.has(mod.status)) return [];
+        return [{ name: mod.name, description: mod.description }];
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -43,26 +52,37 @@ const table = [
 ].join("\n");
 
 // Splice into README between sentinels
-let readme = readFileSync(README_PATH, "utf8");
-const startIdx = readme.indexOf(START_SENTINEL);
-const endIdx = readme.indexOf(END_SENTINEL);
+const original = readFileSync(README_PATH, "utf8");
+const startIdx = original.indexOf(START_SENTINEL);
+const endIdx = original.indexOf(END_SENTINEL);
 
-if (startIdx === -1 || endIdx === -1) {
-    console.error("Could not find MODULES_START / MODULES_END sentinels in README.md");
-    process.exit(1);
+if (
+    startIdx === -1 ||
+    endIdx <= startIdx ||
+    startIdx !== original.lastIndexOf(START_SENTINEL) ||
+    endIdx !== original.lastIndexOf(END_SENTINEL)
+) {
+    throw new Error("README.md must contain one ordered pair of MODULES_START / MODULES_END sentinels");
 }
 
 // Update the modules table
-readme =
-    readme.slice(0, startIdx) +
-    START_SENTINEL +
-    "\n" +
-    table +
-    "\n" +
-    readme.slice(endIdx);
+let readme = original.slice(0, startIdx) + START_SENTINEL + "\n" + table + "\n" + original.slice(endIdx);
 
 // Update the module count in the features list (e.g. "45+ ready-made modules")
-readme = readme.replace(/\*\*\d+\+ ready-made modules\*\*/, `**${modules.length}+ ready-made modules**`);
+const countPattern = /\*\*\d+\+ ready-made modules\*\*/;
+if (!countPattern.test(readme)) {
+    throw new Error("Could not find the ready-made modules count in README.md");
+}
+readme = readme.replace(countPattern, `**${modules.length}+ ready-made modules**`);
 
-writeFileSync(README_PATH, readme, "utf8");
-console.log(`Updated README.md with ${modules.length} stable modules.`);
+if (checkOnly) {
+    if (readme !== original) {
+        console.error("README.md is out of date. Run node scripts/generate-modules-readme.mjs and commit the result.");
+        process.exitCode = 1;
+    } else {
+        console.log(`README.md is up to date with ${modules.length} published modules.`);
+    }
+} else {
+    writeFileSync(README_PATH, readme, "utf8");
+    console.log(`Updated README.md with ${modules.length} published modules.`);
+}
