@@ -47,77 +47,16 @@ jobs:
             - name: Identify release commits
               id: commits
               working-directory: source
-              run: |
-                  echo "main=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-                  echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
-                  echo "image=ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
-                  if [[ -f .github/release.json ]]; then
-                      release=$(git log --first-parent -1 --format=%H -- .github/release.json)
-                      if [[ ! "$release" =~ ^[0-9a-f]{40}$ ]]; then
-                          echo "::error::Cannot find the release metadata commit."
-                          exit 1
-                      fi
-                      release_version=$(git show "$release:package.json" | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
-                      current_version=$(node -p "require('./package.json').version")
-                      if [[ "$release_version" != "$current_version" ]]; then
-                          echo "::error::Current version differs from the last release metadata commit."
-                          exit 1
-                      fi
-                      echo "release=$release" >> "$GITHUB_OUTPUT"
-                  fi
+              run: node .github/scripts/identifyRelease.js
 
             - name: Verify exact commits passed CI
               id: ci
-              uses: actions/github-script@v7
+              working-directory: source
               env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                   MAIN_SHA: ${{ steps.commits.outputs.main }}
                   RELEASE_SHA: ${{ steps.commits.outputs.release }}
-              with:
-                  script: |
-                      const rules = await github.paginate("GET /repos/{owner}/{repo}/rules/branches/{branch}", {
-                          ...context.repo,
-                          branch: "main",
-                          per_page: 100,
-                      });
-                      const strictRequired = rules.some(rule =>
-                          rule.type === "required_status_checks" &&
-                          rule.parameters?.strict_required_status_checks_policy === true &&
-                          rule.parameters.required_status_checks?.some(check => check.context === "required")
-                      );
-                      if (!strictRequired) {
-                          throw new Error("Main must require the 'required' check on up-to-date branches before releases can run.");
-                      }
-                      const main = (await github.rest.repos.getBranch({
-                          ...context.repo,
-                          branch: "main",
-                      })).data.commit.sha;
-                      if (main !== process.env.MAIN_SHA) {
-                          core.notice("Main advanced during release reconciliation; a later CI run will handle it.");
-                          core.setOutput("ready", "false");
-                          return;
-                      }
-                      async function passed(sha) {
-                          const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
-                              ...context.repo,
-                              workflow_id: "ci.yml",
-                              event: "push",
-                              head_sha: sha,
-                              per_page: 100,
-                          });
-                          const latest = runs
-                              .filter(run => run.head_sha === sha && run.head_branch === "main")
-                              .sort((a, b) => Date.parse(b.run_started_at || b.created_at) - Date.parse(a.run_started_at || a.created_at))[0];
-                          return latest?.status === "completed" && latest.conclusion === "success";
-                      }
-                      if (!(await passed(main))) {
-                          core.notice(`Waiting for successful main CI on ${main}.`);
-                          core.setOutput("ready", "false");
-                          return;
-                      }
-                      if (process.env.RELEASE_SHA && !(await passed(process.env.RELEASE_SHA))) {
-                          throw new Error(`Release commit ${process.env.RELEASE_SHA} has not passed main CI.`);
-                      }
-                      core.setOutput("ready", "true");
+              run: node .github/scripts/verifyMainCi.js
 
             - name: Check out tested release commit
               if: steps.ci.outputs.ready == 'true' && steps.commits.outputs.release != ''
