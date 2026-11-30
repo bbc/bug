@@ -49,6 +49,22 @@ jobs:
             - name: Build without publishing
               run: docker build --platform linux/amd64 -f src/server/Dockerfile .
 
+    release-validation:
+        name: Release metadata validation
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v6
+              with:
+                  fetch-depth: 0
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 22
+            - name: Verify release metadata
+              env:
+                  BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+                  HEAD_SHA: ${{ github.sha }}
+              run: node .github/scripts/verifyRelease.js "$BASE_SHA" "$HEAD_SHA"
+
     discover-modules:
         name: Discover module tests
         runs-on: ubuntu-latest
@@ -98,6 +114,7 @@ jobs:
             - client
             - server
             - production-image
+            - release-validation
             - discover-modules
             - modules
         runs-on: ubuntu-latest
@@ -107,6 +124,7 @@ jobs:
                   CLIENT_RESULT: ${{ needs.client.result }}
                   SERVER_RESULT: ${{ needs.server.result }}
                   IMAGE_RESULT: ${{ needs.production-image.result }}
+                  RELEASE_RESULT: ${{ needs.release-validation.result }}
                   DISCOVERY_RESULT: ${{ needs.discover-modules.result }}
                   HAS_MODULES: ${{ needs.discover-modules.outputs.has_modules }}
                   MODULES_RESULT: ${{ needs.modules.result }}
@@ -114,9 +132,10 @@ jobs:
                   echo "Client: $CLIENT_RESULT"
                   echo "Server: $SERVER_RESULT"
                   echo "Production image: $IMAGE_RESULT"
+                  echo "Release metadata: $RELEASE_RESULT"
                   echo "Module discovery: $DISCOVERY_RESULT"
                   echo "Module tests: $MODULES_RESULT (selected: $HAS_MODULES)"
-                  if [[ "$CLIENT_RESULT" != success || "$SERVER_RESULT" != success || "$IMAGE_RESULT" != success || "$DISCOVERY_RESULT" != success ]]; then
+                  if [[ "$CLIENT_RESULT" != success || "$SERVER_RESULT" != success || "$IMAGE_RESULT" != success || "$RELEASE_RESULT" != success || "$DISCOVERY_RESULT" != success ]]; then
                       exit 1
                   fi
                   case "$HAS_MODULES:$MODULES_RESULT" in
