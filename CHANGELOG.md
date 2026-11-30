@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.95
+
+- 2026-11-30: [cisco-sg] update dhcp request timeout (#359) ([a7f2269](https://github.com/bbc/bug/commit/a7f2269f2b46225196d8fa8a3c6d62db3f3f894f))
+
 ### version 3.1.94
 
 - 2026-11-30: [cisco-sg] update snmp polling and interface tasks ([b77d248](https://github.com/bbc/bug/commit/b77d2489ff3198bdf71c29434ad54b39b6f7962e))

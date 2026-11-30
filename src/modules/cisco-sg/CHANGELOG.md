@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.1.6
+
+- 2026-11-30: update dhcp request timeout (#359) ([a7f2269](https://github.com/bbc/bug/commit/a7f2269f2b46225196d8fa8a3c6d62db3f3f894f))
+
 ### version 1.1.5
 
 - 2026-11-30: update snmp polling and interface tasks ([b77d248](https://github.com/bbc/bug/commit/b77d2489ff3198bdf71c29434ad54b39b6f7962e))
