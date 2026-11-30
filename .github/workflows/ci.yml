@@ -93,11 +93,20 @@ jobs:
             - uses: actions/setup-node@v6
               with:
                   node-version: 22
-            - name: Check generated README module list
-              run: node scripts/generate-modules-readme.mjs --check
             - run: npm ci
             - run: npm run test:client
             - run: npm run build:client
+
+    readme-modules:
+        name: Generated module README check
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 22
+            - name: Check generated README module list
+              run: node scripts/generate-modules-readme.mjs --check
 
     server:
         name: Server tests
@@ -187,6 +196,7 @@ jobs:
             - client
             - server
             - production-image
+            - readme-modules
             - release-validation
             - discover-modules
             - modules
@@ -198,6 +208,7 @@ jobs:
                   CLIENT_RESULT: ${{ needs.client.result }}
                   SERVER_RESULT: ${{ needs.server.result }}
                   IMAGE_RESULT: ${{ needs.production-image.result }}
+                  README_RESULT: ${{ needs.readme-modules.result }}
                   RELEASE_RESULT: ${{ needs.release-validation.result }}
                   DISCOVERY_RESULT: ${{ needs.discover-modules.result }}
                   HAS_MODULES: ${{ needs.discover-modules.outputs.has_modules }}
@@ -207,6 +218,7 @@ jobs:
                   echo "Client: $CLIENT_RESULT"
                   echo "Server: $SERVER_RESULT"
                   echo "Production image: $IMAGE_RESULT"
+                  echo "Generated README: $README_RESULT"
                   echo "Release metadata: $RELEASE_RESULT"
                   echo "Module discovery: $DISCOVERY_RESULT"
                   echo "Module tests: $MODULES_RESULT (selected: $HAS_MODULES)"
@@ -214,7 +226,7 @@ jobs:
                       true:success:success:success|false:skipped:skipped:skipped) ;;
                       *) exit 1 ;;
                   esac
-                  if [[ "$RELEASE_RESULT" != success || "$DISCOVERY_RESULT" != success ]]; then
+                  if [[ "$README_RESULT" != success || "$RELEASE_RESULT" != success || "$DISCOVERY_RESULT" != success ]]; then
                       exit 1
                   fi
                   case "$HAS_MODULES:$MODULES_RESULT" in
