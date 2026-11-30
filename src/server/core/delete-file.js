@@ -7,6 +7,7 @@
  */
 
 const { promises: fs } = require("fs");
+const logger = require("@core/logger")(module);
 
 module.exports = async (filename) => {
     try {

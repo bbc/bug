@@ -8,14 +8,15 @@ module.exports = async (sortField = null, sortDirection = "asc", filters = {}) =
     try {
         let users = await userModel.list();
 
-        for (const eachFilter of Object.keys(filters)) {
-            users.filter((user) => user[eachFilter].includes(filters[eachFilter]));
+        for (const [field, value] of Object.entries(filters ?? {})) {
+            const search = String(value).toLowerCase();
+            users = users.filter((user) => String(user[field] ?? "").toLowerCase().includes(search));
         }
 
         const sortHandlerList = {
             username: sortHandlers.string,
             name: sortHandlers.string,
-            email: sortHandlers.number,
+            email: sortHandlers.string,
         };
 
         // sort
