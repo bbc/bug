@@ -75,9 +75,8 @@ Trigger:
 Jobs:
 
 1. `codespell`: checks spelling in `docs`.
-1. `storybook`: builds Storybook from `src/client` and uploads it as an artifact.
 1. `pages`:
-    - downloads the Storybook artifact,
+    - builds Storybook from `src/client`,
     - copies it to `docs/storybook`,
     - runs `node docs/scripts/generateModules.js`,
     - builds the Jekyll site,
@@ -88,7 +87,7 @@ This means module docs are regenerated at publish time, not manually curated in 
 
 ### Version and Changelog Automation
 
-The stable release workflow (`.github/workflows/release.yml`) is disabled unless the repository variable `RELEASE_AUTOMATION` is set to `enabled`. Nightly image publishing is separate.
+The stable release workflow (`.github/workflows/release.yml`) is disabled unless the repository variable `RELEASE_AUTOMATION` is set to `enabled`. Nightly image publishing is separate and is skipped unless push CI succeeded for the latest `main` commit.
 
 When enabled, the workflow:
 
@@ -97,9 +96,11 @@ When enabled, the workflow:
 1. Prepares a version pull request for remaining runtime changes. Affected modules are bumped once per batch, with commit links in their changelogs. Commit-message prefixes are not required.
 1. Publishes the merged version commit after its own push CI succeeds. The image's revision label, Git tag, and recorded image digest identify that commit.
 
+The workflow posts a Slack message when a release starts and updates it with the result. Notification failures do not fail the release.
+
 CI regenerates release metadata from the version pull request's exact base and rejects stale or altered output. The generated PR is eligible for trusted-PR auto-merge and must pass the required checks and merge queue.
 
-The trusted-PR workflow enables auto-merge for non-draft, same-repository PRs by BBC organization members and for Dependabot minor or patch updates. Fork PRs and other authors are not auto-merged. Mark work as draft to prevent automatic merging. The workflow checks that the target branch still requires the `required` check on up-to-date branches and a single-PR, all-green merge queue; it never bypasses those rules.
+The trusted-PR workflow enables auto-merge for non-draft, same-repository PRs by organization members, owners and repository collaborators, and for Dependabot minor or patch updates. Fork PRs and other authors are not auto-merged. Mark work as draft to prevent automatic merging. The workflow checks that the target branch still requires the `required` check on up-to-date branches and a single-PR, all-green merge queue; it never bypasses those rules.
 
 `RELEASE_PR_TOKEN` is also needed as a Dependabot secret for Dependabot-triggered runs. Store the token through GitHub settings, not in source or chat. Auto-merge will fail explicitly if the token is unavailable.
 
@@ -108,7 +109,7 @@ Release selection excludes Markdown, test files, and test-only directories. Shar
 Before enabling the workflow:
 
 - Configure `main` to require the `required` check on up-to-date branches. The workflow refuses to run without this rule.
-- Add `RELEASE_PR_TOKEN` as a repository secret. Use a token with contents and pull-request write access so generated pull requests trigger CI. Do not put the token in source or chat.
+- Add `RELEASE_PR_TOKEN` as a repository secret. Use a token with contents and pull-request write access so generated pull requests trigger CI. The release workflow also uses it to push release tags, because `GITHUB_TOKEN` cannot push tags whose history changes workflow files. Do not put the token in source or chat.
 - Ensure no other publisher writes stable version tags or `latest`. GHCR tags are mutable, and the workflow's conflict checks cannot prevent a simultaneous independent writer from changing a tag between a check and a write.
 - Verify that failing checks block merges. An account with ruleset bypass privileges can bypass these safeguards; do not use bypass to merge a release.
 
