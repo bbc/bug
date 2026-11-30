@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.97
+
+- 2026-11-30: Bump the dependencies group across 1 directory with 45 updates (#342) ([5cc9f8b](https://github.com/bbc/bug/commit/5cc9f8b3482a851e6f0f318a4ebb8572fae1c2f3))
+
 ### version 3.1.96
 
 - 2026-11-30: Bump the dependencies group across 1 directory with 46 updates (#343) ([b71c896](https://github.com/bbc/bug/commit/b71c8969e74b5a567cc5026e967ac5bb46526601))
