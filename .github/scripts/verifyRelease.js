@@ -12,6 +12,9 @@ function git(cwd, ...args) {
 }
 
 function main() {
+    if (process.env.GITHUB_EVENT_NAME === "merge_group") {
+        throw new Error("Intentional merge queue failure for isolated validation");
+    }
     const [base, head] = process.argv.slice(2);
     if (process.argv.length !== 4 || !/^[0-9a-f]{40}$/.test(base || "") || !/^[0-9a-f]{40}$/.test(head || "")) {
         throw new Error("Usage: node .github/scripts/verifyRelease.js <base SHA> <head SHA>");
