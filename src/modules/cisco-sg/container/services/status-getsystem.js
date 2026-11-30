@@ -10,7 +10,7 @@ module.exports = async () => {
     try {
         const dbSystem = await mongoSingle.get('system');
         if (!dbSystem) {
-            throw new Error("failed to retrieve system info");
+            return [];
         }
 
         if (!dbSystem?.description) {

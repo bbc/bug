@@ -16,6 +16,10 @@ inputs:
         description: Optional trailing text appended to the message.
         required: false
         default: ""
+    fail_on_error:
+        description: Fail the action if the Slack request fails.
+        required: false
+        default: "false"
 
 runs:
     using: composite
@@ -34,6 +38,9 @@ runs:
               if [[ "${{ inputs.status }}" == "success" ]]; then
                 echo "color=#16a34a" >> "$GITHUB_OUTPUT"
                 echo "label=succeeded" >> "$GITHUB_OUTPUT"
+              elif [[ "${{ inputs.status }}" == "cancelled" ]]; then
+                echo "color=#6b7280" >> "$GITHUB_OUTPUT"
+                echo "label=cancelled" >> "$GITHUB_OUTPUT"
               else
                 echo "color=#dc2626" >> "$GITHUB_OUTPUT"
                 echo "label=failed" >> "$GITHUB_OUTPUT"
@@ -44,6 +51,7 @@ runs:
           uses: slackapi/slack-github-action@v2.1.1
           with:
               method: chat.delete
+              errors: ${{ inputs.fail_on_error }}
               token: ${{ env.SLACK_BOT_TOKEN }}
               payload: |
                   channel: ${{ env.SLACK_CHANNEL_ID }}
@@ -54,6 +62,7 @@ runs:
           uses: slackapi/slack-github-action@v2.1.1
           with:
               method: chat.update
+              errors: ${{ inputs.fail_on_error }}
               token: ${{ env.SLACK_BOT_TOKEN }}
               payload: |
                   channel: ${{ env.SLACK_CHANNEL_ID }}

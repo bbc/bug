@@ -1,5 +1,21 @@
 ## Changelog
 
+### version 3.1.95
+
+- 2026-11-30: [cisco-sg] update dhcp request timeout (#359) ([a7f2269](https://github.com/bbc/bug/commit/a7f2269f2b46225196d8fa8a3c6d62db3f3f894f))
+
+### version 3.1.94
+
+- 2026-11-30: [cisco-sg] update snmp polling and interface tasks ([b77d248](https://github.com/bbc/bug/commit/b77d2489ff3198bdf71c29434ad54b39b6f7962e))
+- 2026-11-25: [cisco-sg] update snmp polling and interface tasks ([a887fa9](https://github.com/bbc/bug/commit/a887fa99cc18497fb209becee3355f0efd0ea53c))
+- 2026-11-25: refactor counter update in useForceRefresh to use functional state [copilot] ([5433a0b](https://github.com/bbc/bug/commit/5433a0bbe5ebcac7d1698e8c5ab58e75495fe03a))
+- 2026-11-25: update value handling in BugApiAutocomplete based on isActive state [copilot] ([e22b970](https://github.com/bbc/bug/commit/e22b970c7a08fcc535a5268deea76293bec7115e))
+- 2026-11-25: update mongo index command to use await and improve snmp session handling [copilot] ([e63c4ae](https://github.com/bbc/bug/commit/e63c4aee4c02a710971898aacc177bcae578a0e0))
+- 2026-11-25: enhance panel configuration handling and delivery process [copilot] ([13974f5](https://github.com/bbc/bug/commit/13974f52373943add226825289e360fce3bacdc2))
+- 2026-11-25: add validation error handling and improve response messages for proxy and config form [copilot] ([85d7e9d](https://github.com/bbc/bug/commit/85d7e9dbba22fd2ba1b4f3e596c5efb7dcd00e3c))
+- 2026-11-25: add error handling for login and system routes [copilot] ([3ad0d80](https://github.com/bbc/bug/commit/3ad0d80081824bd6cb177e13c07c9f9f494f7ca0))
+- 2026-11-25: add restore functionality for backup archives and improve error handling [copilot] ([dfe1433](https://github.com/bbc/bug/commit/dfe14333d6e8ec09005d3e040acfcae5ac1b4762))
+
 ### version 3.1.75
 
 - 2026-02-13: add new worker task manager ([e47c367](https://github.com/bbc/bug/commit/e47c367f043d57bf462812ae86bd75a6b2d126cc))

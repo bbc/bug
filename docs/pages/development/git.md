@@ -57,20 +57,4 @@ To keep our codebase clean, maintainable, and easy to collaborate on, we recomme
 
 ## Module versioning
 
-When you commit changes to a module to GitHub you can use commit message to automatically increase the build number and update the changelog.
-
-If you format it like this:
-
-```
-[yourmodulename] fixed various bugs
-```
-
-... a github action workflow will:
-
-- parse your commit message
-- increase the build number (for example from 1.0.1 to 1.0.2) in the modules config file (module.json)
-- update the CHANGELOG.md file in the module folder (using this new version)
-
-When a user updates their BUG instance they'll now be prompted to upgrade their module.
-
-> NOTE: If you don't want to trigger this process, just use a simple commit message
+When release automation is enabled, runtime changes are batched into a generated version pull request. Each affected module's `module.json` patch version is incremented once, and its changelog links to the relevant commits. Module-prefixed commit messages are not required. The workflow is disabled until the prerequisites in the Documentation Workflow page are met.
