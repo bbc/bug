@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.100
+
+- 2026-11-30: Add unit tests for server core and services (#382) ([14d41f5](https://github.com/bbc/bug/commit/14d41f5a743d7cbc16fcae3d908e3d11cbc36a07))
+
 ### version 3.1.99
 
 - 2026-11-30: chore: remove template code from example JSX component (#366) ([0db38b4](https://github.com/bbc/bug/commit/0db38b4d4db1e6a654aefb76480bfcb2d23af7d0))
