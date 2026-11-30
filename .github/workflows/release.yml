@@ -43,6 +43,7 @@ jobs:
                   ref: main
                   path: source
                   fetch-depth: 0
+                  persist-credentials: false
 
             - name: Identify release commits
               id: commits
@@ -116,6 +117,7 @@ jobs:
               working-directory: source
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  RELEASE_PR_TOKEN: ${{ secrets.RELEASE_PR_TOKEN }}
                   RELEASE_SHA: ${{ steps.commits.outputs.release }}
                   RELEASE_VERSION: ${{ steps.commits.outputs.version }}
               run: node .github/scripts/releaseRegistry.js publish
