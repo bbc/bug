@@ -15,19 +15,6 @@ concurrency:
     cancel-in-progress: false
 
 jobs:
-    diagnose:
-        runs-on: ubuntu-latest
-        steps:
-            - name: Log PR author fields
-              env:
-                  AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
-                  AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
-                  AUTHOR: ${{ github.event.pull_request.user.login }}
-                  DRAFT: ${{ github.event.pull_request.draft }}
-                  HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-              run: |
-                  echo "author=$AUTHOR type=$AUTHOR_TYPE association=$AUTHOR_ASSOCIATION draft=$DRAFT head_repo=$HEAD_REPO"
-
     auto-merge:
         if: >-
             github.repository == 'bbc/bug' &&
@@ -92,7 +79,7 @@ jobs:
                       .data.node | .state == "OPEN" and .isDraft == false and .headRefOid == $head and
                       .baseRefName == $base and .author.id == $author_id and .headRepository.nameWithOwner == $repo and
                       (($author == "dependabot[bot]" and .author.__typename == "Bot") or
-                       (.author.__typename == "User" and (.authorAssociation == "MEMBER" or .authorAssociation == "OWNER")))
+                       (.author.__typename == "User" and (.authorAssociation == "MEMBER" or .authorAssociation == "OWNER" or .authorAssociation == "COLLABORATOR")))
                   ' <<< "$pr" >/dev/null; then
                       echo "::error::The PR changed since this workflow was triggered; refusing to enable auto-merge."
                       exit 1
