@@ -5,7 +5,7 @@ inputs:
     message_prefix:
         description: Prefix text for the Slack start message.
         required: false
-        default: Workflow running
+        default: Workflow
     running_color:
         description: Slack attachment color for running state.
         required: false
@@ -39,7 +39,7 @@ runs:
                   channel: ${{ env.SLACK_CHANNEL_ID }}
                   attachments:
                     - color: "${{ inputs.running_color }}"
-                      text: "${{ inputs.message_prefix }}: <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|${{ github.workflow }}> started at ${{ steps.start-time.outputs.value }}"
+                      text: "${{ inputs.message_prefix }} started - <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|view workflow run> (at ${{ steps.start-time.outputs.value }})"
 
         - name: Extract message identifiers
           id: extract
