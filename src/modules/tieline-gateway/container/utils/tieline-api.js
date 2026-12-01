@@ -1,5 +1,3 @@
-"use strict";
-
 const convert = require("xml-js");
 const DigestFetch = require("./digest-fetch");
 const axios = require("axios");
@@ -23,7 +21,7 @@ module.exports = class TielineApi {
         return null;
     }
 
-    async get(path, debug = false) {
+    async get(path, debug = false, { raw = false } = {}) {
         const url = `${this.baseUrl}${path}`;
         if (debug) logger.debug(`TielineApi GET: ${url}`);
 
@@ -32,21 +30,24 @@ module.exports = class TielineApi {
             headers: { "Content-Type": "application/xml" },
         }, this.timeout);
 
+        if (!result.ok) {
+            throw new Error(`Tieline API GET ${path} failed with HTTP ${result.status}`);
+        }
         const resultText = await result.text();
         if (resultText.includes("Bad Request")) {
             throw new Error(`Bad Request from API at ${url}`);
         }
 
-        return convert.xml2js(resultText, { compact: true });
+        return raw ? resultText : convert.xml2js(resultText, { compact: true });
     }
 
-    async post(path, data) {
+    async post(path, data, { raw = false } = {}) {
         const url = `${this.baseUrl}${path}`;
         logger.debug(`TielineApi POST: ${url}`);
 
         let xmlData;
         try {
-            xmlData = convert.json2xml(data, { compact: true });
+            xmlData = raw ? data : convert.json2xml(data, { compact: true });
         } catch (error) {
             logger.debug(data);
             throw new Error(`Could not convert JSON to XML: ${error.message}`);
@@ -62,6 +63,9 @@ module.exports = class TielineApi {
             },
         }, this.timeout);
 
+        if (!result.ok) {
+            throw new Error(`Tieline API POST ${path} failed with HTTP ${result.status}`);
+        }
         const resultText = await result.text();
         try {
             return convert.xml2js(resultText, { compact: true });

@@ -45,6 +45,8 @@ export default function GroupList({ panelId }) {
         }
     };
 
+    const anyStreamConnected = loadedProgram.data.groups?.some((group) => group._anyconnected);
+
     return (
         <Grid
             spacing={1}
@@ -62,10 +64,17 @@ export default function GroupList({ panelId }) {
                 },
             }}
         >
-            {loadedProgram.data.groups &&
-                loadedProgram.data.groups.map((group) => (
-                    <Group group={group} key={group.id} panelId={panelId} onChange={handleChange} />
-                ))}
+            {loadedProgram.data.groups?.map((group) => (
+                <Group
+                    group={group}
+                    key={group.id}
+                    panelId={panelId}
+                    programHandle={loadedProgram.data.handle}
+                    anyStreamConnected={anyStreamConnected}
+                    onChange={handleChange}
+                    onRefresh={doForceRefresh}
+                />
+            ))}
         </Grid>
     );
 }

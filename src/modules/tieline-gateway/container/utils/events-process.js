@@ -38,6 +38,7 @@ module.exports = async (props) => {
                 // not a chance
                 break;
             case "prog-prop":
+            case "group-prop-change":
                 await fetchLoadedProgram(propsWithData);
                 break;
             case "prog-loaded":
