@@ -15,6 +15,9 @@ Interface list features:
 - display of neighbors and known devices (LLDP and FDB)
 - optional DHCP source panels to enrich discovered MAC addresses with IP details
 
+Trunk VLAN changes keep the native (untagged) VLAN in the allowed VLAN list and
+apply it after rebuilding membership, including when changing back to VLAN 1.
+
 Interface page features:
 
 - detailed per-interface view
