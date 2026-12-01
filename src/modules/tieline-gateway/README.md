@@ -7,6 +7,8 @@ One of the main features is the ability to change connection parameters which ot
 
 It also provides per-connection and overall statistics, as well as device alarms.
 
+Use the menu at the top right of a stream to connect or disconnect all connections, or to control the selected TX connection.
+
 ![Screenshot](./assets/screenshot1.png)
 ![Screenshot](./assets/screenshot2.png)
 ![Screenshot](./assets/screenshot3.png)

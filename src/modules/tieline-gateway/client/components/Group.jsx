@@ -1,8 +1,9 @@
 import BugApiButton from "@core/BugApiButton";
 import BugCard from "@core/BugCard";
 import LinkIcon from "@mui/icons-material/Link";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
 import PollIcon from "@mui/icons-material/Poll";
-import { Box, CardContent, CardHeader, Grid, Tab, Tabs } from "@mui/material";
+import { Box, CardContent, CardHeader, Grid, IconButton, Menu, MenuItem, Tab, Tabs } from "@mui/material";
 import AxiosCommand from "@utils/AxiosCommand";
 import { useAlert } from "@utils/Snackbar";
 import React from "react";
@@ -14,20 +15,28 @@ import stateColor from "./stateColor";
 
 export default function Group({ group, panelId, onChange }) {
     const [tabIndex, setTabIndex] = React.useState(0);
+    const [menuAnchor, setMenuAnchor] = React.useState(null);
+    const [commandPending, setCommandPending] = React.useState(false);
     const panelConfig = useSelector((state) => state.panelConfig);
     const showAdvanced = panelConfig && panelConfig.data.showAdvanced;
     const sendAlert = useAlert();
+    const selectedConnection = group.connections.find((connection) => connection.index === tabIndex);
+    const validTx = selectedConnection?.direction === "outbound" && Boolean(selectedConnection.id);
 
-    const handleGroupConnect = async () => {
-        const url = `/container/${panelId}/group/connect/${encodeURIComponent(group.id)}`;
-        sendAlert(`Requested connection`, { variant: "info" });
-        await AxiosCommand(url);
-    };
-
-    const handleGroupDisconnect = async () => {
-        const url = `/container/${panelId}/group/disconnect/${encodeURIComponent(group.id)}`;
-        sendAlert(`Requested disconnection`, { variant: "info" });
-        await AxiosCommand(url);
+    const handleCommand = async (target, action, id) => {
+        setMenuAnchor(null);
+        setCommandPending(true);
+        sendAlert(`Requested ${action === "connect" ? "connection" : "disconnection"}`, { variant: "info" });
+        try {
+            const result = await AxiosCommand(`/container/${panelId}/${target}/${action}/${encodeURIComponent(id)}`);
+            if (!result) {
+                sendAlert(`Failed to request ${action === "connect" ? "connection" : "disconnection"}`, {
+                    variant: "error",
+                });
+            }
+        } finally {
+            setCommandPending(false);
+        }
     };
 
     const handleTabChange = (event, newIndex) => {
@@ -35,7 +44,7 @@ export default function Group({ group, panelId, onChange }) {
     };
 
     const renderConnection = () => {
-        const connection = group.connections.find((c) => c.index === tabIndex);
+        const connection = selectedConnection;
         if (!connection) {
             return null;
         }
@@ -90,17 +99,77 @@ export default function Group({ group, panelId, onChange }) {
             <BugCard fullHeight>
                 <CardHeader
                     action={
-                        <Box sx={{ display: "flex", gap: "8px" }}>
-                            {group.connections.length > 1 && !group._anyconnected && (
-                                <BugApiButton onClick={handleGroupConnect} variant="outlined" color="success">
+                        <Box sx={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                            {group.connections.length > 1 && !group._anyconnected && !group._anyconnecting && (
+                                <BugApiButton
+                                    onClick={() => handleCommand("group", "connect", group.id)}
+                                    variant="outlined"
+                                    color="success"
+                                    disabled={commandPending}
+                                >
                                     Connect All
                                 </BugApiButton>
                             )}
                             {(group._anyconnected || group._anyconnecting) && (
-                                <BugApiButton onClick={handleGroupDisconnect} variant="outlined" color="error">
+                                <BugApiButton
+                                    onClick={() => handleCommand("group", "disconnect", group.id)}
+                                    variant="outlined"
+                                    color="error"
+                                    disabled={commandPending}
+                                >
                                     Disconnect All
                                 </BugApiButton>
                             )}
+                            <IconButton
+                                aria-label="Stream actions"
+                                aria-haspopup="menu"
+                                aria-expanded={Boolean(menuAnchor)}
+                                onClick={(event) => setMenuAnchor(event.currentTarget)}
+                            >
+                                <MoreVertIcon />
+                            </IconButton>
+                            <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}>
+                                <MenuItem
+                                    disabled={
+                                        commandPending ||
+                                        !group.connections.some(
+                                            (connection) => connection.direction === "outbound" && connection.id
+                                        ) ||
+                                        group._anyconnected ||
+                                        group._anyconnecting
+                                    }
+                                    onClick={() => handleCommand("group", "connect", group.id)}
+                                >
+                                    Connect All
+                                </MenuItem>
+                                <MenuItem
+                                    disabled={
+                                        commandPending ||
+                                        !validTx ||
+                                        selectedConnection?._connected ||
+                                        selectedConnection?._connecting
+                                    }
+                                    onClick={() => handleCommand("connection", "connect", selectedConnection.id)}
+                                >
+                                    Connect
+                                </MenuItem>
+                                <MenuItem
+                                    disabled={
+                                        commandPending ||
+                                        !validTx ||
+                                        (!selectedConnection?._connected && !selectedConnection?._connecting)
+                                    }
+                                    onClick={() => handleCommand("connection", "disconnect", selectedConnection.id)}
+                                >
+                                    Disconnect
+                                </MenuItem>
+                                <MenuItem
+                                    disabled={commandPending || (!group._anyconnected && !group._anyconnecting)}
+                                    onClick={() => handleCommand("group", "disconnect", group.id)}
+                                >
+                                    Disconnect All
+                                </MenuItem>
+                            </Menu>
                         </Box>
                     }
                     sx={{
