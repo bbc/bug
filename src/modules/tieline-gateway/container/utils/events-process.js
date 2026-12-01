@@ -1,5 +1,3 @@
-"use strict";
-
 const processCxnStatus = require("@utils/process-cxnstatus");
 const processCxnStatistics = require("@utils/process-cxnstatistics");
 const processGroupStatistics = require("@utils/process-groupstatistics");
@@ -8,62 +6,62 @@ const fetchLoadedProgram = require("@utils/fetch-loadedprogram");
 const logger = require("@core/logger")(module);
 
 module.exports = async (props) => {
-    for (const event of props?.payload) {
-        const propsWithData = { ...props, event }
-        switch (event["_attributes"]["event"]) {
+    for (const event of props?.payload ?? []) {
+        const propsWithData = { ...props, event };
+        switch (event._attributes.event) {
             case "statistics":
-                processCxnStatistics(propsWithData);
-                processGroupStatistics(propsWithData);
-                return;
+                await processCxnStatistics(propsWithData);
+                await processGroupStatistics(propsWithData);
+                break;
             case "cxn-status":
-                processCxnStatus(propsWithData);
-                return;
+                await processCxnStatus(propsWithData);
+                break;
             case "cxn-create":
-                fetchConnections(propsWithData);
-                return;
+                await fetchConnections(propsWithData);
+                break;
             case "gpi-status-change":
                 // we don't care
-                return;
+                break;
             case "cxn-live-prop":
-                fetchConnections(propsWithData);
-                return;
+                await fetchConnections(propsWithData);
+                break;
             case "alarm-led-status-changed":
                 // we don't care
-                return;
+                break;
             case "output-source-state":
                 // don't know what this is. Ignore
-                return;
+                break;
             case "current-rules-changed":
                 // nope
-                return;
+                break;
             case "reload-matrix":
                 // not a chance
-                return;
+                break;
             case "prog-prop":
-                fetchLoadedProgram(propsWithData);
-                return;
+                await fetchLoadedProgram(propsWithData);
+                break;
             case "prog-loaded":
                 // just loaded (or unloaded) a program
-                fetchLoadedProgram(propsWithData);
-                return;
+                await fetchLoadedProgram(propsWithData);
+                break;
             case "prog-group-add-cxn":
-                fetchConnections(propsWithData);
-                return;
+                await fetchConnections(propsWithData);
+                break;
             case "prog-group-remove-cxn":
-                fetchConnections(propsWithData);
-                return;
+                await fetchConnections(propsWithData);
+                break;
             case "digest-change":
                 // do nothing
-                return;
+                break;
             case "ref-level-changed":
                 // do nothing
-                return;
+                break;
             case "connected-led-status-changed":
                 // do nothing
-                return;
+                break;
             default:
                 logger.warning(`unhandled event: ${JSON.stringify(event)}`);
-                return;
+                break;
         }
     }
 };

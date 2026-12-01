@@ -15,6 +15,7 @@ module.exports = class TielineApiNotifications {
     get({ path = "", update = () => { }, keepAlive = () => { } }) {
         const client = httpDigestClient(this.username, this.password);
         let runningData = "";
+        let updateQueue = Promise.resolve();
 
         return new Promise((resolve, reject) => {
             client.request(
@@ -61,13 +62,14 @@ module.exports = class TielineApiNotifications {
                             } else {
                                 // it's an event
                                 const eventsArray = ensureArray(filteredLinesObject.eventArray.event);
-                                update(eventsArray);
+                                updateQueue = updateQueue.then(() => update(eventsArray));
+                                updateQueue.catch(reject);
                             }
                             runningData = "";
                         }
                     });
                     res.on("error", reject);
-                    res.on("end", resolve);
+                    res.on("end", () => updateQueue.then(resolve, reject));
                 }
             );
         });

@@ -45,9 +45,9 @@ const main = async () => {
         // all the logic for the notifications handlers are in the service
         await tielineApiNotifications.get({
             path: "/api/notify",
-            update: (payload) => {
-                eventsProcess({ tielineApi, payload, connectionsCollection, mongoSingle, statisticsCollection });
-            },
+            update: (payload) => eventsProcess({
+                tielineApi, payload, connectionsCollection, mongoSingle, statisticsCollection
+            }),
         });
 
         await delay(2000);
