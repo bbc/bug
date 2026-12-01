@@ -1,7 +1,5 @@
-"use strict";
-
 const TielineApi = require("@utils/tieline-api");
-const { DOMParser, XMLSerializer } = require("@xmldom/xmldom");
+const { children, getGroups, setGroup, updateCallerId } = require("@utils/group-properties");
 const fetchLoadedProgram = require("@utils/fetch-loadedprogram");
 const configGet = require("@core/config-get");
 const mongoSingle = require("@core/mongo-single");
@@ -13,7 +11,7 @@ module.exports = async (programHandle, groupId, name) => {
         !groupId ||
         typeof name !== "string" ||
         !name.trim() ||
-        /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u.test(name)
+        /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u.test(name)
     ) {
         throw new Error("invalid stream name or identifiers");
     }
@@ -34,21 +32,7 @@ module.exports = async (programHandle, groupId, name) => {
         throw new Error("the selected program is no longer loaded");
     }
 
-    const propertiesXml = await tielineApi.get(
-        `/api/get_program_properties?prog-handle=${encodeURIComponent(programHandle)}`,
-        false,
-        { raw: true }
-    );
-    const properties = new DOMParser({
-        onError: (_level, message) => {
-            throw new Error(`invalid program properties XML: ${message}`);
-        },
-    }).parseFromString(propertiesXml, "application/xml");
-    const children = (element, tagName) =>
-        Array.from(element?.childNodes || []).filter((node) => node.nodeType === 1 && node.tagName === tagName);
-    const result = properties.documentElement?.tagName === "result" ? properties.documentElement : null;
-    const programs = children(result, "prog-prop");
-    const groups = children(programs.length === 1 ? programs[0] : null, "Group").filter(
+    const groups = (await getGroups(tielineApi, programHandle)).filter(
         (element) => element.getAttribute("group-id") === groupId
     );
     if (groups.length !== 1) {
@@ -62,17 +46,9 @@ module.exports = async (programHandle, groupId, name) => {
     }
     names[0].textContent = name;
 
-    const wrapper = properties.createElement("group-prop");
-    wrapper.setAttribute("prog-handle", programHandle);
-    wrapper.setAttribute("group-id", groupId);
-    wrapper.appendChild(group);
-    // XML parsers normalize literal carriage returns, so preserve them as character references.
-    const xml = new XMLSerializer().serializeToString(wrapper).replace(/\r/g, "&#13;");
-    const response = await tielineApi.post("/api/set_group_properties", xml, { raw: true });
-
-    if (response?.result?.["prog-handle"]?._text !== programHandle) {
-        throw new Error("codec did not confirm the stream name update");
-    }
+    const device = await mongoSingle.get("device");
+    updateCallerId(group, device?.hostname?.trim() || config.address);
+    await setGroup(tielineApi, programHandle, groupId, group);
 
     logger.info(`updated stream name for ${programHandle} / ${groupId}`);
 

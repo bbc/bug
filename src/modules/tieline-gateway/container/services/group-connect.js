@@ -1,6 +1,5 @@
-"use strict";
-
 const TielineApi = require("@utils/tieline-api");
+const prepareCallerIds = require("@utils/prepare-caller-ids");
 const configGet = require("@core/config-get");
 const logger = require("@core/logger")(module);
 
@@ -21,6 +20,7 @@ module.exports = async (groupId) => {
             password: config.password,
         });
 
+        await prepareCallerIds(tielineApi, config);
         logger.info(`connecting to ${groupId}`);
 
         await tielineApi.post("/api/connect", { "group-id": groupId });

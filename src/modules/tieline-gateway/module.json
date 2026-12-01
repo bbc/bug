@@ -23,6 +23,7 @@
         "password": "password",
         "address": "",
         "showAdvanced": false,
+        "protectedGroups": [],
         "description": "",
         "notes": "",
         "enabled": false,

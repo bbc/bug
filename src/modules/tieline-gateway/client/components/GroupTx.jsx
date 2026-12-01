@@ -41,7 +41,16 @@ const getCodecSessionRange = (codec) => {
     return { basePort, maxPort };
 };
 
-export default function GroupTx({ panelConfig, connection, group, panelId, onChange, showAdvanced, connectionIndex }) {
+export default function GroupTx({
+    panelConfig,
+    connection,
+    group,
+    panelId,
+    onChange,
+    showAdvanced,
+    connectionIndex,
+    protectedGroup,
+}) {
     const sendAlert = useAlert();
     const [selectedCodec, setSelectedCodec] = React.useState(null);
 
@@ -121,6 +130,10 @@ export default function GroupTx({ panelConfig, connection, group, panelId, onCha
                             />
                         ),
                     },
+                    showAdvanced && {
+                        name: "Caller ID",
+                        value: <BugTextField fullWidth value={group.callerId ?? ""} variant="outlined" disabled />,
+                    },
                     panelConfig.data.codecSource && {
                         name: "Destination",
                         value: (
@@ -132,7 +145,7 @@ export default function GroupTx({ panelConfig, connection, group, panelId, onCha
                                 capability="tieline"
                                 onValueResolved={setSelectedCodec}
                                 onChange={handleCodecAutocompleteChange}
-                                disabled={connection._connected || connection._connecting}
+                                disabled={protectedGroup || connection._connected || connection._connecting}
                             />
                         ),
                     },
@@ -146,7 +159,7 @@ export default function GroupTx({ panelConfig, connection, group, panelId, onCha
                                 type="text"
                                 variant="outlined"
                                 changeOnBlur
-                                disabled={connection._connected || connection._connecting}
+                                disabled={protectedGroup || connection._connected || connection._connecting}
                             />
                         ),
                     },
@@ -169,7 +182,7 @@ export default function GroupTx({ panelConfig, connection, group, panelId, onCha
                                 min={10}
                                 max={10000}
                                 changeOnBlur
-                                disabled={connection._connected || connection._connecting}
+                                disabled={protectedGroup || connection._connected || connection._connecting}
                             />
                         ),
                     },
@@ -187,7 +200,7 @@ export default function GroupTx({ panelConfig, connection, group, panelId, onCha
                                 min={10}
                                 max={10000}
                                 changeOnBlur
-                                disabled={connection._connected || connection._connecting}
+                                disabled={protectedGroup || connection._connected || connection._connecting}
                             />
                         ),
                     },
@@ -213,7 +226,7 @@ export default function GroupTx({ panelConfig, connection, group, panelId, onCha
                                 ]}
                                 variant="outlined"
                                 onChange={(e) => onChange(group.id, connection.id, { via: e.target.value })}
-                                disabled={connection._connected || connection._connecting}
+                                disabled={protectedGroup || connection._connected || connection._connecting}
                             />
                         ),
                     },
@@ -230,7 +243,7 @@ export default function GroupTx({ panelConfig, connection, group, panelId, onCha
                     onClick={(e) => handleConnect(connection)}
                     variant="contained"
                     color="success"
-                    disabled={connection._connected || connection._connecting}
+                    disabled={protectedGroup || connection._connected || connection._connecting}
                 >
                     Connect
                 </BugApiButton>
@@ -241,7 +254,7 @@ export default function GroupTx({ panelConfig, connection, group, panelId, onCha
                     onClick={(e) => handleDisconnect(connection)}
                     variant="contained"
                     color="error"
-                    disabled={!connection._connected && !connection._connecting}
+                    disabled={protectedGroup || (!connection._connected && !connection._connecting)}
                 >
                     Disconnect
                 </BugApiButton>

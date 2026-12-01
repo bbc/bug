@@ -1,20 +1,17 @@
 import BugApiButton from "@core/BugApiButton";
 import BugCard from "@core/BugCard";
-import BugTextField from "@core/BugTextField";
+import { useBugCustomDialog } from "@core/BugCustomDialog";
+import CheckIcon from "@mui/icons-material/Check";
 import EditIcon from "@mui/icons-material/Edit";
 import LinkIcon from "@mui/icons-material/Link";
 import LinkOffIcon from "@mui/icons-material/LinkOff";
+import LockIcon from "@mui/icons-material/Lock";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import PollIcon from "@mui/icons-material/Poll";
 import {
     Box,
-    Button,
     CardContent,
     CardHeader,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
     Divider,
     Grid,
     IconButton,
@@ -25,28 +22,61 @@ import {
     Tabs,
 } from "@mui/material";
 import AxiosCommand from "@utils/AxiosCommand";
-import AxiosPut from "@utils/AxiosPut";
 import { useAlert } from "@utils/Snackbar";
 import React from "react";
 import { useSelector } from "react-redux";
+import GroupRenameDialog from "./GroupRenameDialog";
 import GroupRx from "./GroupRx";
 import GroupStats from "./GroupStats";
 import GroupTx from "./GroupTx";
 import stateColor from "./stateColor";
 
-export default function Group({ group, panelId, programHandle, anyStreamConnected, onChange, onRefresh }) {
+export default function Group({
+    group,
+    panelId,
+    programHandle,
+    anyStreamConnected,
+    protectedGroup,
+    protectionBusy,
+    onProtect,
+    onChange,
+    onRefresh,
+}) {
     const [tabIndex, setTabIndex] = React.useState(0);
     const [menuAnchor, setMenuAnchor] = React.useState(null);
     const [commandPending, setCommandPending] = React.useState(false);
-    const [rename, setRename] = React.useState(null);
     const [renamePending, setRenamePending] = React.useState(false);
     const panelConfig = useSelector((state) => state.panelConfig);
     const showAdvanced = panelConfig?.data.showAdvanced;
+    const controlsDisabled = protectedGroup || protectionBusy || panelConfig.status !== "success";
     const sendAlert = useAlert();
+    const { customDialog } = useBugCustomDialog();
+    const renameStatus = React.useRef(null);
+    const renameStatusListener = React.useRef(null);
     const selectedConnection = group.connections.find((connection) => connection.index === tabIndex);
     const validTx = selectedConnection?.direction === "outbound" && Boolean(selectedConnection.id);
 
+    React.useEffect(() => {
+        renameStatus.current = {
+            programHandle,
+            anyStreamConnected,
+            protectedGroup,
+            protectionBusy,
+            configStatus: panelConfig.status,
+        };
+        renameStatusListener.current?.(renameStatus.current);
+    }, [programHandle, anyStreamConnected, protectedGroup, protectionBusy, panelConfig.status]);
+
+    React.useEffect(
+        () => () => {
+            renameStatus.current = null;
+            renameStatusListener.current?.(null);
+        },
+        []
+    );
+
     const handleCommand = async (target, action, id) => {
+        if (controlsDisabled) return;
         setMenuAnchor(null);
         setCommandPending(true);
         sendAlert(`Requested ${action === "connect" ? "connection" : "disconnection"}`, { variant: "info" });
@@ -66,23 +96,27 @@ export default function Group({ group, panelId, programHandle, anyStreamConnecte
         setTabIndex(newIndex);
     };
 
-    const handleRename = async (event) => {
-        event.preventDefault();
-        if (!rename.name.trim() || renamePending || anyStreamConnected) return;
+    const handleRename = async () => {
+        setMenuAnchor(null);
         setRenamePending(true);
         try {
-            const result = await AxiosPut(
-                `/container/${panelId}/group/${encodeURIComponent(rename.programHandle)}/${encodeURIComponent(group.id)}/name`,
-                { name: rename.name }
-            );
-            if (!result) {
-                sendAlert("Failed to update stream name", { variant: "error" });
-                return;
-            }
-            setRename(null);
-            onRefresh();
-            sendAlert(result.refreshed ? "Stream name updated" : "Stream name saved, but refresh failed", {
-                variant: result.refreshed ? "success" : "warning",
+            await customDialog({
+                dialog: (
+                    <GroupRenameDialog
+                        group={group}
+                        panelId={panelId}
+                        programHandle={programHandle}
+                        getStatus={() => renameStatus.current}
+                        subscribeStatus={(listener) => {
+                            renameStatusListener.current = listener;
+                            listener(renameStatus.current);
+                            return () => {
+                                renameStatusListener.current = null;
+                            };
+                        }}
+                        onRefresh={onRefresh}
+                    />
+                ),
             });
         } finally {
             setRenamePending(false);
@@ -104,6 +138,7 @@ export default function Group({ group, panelId, programHandle, anyStreamConnecte
                     showAdvanced={showAdvanced}
                     panelConfig={panelConfig}
                     connectionIndex={connection._connectionIndex}
+                    protectedGroup={controlsDisabled}
                 />
             );
         }
@@ -115,6 +150,7 @@ export default function Group({ group, panelId, programHandle, anyStreamConnecte
                 panelId={panelId}
                 showAdvanced={showAdvanced}
                 panelConfig={panelConfig}
+                protectedGroup={controlsDisabled}
             />
         );
     };
@@ -151,7 +187,7 @@ export default function Group({ group, panelId, programHandle, anyStreamConnecte
                                     onClick={() => handleCommand("group", "connect", group.id)}
                                     variant="outlined"
                                     color="success"
-                                    disabled={commandPending}
+                                    disabled={commandPending || controlsDisabled}
                                 >
                                     Connect All
                                 </BugApiButton>
@@ -161,7 +197,7 @@ export default function Group({ group, panelId, programHandle, anyStreamConnecte
                                     onClick={() => handleCommand("group", "disconnect", group.id)}
                                     variant="outlined"
                                     color="error"
-                                    disabled={commandPending}
+                                    disabled={commandPending || controlsDisabled}
                                 >
                                     Disconnect All
                                 </BugApiButton>
@@ -176,11 +212,14 @@ export default function Group({ group, panelId, programHandle, anyStreamConnecte
                             </IconButton>
                             <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}>
                                 <MenuItem
-                                    disabled={!programHandle || !group.id || anyStreamConnected}
-                                    onClick={() => {
-                                        setMenuAnchor(null);
-                                        setRename({ name: group.name || "", programHandle });
-                                    }}
+                                    disabled={
+                                        !programHandle ||
+                                        !group.id ||
+                                        anyStreamConnected ||
+                                        controlsDisabled ||
+                                        renamePending
+                                    }
+                                    onClick={handleRename}
                                 >
                                     <ListItemIcon>
                                         <EditIcon fontSize="small" />
@@ -191,6 +230,7 @@ export default function Group({ group, panelId, programHandle, anyStreamConnecte
                                 <MenuItem
                                     disabled={
                                         commandPending ||
+                                        controlsDisabled ||
                                         !group.connections.some(
                                             (connection) => connection.direction === "outbound" && connection.id
                                         ) ||
@@ -207,6 +247,7 @@ export default function Group({ group, panelId, programHandle, anyStreamConnecte
                                 <MenuItem
                                     disabled={
                                         commandPending ||
+                                        controlsDisabled ||
                                         !validTx ||
                                         selectedConnection?._connected ||
                                         selectedConnection?._connecting
@@ -221,6 +262,7 @@ export default function Group({ group, panelId, programHandle, anyStreamConnecte
                                 <MenuItem
                                     disabled={
                                         commandPending ||
+                                        controlsDisabled ||
                                         !validTx ||
                                         (!selectedConnection?._connected && !selectedConnection?._connecting)
                                     }
@@ -232,13 +274,35 @@ export default function Group({ group, panelId, programHandle, anyStreamConnecte
                                     Disconnect
                                 </MenuItem>
                                 <MenuItem
-                                    disabled={commandPending || (!group._anyconnected && !group._anyconnecting)}
+                                    disabled={
+                                        commandPending ||
+                                        controlsDisabled ||
+                                        (!group._anyconnected && !group._anyconnecting)
+                                    }
                                     onClick={() => handleCommand("group", "disconnect", group.id)}
                                 >
                                     <ListItemIcon>
                                         <LinkOffIcon fontSize="small" />
                                     </ListItemIcon>
                                     Disconnect All
+                                </MenuItem>
+                                <Divider />
+                                <MenuItem
+                                    role="menuitemcheckbox"
+                                    aria-checked={protectedGroup}
+                                    disabled={
+                                        !programHandle ||
+                                        !group.id ||
+                                        protectionBusy ||
+                                        panelConfig.status !== "success"
+                                    }
+                                    onClick={() => {
+                                        setMenuAnchor(null);
+                                        onProtect(programHandle, group.id, !protectedGroup);
+                                    }}
+                                >
+                                    <ListItemIcon>{protectedGroup && <CheckIcon fontSize="small" />}</ListItemIcon>
+                                    Protect
                                 </MenuItem>
                             </Menu>
                         </Box>
@@ -249,41 +313,15 @@ export default function Group({ group, panelId, programHandle, anyStreamConnecte
                         borderBottomColor: "border.light",
                         height: "68px",
                     }}
-                    title={group._title}
+                    title={
+                        <>
+                            {group._title}{" "}
+                            {protectedGroup && (
+                                <LockIcon fontSize="small" aria-label="Protected" sx={{ verticalAlign: "middle" }} />
+                            )}
+                        </>
+                    }
                 ></CardHeader>
-                <Dialog
-                    open={Boolean(rename)}
-                    onClose={() => !renamePending && setRename(null)}
-                    fullWidth
-                    maxWidth="xs"
-                >
-                    <form onSubmit={handleRename}>
-                        <DialogTitle>Edit stream name</DialogTitle>
-                        <DialogContent>
-                            <BugTextField
-                                autoFocus
-                                label="Stream name"
-                                variant="standard"
-                                value={rename?.name ?? ""}
-                                disabled={renamePending}
-                                helperText={anyStreamConnected ? "Disconnect all streams before editing the name." : ""}
-                                onChange={(event) => setRename({ ...rename, name: event.target.value })}
-                            />
-                        </DialogContent>
-                        <DialogActions>
-                            <Button onClick={() => setRename(null)} disabled={renamePending}>
-                                Cancel
-                            </Button>
-                            <Button
-                                type="submit"
-                                variant="contained"
-                                disabled={renamePending || anyStreamConnected || !rename?.name.trim()}
-                            >
-                                Save
-                            </Button>
-                        </DialogActions>
-                    </form>
-                </Dialog>
                 <CardContent
                     sx={{
                         padding: 0,
@@ -329,7 +367,7 @@ export default function Group({ group, panelId, programHandle, anyStreamConnecte
                             return (
                                 <Tab
                                     label={connection._tabName}
-                                    key={index}
+                                    key={connection._tabName}
                                     sx={{
                                         color: connectionColor,
                                         "&.Mui-selected": {

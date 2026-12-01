@@ -9,6 +9,13 @@ It also provides per-connection and overall statistics, as well as device alarms
 
 Use the menu at the top right of a stream to connect or disconnect all connections, or to control the selected TX connection.
 The same menu can be used to edit the name of a stream in the loaded program when all streams are disconnected.
+Use Protect to prevent accidental changes to a stream's controls in BUG. Protection is saved per program and stream;
+it does not prevent program changes or changes made through the API or codec.
+
+Before a BUG-initiated connection, the module sets each stream's caller ID to the codec hostname (or control address
+if no hostname is set), followed by ` - ` and the stream name. This also updates protected streams. If a connection
+is already active or the update fails, BUG logs a warning and continues the connection without updating caller IDs.
+Renaming a stream also updates its caller ID. The configured caller ID is shown read-only on TX tabs in advanced mode.
 
 ![Screenshot](./assets/screenshot1.png)
 ![Screenshot](./assets/screenshot2.png)
