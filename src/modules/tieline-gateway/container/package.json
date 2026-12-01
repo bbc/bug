@@ -40,6 +40,10 @@
         "superagent": "^10.2.3",
         "supertest": "^7.1.4"
     },
+    "overrides": {
+        "glob": "^15.0.0",
+        "minimatch": "^11.0.10"
+    },
     "jest": {
         "testEnvironment": "node",
         "coveragePathIgnorePatterns": [
