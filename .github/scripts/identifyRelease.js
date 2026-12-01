@@ -11,6 +11,31 @@ function output(name, value) {
     fs.appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${value}\n`);
 }
 
+function releaseUpgrades(release) {
+    const parent = git("rev-parse", `${release}^1`);
+    const files = git("diff-tree", "--no-commit-id", "--name-only", "-r", release).split("\n");
+    const upgrades = [];
+    const appVersion = JSON.parse(git("show", `${release}:package.json`)).version;
+    const previousAppVersion = JSON.parse(git("show", `${parent}:package.json`)).version;
+
+    if (appVersion !== previousAppVersion) {
+        upgrades.push(`- upgraded bug-app to ${appVersion}`);
+    }
+
+    for (const file of files) {
+        const match = /^src\/modules\/([^/]+)\/module\.json$/.exec(file);
+        if (!match) continue;
+
+        const previousVersion = JSON.parse(git("show", `${parent}:${file}`)).version;
+        const version = JSON.parse(git("show", `${release}:${file}`)).version;
+        if (version !== previousVersion) {
+            upgrades.push(`- upgraded ${match[1]} module to ${version}`);
+        }
+    }
+
+    return `\\n${upgrades.join("\\n")}`;
+}
+
 function main() {
     const version = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
     output("main", git("rev-parse", "HEAD"));
@@ -28,6 +53,7 @@ function main() {
         throw new Error("Current version differs from the last release metadata commit.");
     }
     output("release", release);
+    output("upgrades", releaseUpgrades(release));
 }
 
 try {

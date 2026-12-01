@@ -42,7 +42,7 @@ jobs:
               id: slack-start
               uses: ./.github/actions/slack-run-start
               with:
-                  message_prefix: Workflow running
+                  message_prefix: Workflow
 
     codespell:
         runs-on: ubuntu-latest

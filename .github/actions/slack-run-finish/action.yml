@@ -69,4 +69,4 @@ runs:
                   ts: ${{ inputs.ts }}
                   attachments:
                     - color: "${{ steps.style.outputs.color }}"
-                      text: "${{ inputs.message_prefix }} ${{ steps.style.outputs.label }}: <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|${{ github.workflow }}> finished at ${{ steps.end-time.outputs.value }}${{ inputs.extra_text }}"
+                      text: "${{ inputs.message_prefix }} ${{ steps.style.outputs.label }} - <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|view workflow run> (finished at ${{ steps.end-time.outputs.value }})${{ inputs.extra_text }}"
