@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.0.9
+
+- 2026-12-01: Tieline gateway (#384) ([ee0bd39](https://github.com/bbc/bug/commit/ee0bd396263cd373d4406dee949ec1c72234b9b2))
+
 ### version 1.0.8
 
 - 2026-07-13: use connectionIndex to auto-increment port in UI ([0cc9219](https://github.com/bbc/bug/commit/0cc92191c55cf29f0db6eaae884b9c1e56a37604))

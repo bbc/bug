@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.101
+
+- 2026-12-01: Tieline gateway (#384) ([ee0bd39](https://github.com/bbc/bug/commit/ee0bd396263cd373d4406dee949ec1c72234b9b2))
+
 ### version 3.1.100
 
 - 2026-11-30: Add unit tests for server core and services (#382) ([14d41f5](https://github.com/bbc/bug/commit/14d41f5a743d7cbc16fcae3d908e3d11cbc36a07))
