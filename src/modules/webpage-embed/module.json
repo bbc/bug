@@ -4,14 +4,16 @@
     "description": "Embed a web page within the BUG UI",
     "capabilities": [],
     "notes": "",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "icon": "Web",
     "author": "Geoff House",
     "license": "Apache-2.0",
     "status": "stable",
     "needsContainer": false,
     "devmounts": [],
-    "protectedRoutes": ["config"],
+    "protectedRoutes": [
+        "config"
+    ],
     "defaultconfig": {
         "id": "",
         "order": 0,
