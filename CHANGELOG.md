@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.102
+
+- 2026-12-01: [cisco-sg] fix poe display on older 48-port switches (#386) ([49dfdd8](https://github.com/bbc/bug/commit/49dfdd8b383d3dfb8403fe87ed1412a88373936c))
+
 ### version 3.1.101
 
 - 2026-12-01: Tieline gateway (#384) ([ee0bd39](https://github.com/bbc/bug/commit/ee0bd396263cd373d4406dee949ec1c72234b9b2))
