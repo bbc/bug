@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.1.7
+
+- 2026-12-01: fix poe display on older 48-port switches (#386) ([49dfdd8](https://github.com/bbc/bug/commit/49dfdd8b383d3dfb8403fe87ed1412a88373936c))
+
 ### version 1.1.6
 
 - 2026-11-30: update dhcp request timeout (#359) ([a7f2269](https://github.com/bbc/bug/commit/a7f2269f2b46225196d8fa8a3c6d62db3f3f894f))
