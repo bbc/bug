@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.1.8
+
+- 2026-12-01: update vlan handling to ensure native vlan is set correctly [copilot] (#391) ([d2d48bd](https://github.com/bbc/bug/commit/d2d48bde0d5472621cded322cd11156bdb01bbb1))
+
 ### version 1.1.7
 
 - 2026-12-01: fix poe display on older 48-port switches (#386) ([49dfdd8](https://github.com/bbc/bug/commit/49dfdd8b383d3dfb8403fe87ed1412a88373936c))

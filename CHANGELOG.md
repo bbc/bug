@@ -1,5 +1,10 @@
 ## Changelog
 
+### version 3.1.104
+
+- 2026-12-01: Bump the dependencies group with 2 updates (#392) ([57f002c](https://github.com/bbc/bug/commit/57f002cac4a606fdb252b716e46e1d8b19192864))
+- 2026-12-01: [cisco-sg] update vlan handling to ensure native vlan is set correctly [copilot] (#391) ([d2d48bd](https://github.com/bbc/bug/commit/d2d48bde0d5472621cded322cd11156bdb01bbb1))
+
 ### version 3.1.103
 
 - 2026-12-01: [webpage-embed] add background color picker and update module configuration options [copilot] (#389) ([0a3e53c](https://github.com/bbc/bug/commit/0a3e53c72717f7c05601684d75e9b138f47f55f1))
