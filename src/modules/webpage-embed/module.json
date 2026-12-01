@@ -21,6 +21,7 @@
         "description": "",
         "notes": "",
         "enabled": false,
-        "url": ""
+        "url": "",
+        "backgroundColor": "#FFFFFF"
     }
 }
