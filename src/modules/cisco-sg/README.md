@@ -37,6 +37,7 @@ Heartbeat requests take priority in the polling queue.
 Interface discovery, details, and PoE polling use GETNEXT for their interface tables and stop at index 1000,
 matching the module's existing interface filter.
 PoE polling detects the legacy and newer Cisco PoE MIB layouts.
+The PoE icon is active when the standard PoE detection status reports that the port is delivering power.
 VLAN discovery also uses GETNEXT and stops above VLAN ID 4100.
 System polling uses one GETNEXT probe to detect the VLAN control version.
 Interface aliases, admin states, PoE admin states, and VLAN memberships are
