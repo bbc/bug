@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.103
+
+- 2026-12-01: [webpage-embed] add background color picker and update module configuration options [copilot] (#389) ([0a3e53c](https://github.com/bbc/bug/commit/0a3e53c72717f7c05601684d75e9b138f47f55f1))
+
 ### version 3.1.102
 
 - 2026-12-01: [cisco-sg] fix poe display on older 48-port switches (#386) ([49dfdd8](https://github.com/bbc/bug/commit/49dfdd8b383d3dfb8403fe87ed1412a88373936c))
