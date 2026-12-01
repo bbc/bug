@@ -180,6 +180,8 @@ async function main() {
     if (comparison >= 0 && a[comparison] < b[comparison]) {
         console.log(`Keeping newer latest image ${latestVersion}.`);
     }
+    const changed = !remoteTag || !existing || (comparison >= 0 && a[comparison] > b[comparison]);
+    fs.appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`);
     console.log(`Release ${version} points to ${commit} and ${staging.digest}.`);
 }
 

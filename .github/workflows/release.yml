@@ -125,6 +125,7 @@ jobs:
                       uk.co.bbc.bug.build.commit=${{ steps.commits.outputs.release }}
 
             - name: Publish and tag tested release
+              id: publish
               if: steps.ci.outputs.ready == 'true' && steps.commits.outputs.release != ''
               working-directory: source
               env:
@@ -181,6 +182,6 @@ jobs:
               uses: ./source/.github/actions/slack-run-finish
               with:
                   ts: ${{ steps.slack.outputs.ts }}
-                  status: ${{ job.status }}
+                  status: ${{ job.status == 'success' && steps.publish.outputs.changed == 'false' && 'skipped' || job.status }}
                   message_prefix: "Release ${{ steps.commits.outputs.version }}"
                   fail_on_error: "true"
