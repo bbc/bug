@@ -5,7 +5,7 @@ import { Box } from "@mui/material";
 import AxiosCommand from "@utils/AxiosCommand";
 import { useAlert } from "@utils/Snackbar";
 import StateLabel from "./StateLabel";
-export default function GroupRx({ connection, panelId, showAdvanced }) {
+export default function GroupRx({ connection, panelId, showAdvanced, protectedGroup }) {
     const sendAlert = useAlert();
 
     const handleDisconnect = async (connection) => {
@@ -93,7 +93,7 @@ export default function GroupRx({ connection, panelId, showAdvanced }) {
                     onClick={(e) => handleDisconnect(connection)}
                     variant="contained"
                     color="primary"
-                    disabled={!connection._connected && !connection._connecting}
+                    disabled={protectedGroup || (!connection._connected && !connection._connecting)}
                 >
                     Disconnect
                 </BugApiButton>

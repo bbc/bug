@@ -1,9 +1,7 @@
-"use strict";
-
 const ensureArray = require("@utils/ensure-array");
 const logger = require("@core/logger")(module);
 
-const parseNullInt = (val) => (!isNaN(val) ? parseInt(val) : 0);
+const parseNullInt = (val) => (!Number.isNaN(val) ? parseInt(val, 10) : 0);
 
 // this service fetches connections from the device, and stores them in the db
 // it's called from the connections worker, and in response to a notification

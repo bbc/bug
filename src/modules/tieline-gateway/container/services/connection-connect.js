@@ -1,6 +1,5 @@
-"use strict";
-
 const TielineApi = require("@utils/tieline-api");
+const prepareCallerIds = require("@utils/prepare-caller-ids");
 const configGet = require("@core/config-get");
 const mongoCollection = require("@core/mongo-collection");
 const mongoSingle = require("@core/mongo-single");
@@ -80,6 +79,7 @@ module.exports = async (connectionId) => {
             password: config.password,
         });
 
+        await prepareCallerIds(tielineApi, config);
         logger.info(`connecting to ${connectionId}`);
 
         await tielineApi.post("/api/connect", {

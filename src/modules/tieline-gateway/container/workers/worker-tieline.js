@@ -22,7 +22,7 @@ const main = async () => {
         const connectionsCollection = await mongoCollection("connections");
 
         // clear old data
-        connectionsCollection.removeMany({});
+        await connectionsCollection.deleteMany({});
         await mongoSingle.set("loadedProgram", {});
         await mongoSingle.set("device", {});
         await mongoSingle.set("programList", []);
