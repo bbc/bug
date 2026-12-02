@@ -12,6 +12,7 @@ let options = {
 let generatedIcon;
 let iconElement;
 let lastColor;
+let updateId = 0;
 let count = {
     info: 0,
     warning: 0,
@@ -85,7 +86,6 @@ export default class FaviconNotification {
                     await context.stroke();
 
                     const url = await context.canvas.toDataURL();
-                    lastColor = color;
                     resolve(url);
                 };
             });
@@ -101,12 +101,16 @@ export default class FaviconNotification {
     }
 
     async add(color) {
-        const totalCount = await this.getCount();
-        await this.addTitle(totalCount);
+        const currentUpdate = ++updateId;
+        const totalCount = this.getCount();
+        this.addTitle(totalCount);
 
         if (totalCount > 0) {
             if (color !== lastColor || !this.getColor) {
-                generatedIcon = await this.generateIcon(color);
+                const icon = await this.generateIcon(color);
+                if (currentUpdate !== updateId) return;
+                generatedIcon = icon;
+                lastColor = color;
             }
             iconElement.href = generatedIcon;
         } else {
@@ -134,32 +138,27 @@ export default class FaviconNotification {
 
     async set(notificationCount) {
         count = notificationCount;
-        const color = await this.getColor();
-        this.add(color);
+        return this.add(this.getColor());
     }
 
     async critical() {
         count.critical += 1;
-        const color = await this.getColor();
-        this.add(color);
+        return this.add(this.getColor());
     }
 
     async warning() {
         count.warning += 1;
-        const color = await this.getColor();
-        this.add(color);
+        return this.add(this.getColor());
     }
 
     async info() {
         count.info += 1;
-        const color = await this.getColor();
-        this.add(color);
+        return this.add(this.getColor());
     }
 
     async error() {
         count.error += 1;
-        const color = await this.getColor();
-        this.add(color);
+        return this.add(this.getColor());
     }
 
     remove(type) {
@@ -176,12 +175,16 @@ export default class FaviconNotification {
     }
 
     clear() {
+        updateId += 1;
         count = {
             critical: 0,
             info: 0,
             warning: 0,
             error: 0,
         };
+        this.addTitle(0);
         iconElement.href = options.url;
     }
 }
+
+export const faviconNotification = new FaviconNotification();
