@@ -1,6 +1,6 @@
 {
     "name": "bug-client",
-    "version": "3.1.101",
+    "version": "3.1.104",
     "private": true,
     "scripts": {
         "dev": "vite",

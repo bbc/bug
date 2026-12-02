@@ -15,6 +15,9 @@ Interface list features:
 - display of neighbors and known devices (LLDP and FDB)
 - optional DHCP source panels to enrich discovered MAC addresses with IP details
 
+Trunk VLAN changes keep the native (untagged) VLAN in the allowed VLAN list and
+apply it after rebuilding membership, including when changing back to VLAN 1.
+
 Interface page features:
 
 - detailed per-interface view
@@ -37,6 +40,7 @@ Heartbeat requests take priority in the polling queue.
 Interface discovery, details, and PoE polling use GETNEXT for their interface tables and stop at index 1000,
 matching the module's existing interface filter.
 PoE polling detects the legacy and newer Cisco PoE MIB layouts.
+The PoE icon is active when the standard PoE detection status reports that the port is delivering power.
 VLAN discovery also uses GETNEXT and stops above VLAN ID 4100.
 System polling uses one GETNEXT probe to detect the VLAN control version.
 Interface aliases, admin states, PoE admin states, and VLAN memberships are

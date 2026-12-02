@@ -50,10 +50,8 @@ module.exports = async ({ snmpAwait, interfacesCollection }) => {
         const legacy = probeValues.length > 0 && probeValues.every((value) => typeof value === "string");
         const modern = probeValues.length > 0 && probeValues.every((value) => value === 1 || value === 2);
         if (statusProbe && !legacy && !modern) logger.warning("unable to determine PoE MIB layout");
-        const operStatusOid = legacy ? "1.3.6.1.4.1.9.6.1.101.108.1.1.12.1" : "1.3.6.1.4.1.9.6.1.101.108.1.1.11.1";
-        const rlPethPsePortOperStatus = legacy
-            ? await readDetails("PoE operational state", () => snmpAwait.subtreeNext({ oid: operStatusOid, maxIndexExclusive: 1000 }))
-            : modern ? statusProbe : null;
+        const detectionStatusOid = "1.3.6.1.2.1.105.1.1.1.6.1";
+        const detectionStatus = await readDetails("PoE detection status", () => snmpAwait.subtreeNext({ oid: detectionStatusOid, maxIndexExclusive: 1000 }));
         const supportOid = legacy ? "1.3.6.1.4.1.9.6.1.101.108.1.1.14.1" : "1.3.6.1.4.1.9.6.1.101.108.1.1.13.1";
         const rlPethPsePortSupportPoeType = legacy || modern
             ? await readDetails("PoE type", () => snmpAwait.subtreeNext({ oid: supportOid, maxIndexExclusive: 1000 }))
@@ -73,8 +71,12 @@ module.exports = async ({ snmpAwait, interfacesCollection }) => {
         for (const eachInterface of interfaces) {
             const interfaceId = eachInterface.interfaceId;
             const fieldsToUpdate = {};
-            const operStatus = rlPethPsePortOperStatus?.[`${operStatusOid}.${interfaceId}`];
-            if (operStatus === 1 || operStatus === 2) fieldsToUpdate["poe-operational-status"] = operStatus === 1;
+            const status = detectionStatus?.[`${detectionStatusOid}.${interfaceId}`];
+            if (Number.isInteger(status) && status >= 1 && status <= 6) {
+                fieldsToUpdate["poe-operational-status"] = status === 3;
+            } else if (status !== undefined) {
+                logger.warning(`invalid PoE detection status for interface ${interfaceId}: ${status}`);
+            }
             if (rlPethPsePortSupportPoeType) {
                 const poeTypeValue = rlPethPsePortSupportPoeType[`${supportOid}.${interfaceId}`];
                 if (legacy && (poeTypeValue === 1 || poeTypeValue === 2)) {
