@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.1.30
+
+- 2026-12-02: fix dhcp pool ranges [copilot] (#398) ([849b757](https://github.com/bbc/bug/commit/849b7578de97ca550e174048720d361924e448b4))
+
 ### version 1.1.29
 
 - 2026-07-22: fix missing icon ([c9b9c0a](https://github.com/bbc/bug/commit/c9b9c0a4e190d8ad15b38cc2d43c5469d7d181a3))

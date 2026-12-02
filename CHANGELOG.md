@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.106
+
+- 2026-12-02: [mikrotik-dhcp] fix dhcp pool ranges [copilot] (#398) ([849b757](https://github.com/bbc/bug/commit/849b7578de97ca550e174048720d361924e448b4))
+
 ### version 3.1.105
 
 - 2026-12-02: fix - unauthenticated user able to view setting change/error alerts (#396) ([aed73ea](https://github.com/bbc/bug/commit/aed73ea385be9f80497885775a8eb7b6ed59049b))
