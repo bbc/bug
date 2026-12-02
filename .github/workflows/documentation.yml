@@ -42,7 +42,7 @@ jobs:
               id: slack-start
               uses: ./.github/actions/slack-run-start
               with:
-                  message_prefix: Workflow
+                  message_prefix: Docs & pages workflow running
 
     codespell:
         runs-on: ubuntu-latest
@@ -151,4 +151,4 @@ jobs:
               with:
                   ts: ${{ needs.slack-start.outputs.ts }}
                   status: ${{ steps.workflow-status.outputs.status }}
-                  message_prefix: Workflow
+                  message_prefix: Docs & pages workflow
