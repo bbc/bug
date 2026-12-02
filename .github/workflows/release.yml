@@ -184,4 +184,5 @@ jobs:
                   ts: ${{ steps.slack.outputs.ts }}
                   status: ${{ job.status == 'success' && steps.publish.outputs.changed == 'false' && 'skipped' || job.status }}
                   message_prefix: "Release ${{ steps.commits.outputs.version }}"
+                  extra_text: ${{ steps.commits.outputs.upgrades }}
                   fail_on_error: "true"

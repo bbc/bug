@@ -44,23 +44,18 @@ module.exports = async (interfaceId, untaggedVlan = 1, taggedVlans = []) => {
         const vlanArray = ciscoSGVlanArray(allVlans, taggedVlans);
         const commands = ["conf", `interface ${iface.longId}`, "switchport mode trunk"];
 
-        if (String(untaggedVlan) !== "1") {
-            commands.push(`switchport trunk native vlan ${untaggedVlan}`);
-        }
-
         if (taggedVlans.length > 0) {
             if (system["control-version"] === 1) {
                 if (taggedVlans.length === 1 && taggedVlans[0] === "1-4094") {
                     commands.push("switchport trunk allowed vlan add all");
                 } else {
                     commands.push("switchport trunk allowed vlan remove all");
-                    for (const vlan of vlanArray) {
+                    for (const vlan of new Set([...vlanArray, Number(untaggedVlan)])) {
                         commands.push(`switchport trunk allowed vlan add ${vlan}`);
                     }
                 }
             } else if (system["control-version"] === 2) {
-                taggedVlans.push(untaggedVlan);
-                const vlanRanges = ciscoSGVlanRanges(allVlans, taggedVlans);
+                const vlanRanges = ciscoSGVlanRanges(allVlans, [...taggedVlans, untaggedVlan]);
                 commands.push("switchport trunk allowed vlan none");
                 for (const vlan of vlanRanges) {
                     commands.push(`switchport trunk allowed vlan add ${vlan}`);
@@ -69,6 +64,8 @@ module.exports = async (interfaceId, untaggedVlan = 1, taggedVlans = []) => {
                 throw new Error(`unsupported control-version: ${system["control-version"]}`);
             }
         }
+
+        commands.push(`switchport trunk native vlan ${untaggedVlan}`);
 
         logger.info(`sending commands to switch: ${JSON.stringify(commands)}`);
 
