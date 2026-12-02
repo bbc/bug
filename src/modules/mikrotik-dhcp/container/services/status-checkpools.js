@@ -77,17 +77,25 @@ module.exports = async () => {
         }
 
         const emptyPools = pools.filter((pool) => {
-            const poolRanges = parsePoolRanges(pool.ranges);
+            const poolRanges = parsePoolRanges(pool.ranges || "");
+            if (pool.total == null && (
+                poolRanges.length === 0 ||
+                poolRanges.length !== pool.ranges.split(",").filter((range) => range.trim()).length
+            )) {
+                logger.warning(`Cannot determine capacity of DHCP pool '${pool.name}': invalid or missing ranges`);
+                return false;
+            }
+
             const occupiedAddressCount = new Set(
                 leases
                     .filter((lease) => leaseConsumesPoolAddress(lease))
                     .map((lease) => lease.address)
                     .filter((address) => addressInRanges(address, poolRanges))
             ).size;
-            const adjustedAvailable = Math.max((Number(pool.total) || 0) - occupiedAddressCount, 0);
-
-            console.log(`Pool "${pool.name}" has ${occupiedAddressCount} occupied addresses and ${adjustedAvailable} available addresses.`);
-
+            const total = pool.total == null
+                ? poolRanges.reduce((count, range) => count + range.end - range.start + 1, 0)
+                : Number(pool.total) || 0;
+            const adjustedAvailable = Math.max(total - occupiedAddressCount, 0);
             return adjustedAvailable === 0;
         });
 
