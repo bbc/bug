@@ -17,13 +17,11 @@ import {
     ListItemIcon,
     ListItemText,
 } from "@mui/material";
-import FaviconNotification from "@utils/FaviconNotification";
+import { faviconNotification } from "@utils/FaviconNotification";
 import panelListGroups, { defaultGroupText } from "@utils/panelListGroups";
 import React, { useEffect } from "react";
 import { useSelector } from "react-redux";
 import { Link, useLocation } from "react-router-dom";
-
-const faviconNotification = new FaviconNotification();
 
 const MenuDivider = () => <Divider sx={{ backgroundColor: "background.default", margin: 0 }} />;
 
