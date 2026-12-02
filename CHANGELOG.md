@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.105
+
+- 2026-12-02: fix - unauthenticated user able to view setting change/error alerts (#396) ([aed73ea](https://github.com/bbc/bug/commit/aed73ea385be9f80497885775a8eb7b6ed59049b))
+
 ### version 3.1.104
 
 - 2026-12-01: Bump the dependencies group with 2 updates (#392) ([57f002c](https://github.com/bbc/bug/commit/57f002cac4a606fdb252b716e46e1d8b19192864))
