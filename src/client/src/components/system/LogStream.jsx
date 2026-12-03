@@ -5,24 +5,29 @@ import FileUploadIcon from "@mui/icons-material/FileUpload";
 import PauseIcon from "@mui/icons-material/Pause";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import { Box, Grid, IconButton, Paper, Stack, Typography } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import AnsiToHtml from "ansi-to-html";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import LogPanelSelect from "./LogPanelSelect";
-
-const ansiConverter = new AnsiToHtml({
-    fg: "#fff",
-    bg: "#1e1e1e",
-    newline: true,
-    escapeXML: true,
-    colors: { 1: "#e72323", 3: "#ff9800", 4: "#6767f6" },
-});
 
 export default function LogStream({ panelId }) {
     const [logs, setLogs] = useState([]);
     const scrollRef = useRef(null);
     const sourceRef = useRef(null);
     const navigate = useNavigate();
+    const theme = useTheme();
+    const ansiConverter = useMemo(
+        () =>
+            new AnsiToHtml({
+                fg: theme.palette.text.primary,
+                bg: theme.palette.background.paper,
+                newline: true,
+                escapeXML: true,
+                colors: { 1: "#e72323", 3: "#ff9800", 4: "#6767f6" },
+            }),
+        [theme.palette.background.paper, theme.palette.text.primary]
+    );
 
     const [isPaused, setIsPaused] = useState(false);
     const [atTop, setAtTop] = useState(false);
@@ -153,7 +158,7 @@ export default function LogStream({ panelId }) {
                             pr: 2,
                             overflowY: "auto",
                             flex: 1,
-                            backgroundColor: "#1e1e1e",
+                            backgroundColor: "background.paper",
                             boxSizing: "border-box",
                         }}
                     >
@@ -179,7 +184,7 @@ export default function LogStream({ panelId }) {
                                     }}
                                 >
                                     <span
-                                        style={{ color: isError ? "#e72323" : undefined }}
+                                        style={{ color: isError ? theme.palette.error.main : undefined }}
                                         dangerouslySetInnerHTML={{ __html: html }}
                                     />
                                 </Typography>

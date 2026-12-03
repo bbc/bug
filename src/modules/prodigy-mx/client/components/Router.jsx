@@ -11,12 +11,13 @@ import React from "react";
 import { useSelector } from "react-redux";
 import GroupButtons from "./GroupButtons";
 import RouterButtons from "./RouterButtons";
+
 const SectionHeader = styled("div")(({ theme }) => ({
     fontSize: "0.875rem",
     fontWeight: 500,
     textTransform: "uppercase",
     padding: "12px",
-    backgroundColor: "#212121",
+    backgroundColor: theme.palette.background.accent,
     [theme.breakpoints.down(800)]: {
         fontSize: "12px",
         backgroundColor: "inherit",
@@ -30,7 +31,7 @@ export default function Router({ panelId, editMode = false, sourceGroup = 0, des
     const [sourceForceRefresh, setSourceForceRefresh] = useForceRefresh();
     const [destinationForceRefresh, setDestinationForceRefresh] = useForceRefresh();
     const panelConfig = useSelector((state) => state.panelConfig);
-    const useDoubleClick = panelConfig && panelConfig.data.useTake;
+    const useDoubleClick = panelConfig?.data.useTake;
 
     const sourceButtons = useApiPoller({
         url: `/container/${panelId}/source/${selectedDestination === null ? -1 : selectedDestination}/${sourceGroup}`,
@@ -60,8 +61,8 @@ export default function Router({ panelId, editMode = false, sourceGroup = 0, des
             return;
         }
 
-        let source = sourceButtons.data.sources.filter((x) => x.index === sourceIndex);
-        let destination = destinationButtons.data.destinations.filter((x) => x.index === selectedDestination);
+        const source = sourceButtons.data.sources.filter((x) => x.index === sourceIndex);
+        const destination = destinationButtons.data.destinations.filter((x) => x.index === selectedDestination);
 
         if (source.length !== 1 || destination.length !== 1) {
             return;
@@ -130,13 +131,13 @@ export default function Router({ panelId, editMode = false, sourceGroup = 0, des
             const selectedDestinationObject = destinationButtons.data.destinations.find(
                 (x) => x.index === selectedDestination
             );
-            destinationLocked = selectedDestinationObject && selectedDestinationObject.isLocked;
+            destinationLocked = selectedDestinationObject?.isLocked;
         }
 
         return (
             <Box
                 sx={{
-                    backgroundColor: "#262626",
+                    backgroundColor: "background.paper",
                     height: "100%",
                     display: "flex",
                     flexDirection: "column",
@@ -191,7 +192,7 @@ export default function Router({ panelId, editMode = false, sourceGroup = 0, des
         return (
             <Box
                 sx={{
-                    backgroundColor: "#262626",
+                    backgroundColor: "background.paper",
                     height: "100%",
                     display: "flex",
                     flexDirection: "column",

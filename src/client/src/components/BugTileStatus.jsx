@@ -1,6 +1,7 @@
 import ArrowLeftIcon from "@mui/icons-material/ArrowLeft";
 import ArrowRightIcon from "@mui/icons-material/ArrowRight";
 import { Box, IconButton } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import React from "react";
 
 // Canonical status order
@@ -12,14 +13,15 @@ const statusRank = statusOrder.reduce((acc, type, index) => {
 
 export default function BugTileStatus({ statusItems }) {
     const [statusIndex, setStatusIndex] = React.useState(0);
+    const theme = useTheme();
 
     const stateColors = {
-        success: ["#05990c", "#ffffff"],
-        warning: ["#d07111", "#ffffff"],
-        error: ["#b52424", "#ffffff"],
-        critical: ["#b52424", "#ffffff"],
-        info: ["#337ab7", "#ffffff"],
-        default: ["#212121", "#aaaaaa"],
+        success: [theme.palette.success.main, theme.palette.getContrastText(theme.palette.success.main)],
+        warning: [theme.palette.warning.main, theme.palette.getContrastText(theme.palette.warning.main)],
+        error: [theme.palette.error.main, theme.palette.getContrastText(theme.palette.error.main)],
+        critical: [theme.palette.error.main, theme.palette.getContrastText(theme.palette.error.main)],
+        info: [theme.palette.info.main, theme.palette.getContrastText(theme.palette.info.main)],
+        default: [theme.palette.background.accent, theme.palette.text.primary],
     };
 
     // Sort statusItems by priority
@@ -51,7 +53,7 @@ export default function BugTileStatus({ statusItems }) {
             sx={{
                 backgroundColor: stateColors[type][0] || "#1a1a1a",
                 color: stateColors[type][1] || "#ffffff",
-                borderTop: `1px solid #121212`,
+                borderTop: `1px solid ${theme.palette.divider}`,
             }}
         >
             <Box

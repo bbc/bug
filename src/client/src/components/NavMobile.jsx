@@ -3,9 +3,16 @@ import Toolbar from "@components/toolbars/ToolbarRouter";
 import MenuIcon from "@mui/icons-material/Menu";
 import { AppBar, Box, Drawer, IconButton } from "@mui/material";
 import MuiToolbar from "@mui/material/Toolbar";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
+
 const NavMobile = (props) => {
     const [open, setOpen] = useState(false);
+    const location = useLocation();
+
+    useEffect(() => {
+        setOpen(false);
+    }, [location.pathname]);
 
     const handleDrawerToggle = () => {
         setOpen(!open);
@@ -25,7 +32,18 @@ const NavMobile = (props) => {
                 position="fixed"
                 sx={{
                     backgroundColor: "menu.main",
+                    color: (theme) => theme.palette.getContrastText(theme.palette.menu.main),
                     zIndex: 1201,
+                    "& .MuiToolbar-root .MuiButton-outlinedPrimary": {
+                        color: "inherit",
+                        borderColor: "currentColor",
+                    },
+                    "& .MuiToolbar-root .MuiButton-containedPrimary": {
+                        color: "inherit",
+                    },
+                    "& .MuiToolbar-root .MuiIconButton-root": {
+                        color: "inherit",
+                    },
                 }}
                 elevation={1}
             >
@@ -56,9 +74,7 @@ const NavMobile = (props) => {
                 open={open}
                 onClose={handleDrawerToggle}
             >
-                <div onClick={handleDrawerToggle}>
-                    <Menu />
-                </div>
+                <Menu />
             </Drawer>
             <Box
                 sx={{

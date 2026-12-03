@@ -116,7 +116,7 @@ export default function RouterButton({
                         overflow: "hidden",
                         fontWeight: 500,
                         fontSize: "0.8rem",
-                        opacity: 0.6,
+                        opacity: (theme) => (theme.palette.mode === "dark" ? 0.6 : 0.75),
                         textOverflow: "ellipsis",
                         textAlign: "center",
                         color: faultyRoute ? "warning.main" : "text.primary",
@@ -130,7 +130,7 @@ export default function RouterButton({
                         overflow: "hidden",
                         fontWeight: 300,
                         fontSize: "0.8rem",
-                        opacity: 0.6,
+                        opacity: (theme) => (theme.palette.mode === "dark" ? 0.6 : 0.75),
                         textAlign: "center",
                         textOverflow: "ellipsis",
                     }}

@@ -39,7 +39,7 @@ const Menu = ({ showGroups = true }) => {
     const getSelectedGroup = () => {
         let selectedGroup = null;
         if (panelList.status === "success" && panelList.data && panel.status === "success" && panel.data) {
-            for (let eachPanel of panelList.data) {
+            for (const eachPanel of panelList.data) {
                 if (eachPanel.id === panel.data.id) {
                     selectedGroup = eachPanel.group ? eachPanel.group : defaultGroupText;
                 }
@@ -75,7 +75,7 @@ const Menu = ({ showGroups = true }) => {
         );
     };
 
-    const handleAccordionChange = (panel) => (event, isExpanded) => {
+    const handleAccordionChange = (panel) => (_event, isExpanded) => {
         setExpanded(isExpanded ? panel : false);
     };
 
@@ -93,6 +93,7 @@ const Menu = ({ showGroups = true }) => {
                     onChange={handleAccordionChange(groupArrayItem.group)}
                 >
                     <AccordionSummary
+                        onClick={(event) => event.stopPropagation()}
                         sx={{
                             fontSize: "0.875rem",
                             fontWeight: 500,
@@ -142,12 +143,12 @@ const Menu = ({ showGroups = true }) => {
 
     const setNotifications = (panels) => {
         const notificationCount = { info: 0, warning: 0, critical: 0, error: 0 };
-        for (let panel of panels) {
+        for (const panel of panels) {
             const criticalStatusCount = panel._status?.filter((x) => x.type === "critical").length || 0;
             if (criticalStatusCount > 0) {
                 notificationCount.critical += 1;
             } else {
-                for (let notification of panel._status || []) {
+                for (const notification of panel._status || []) {
                     notificationCount[notification.type] += 1;
                 }
             }
@@ -190,6 +191,7 @@ const Menu = ({ showGroups = true }) => {
                         {renderPanelMenuItems(user?.data?.roles, user?.data?.panels)}
                         {activePanelList.length > 0 ? <MenuDivider /> : null}
 
+                        {/** biome-ignore lint/a11y/useValidAriaRole: custom prop */}
                         <BugRestrictTo role="admin">
                             <List disablePadding>
                                 <ListItemButton
