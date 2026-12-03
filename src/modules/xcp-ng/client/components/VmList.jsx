@@ -40,7 +40,7 @@ export default function VmList({ panelId }) {
         });
 
         if (result !== false) {
-            if (await AxiosCommand(`/container/${panelId}/vm/rename/${item.uuid}/${encodeURIComponent(result)}`)) {
+            if (await AxiosCommand(`/container/${panelId}/vm/rename/${item.uuid}`, { newName: result })) {
                 sendAlert(`Renamed VM '${item.name_label}' to '${result}'`, {
                     variant: "success",
                 });
@@ -50,7 +50,7 @@ export default function VmList({ panelId }) {
         }
     };
 
-    const handleDeleteClicked = async (event, item) => {
+    const handleDeleteClicked = async (_event, item) => {
         if (
             !(await confirmDialog({
                 title: "Delete VM",
@@ -83,7 +83,7 @@ export default function VmList({ panelId }) {
 
         if (result !== false) {
             if (
-                await AxiosCommand(`/container/${panelId}/vm/setdescription/${item.uuid}/${encodeURIComponent(result)}`)
+                await AxiosCommand(`/container/${panelId}/vm/setdescription/${item.uuid}`, { newDescription: result })
             ) {
                 sendAlert(`Update description on VM '${item.name_label}'`, {
                     variant: "success",
@@ -102,7 +102,7 @@ export default function VmList({ panelId }) {
         }
     };
 
-    const handleAutoPowerClicked = async (event, item) => {
+    const handleAutoPowerClicked = async (_event, item) => {
         const checked = !item._autoPower;
         const command = checked ? "enable" : "disable";
         const commandText = checked ? "Enabled" : "Disabled";
@@ -113,7 +113,7 @@ export default function VmList({ panelId }) {
         }
     };
 
-    const handleStartClicked = async (event, item) => {
+    const handleStartClicked = async (_event, item) => {
         sendAlert(`Starting VM '${item.name_label}'`, { broadcast: "true", variant: "info" });
         const response = await AxiosCommand(`/container/${panelId}/vm/start/${item.uuid}`);
         if (response) {
@@ -123,7 +123,7 @@ export default function VmList({ panelId }) {
         }
     };
 
-    const handleCleanShutdownClicked = async (event, item) => {
+    const handleCleanShutdownClicked = async (_event, item) => {
         sendAlert(`Stopping VM '${item.name_label}'`, { broadcast: "true", variant: "info" });
         const response = await AxiosCommand(`/container/${panelId}/vm/cleanshutdown/${item.uuid}`);
         if (response) {
@@ -133,7 +133,7 @@ export default function VmList({ panelId }) {
         }
     };
 
-    const handleHardShutdownClicked = async (event, item) => {
+    const handleHardShutdownClicked = async (_event, item) => {
         sendAlert(`Stopping VM '${item.name_label}'`, { broadcast: "true", variant: "info" });
         const response = await AxiosCommand(`/container/${panelId}/vm/hardshutdown/${item.uuid}`);
         if (response) {
@@ -143,7 +143,7 @@ export default function VmList({ panelId }) {
         }
     };
 
-    const handleCleanRebootClicked = async (event, item) => {
+    const handleCleanRebootClicked = async (_event, item) => {
         sendAlert(`Rebooting VM '${item.name_label}'`, { broadcast: "true", variant: "info" });
         const response = await AxiosCommand(`/container/${panelId}/vm/cleanreboot/${item.uuid}`);
         if (response) {
@@ -153,7 +153,7 @@ export default function VmList({ panelId }) {
         }
     };
 
-    const handleHardRebootClicked = async (event, item) => {
+    const handleHardRebootClicked = async (_event, item) => {
         sendAlert(`Rebooting VM '${item.name_label}'`, { broadcast: "true", variant: "info" });
         const response = await AxiosCommand(`/container/${panelId}/vm/hardreboot/${item.uuid}`);
         if (response) {
@@ -163,7 +163,7 @@ export default function VmList({ panelId }) {
         }
     };
 
-    const handleLaunchClicked = async (event, item) => {
+    const handleLaunchClicked = async (_event, item) => {
         if (panelConfig?.data?.xoUrl) {
             const url = `${panelConfig.data.xoUrl}/#/vms/${item.uuid}/general`;
             const newWindow = window.open(url, "_blank", "noopener,noreferrer");
@@ -172,249 +172,247 @@ export default function VmList({ panelId }) {
     };
 
     return (
-        <>
-            <BugApiTable
-                columns={[
-                    {
-                        title: "Active",
-                        sortable: false,
-                        noPadding: true,
-                        hideWidth: 740,
-                        width: 58,
-                        field: "power_state",
-                        filterType: "dropdown",
-                        filterOptions: [
-                            { id: "", label: "" },
-                            { id: "Running", label: "On" },
-                            { id: "Halted", label: "Off" },
-                        ],
-                        content: (item) => <VmPowerIcon item={item} />,
+        <BugApiTable
+            columns={[
+                {
+                    title: "Active",
+                    sortable: false,
+                    noPadding: true,
+                    hideWidth: 740,
+                    width: 58,
+                    field: "power_state",
+                    filterType: "dropdown",
+                    filterOptions: [
+                        { id: "", label: "" },
+                        { id: "Running", label: "On" },
+                        { id: "Halted", label: "Off" },
+                    ],
+                    content: (item) => <VmPowerIcon item={item} />,
+                },
+                {
+                    noPadding: true,
+                    sortable: false,
+                    hideWidth: 540,
+                    width: 70,
+                    align: "center",
+                    content: (item) => {
+                        return (
+                            <BugApiSwitch
+                                timeout={20000}
+                                checked={item.power_state === "Running" || item.power_state === "Stopping"}
+                                onChange={(checked) => handlePowerSwitchChanged(checked, item)}
+                                disabled={Object.keys(item.current_operations).length > 0}
+                            />
+                        );
                     },
-                    {
-                        noPadding: true,
-                        sortable: false,
-                        hideWidth: 540,
-                        width: 70,
-                        align: "center",
-                        content: (item) => {
-                            return (
-                                <BugApiSwitch
-                                    timeout={20000}
-                                    checked={item.power_state === "Running" || item.power_state === "Stopping"}
-                                    onChange={(checked) => handlePowerSwitchChanged(checked, item)}
-                                    disabled={Object.keys(item.current_operations).length > 0}
-                                />
-                            );
-                        },
+                },
+                {
+                    noPadding: true,
+                    hideWidth: 1300,
+                    width: 44,
+                    content: (item) => {
+                        if (item._autoPower) {
+                            return <LockIcon sx={{ color: "primary.main" }} />;
+                        }
+                        return <LockOpenIcon sx={{ color: "text.primary", opacity: 0.1 }} />;
                     },
-                    {
-                        noPadding: true,
-                        hideWidth: 1300,
-                        width: 44,
-                        content: (item) => {
-                            if (item._autoPower) {
-                                return <LockIcon sx={{ color: "primary.main" }} />;
-                            }
-                            return <LockOpenIcon sx={{ color: "text.primary", opacity: 0.1 }} />;
-                        },
+                },
+                {
+                    title: "State",
+                    sortable: false,
+                    // noPadding: true,
+                    width: 90,
+                    minWidth: 90,
+                    noWrap: false,
+                    content: (item) => <VmPowerState item={item} />,
+                },
+                {
+                    title: "Name",
+                    // width: "50%",
+                    minWidth: 200,
+                    noWrap: true,
+                    sortable: true,
+                    field: "name_label",
+                    defaultSortDirection: "asc",
+                    filterType: "text",
+                    content: (item) => {
+                        return (
+                            <>
+                                <BugTableLinkButton onClick={(event) => handleRenameClicked(event, item)}>
+                                    {item.name_label}
+                                </BugTableLinkButton>
+                                <BugTableLinkButton
+                                    onClick={(event) => handleDescriptionClicked(event, item)}
+                                    sx={{ color: "text.secondary" }}
+                                >
+                                    {item["name_description"]}
+                                </BugTableLinkButton>
+                            </>
+                        );
                     },
-                    {
-                        title: "State",
-                        sortable: false,
-                        // noPadding: true,
-                        width: 90,
-                        minWidth: 90,
-                        noWrap: false,
-                        content: (item) => <VmPowerState item={item} />,
+                },
+                {
+                    title: "Host",
+                    width: "15%",
+                    minWidth: 160,
+                    noWrap: true,
+                    sortable: true,
+                    hideWidth: 1210,
+                    field: "_residentHost",
+                    defaultSortDirection: "asc",
+                    filterType: "text",
+                    content: (item) => item._residentHost,
+                },
+                {
+                    title: "Agent",
+                    sortable: false,
+                    noPadding: true,
+                    hideWidth: 1240,
+                    width: 82,
+                    content: (item) => {
+                        return (
+                            <MemoryIcon
+                                sx={{
+                                    color: item._hasAgent ? "primary.main" : "secondary.main",
+                                    opacity: item._hasAgent ? 1 : 0.1,
+                                    display: "block",
+                                    margin: "auto",
+                                    minWidth: 36,
+                                }}
+                            />
+                        );
                     },
-                    {
-                        title: "Name",
-                        // width: "50%",
-                        minWidth: 200,
-                        noWrap: true,
-                        sortable: true,
-                        field: "name_label",
-                        defaultSortDirection: "asc",
-                        filterType: "text",
-                        content: (item) => {
-                            return (
-                                <>
-                                    <BugTableLinkButton onClick={(event) => handleRenameClicked(event, item)}>
-                                        {item.name_label}
-                                    </BugTableLinkButton>
-                                    <BugTableLinkButton
-                                        onClick={(event) => handleDescriptionClicked(event, item)}
-                                        sx={{ color: "text.secondary" }}
-                                    >
-                                        {item["name_description"]}
-                                    </BugTableLinkButton>
-                                </>
-                            );
-                        },
+                },
+                {
+                    title: "Address",
+                    width: 140,
+                    sortable: true,
+                    hideWidth: 874,
+                    field: "_ipv4",
+                    defaultSortDirection: "asc",
+                    filterType: "text",
+                    content: (item) => item._ipv4,
+                },
+                {
+                    title: "Operating System",
+                    width: 180,
+                    sortable: true,
+                    field: "_os",
+                    defaultSortDirection: "asc",
+                    hideWidth: 1380,
+                    filterType: "text",
+                    content: (item) => item._os,
+                },
+                {
+                    title: "CPUs",
+                    width: 80,
+                    sortable: true,
+                    align: "center",
+                    field: "VCPUs_max",
+                    filterType: "number",
+                    hideWidth: 1140,
+                    defaultSortDirection: "asc",
+                    content: (item) => item.VCPUs_max,
+                },
+                {
+                    title: "RAM",
+                    width: 90,
+                    sortable: true,
+                    field: "memory_target",
+                    filterType: "number",
+                    hideWidth: 1140,
+                    defaultSortDirection: "asc",
+                    content: (item) => {
+                        return item._memory;
                     },
-                    {
-                        title: "Host",
-                        width: "15%",
-                        minWidth: 160,
-                        noWrap: true,
-                        sortable: true,
-                        hideWidth: 1210,
-                        field: "_residentHost",
-                        defaultSortDirection: "asc",
-                        filterType: "text",
-                        content: (item) => item._residentHost,
-                    },
-                    {
-                        title: "Agent",
-                        sortable: false,
-                        noPadding: true,
-                        hideWidth: 1240,
-                        width: 82,
-                        content: (item) => {
-                            return (
-                                <MemoryIcon
-                                    sx={{
-                                        color: item._hasAgent ? "primary.main" : "secondary.main",
-                                        opacity: item._hasAgent ? 1 : 0.1,
-                                        display: "block",
-                                        margin: "auto",
-                                        minWidth: 36,
-                                    }}
-                                />
-                            );
-                        },
-                    },
-                    {
-                        title: "Address",
-                        width: 140,
-                        sortable: true,
-                        hideWidth: 874,
-                        field: "_ipv4",
-                        defaultSortDirection: "asc",
-                        filterType: "text",
-                        content: (item) => item._ipv4,
-                    },
-                    {
-                        title: "Operating System",
-                        width: 180,
-                        sortable: true,
-                        field: "_os",
-                        defaultSortDirection: "asc",
-                        hideWidth: 1380,
-                        filterType: "text",
-                        content: (item) => item._os,
-                    },
-                    {
-                        title: "CPUs",
-                        width: 80,
-                        sortable: true,
-                        align: "center",
-                        field: "VCPUs_max",
-                        filterType: "number",
-                        hideWidth: 1140,
-                        defaultSortDirection: "asc",
-                        content: (item) => item.VCPUs_max,
-                    },
-                    {
-                        title: "RAM",
-                        width: 90,
-                        sortable: true,
-                        field: "memory_target",
-                        filterType: "number",
-                        hideWidth: 1140,
-                        defaultSortDirection: "asc",
-                        content: (item) => {
-                            return item._memory;
-                        },
-                    },
-                    {
-                        title: "Tags",
-                        width: "20%",
-                        hideWidth: 1600,
-                        content: (item) => <BugChipDisplay options={item["tags"]} />,
-                    },
-                ]}
-                menuItems={[
-                    {
-                        title: "Rename",
-                        icon: <EditIcon fontSize="small" />,
-                        onClick: handleRenameClicked,
-                    },
-                    {
-                        title: "Set Description",
-                        icon: <CommentIcon fontSize="small" />,
-                        onClick: handleDescriptionClicked,
-                    },
-                    {
-                        title: "-",
-                    },
-                    {
-                        title: "Start",
-                        icon: <PlayArrowIcon fontSize="small" />,
-                        disabled: (item) =>
-                            item.power_state !== "Halted" || Object.keys(item.current_operations).length > 0,
-                        onClick: handleStartClicked,
-                    },
-                    {
-                        title: "Stop",
-                        icon: <StopIcon fontSize="small" />,
-                        disabled: (item) =>
-                            item.power_state === "Halted" || Object.keys(item.current_operations).length > 0,
-                        onClick: handleCleanShutdownClicked,
-                    },
-                    {
-                        title: "Reboot",
-                        icon: <CachedIcon fontSize="small" />,
-                        disabled: (item) =>
-                            item.power_state === "Halted" || Object.keys(item.current_operations).length > 0,
-                        onClick: handleCleanRebootClicked,
-                    },
-                    {
-                        title: "-",
-                    },
-                    {
-                        title: "Force Stop",
-                        icon: <PowerIcon fontSize="small" />,
-                        disabled: (item) => item.power_state === "Halted",
-                        onClick: handleHardShutdownClicked,
-                    },
-                    {
-                        title: "Force Reboot",
-                        icon: <BoltIcon fontSize="small" />,
-                        disabled: (item) => item.power_state === "Halted",
-                        onClick: handleHardRebootClicked,
-                    },
-                    {
-                        title: "-",
-                    },
-                    {
-                        title: "Launch in XO",
-                        icon: <LaunchIcon fontSize="small" />,
-                        disabled: panelConfig?.data?.xoUrl ? false : true,
-                        onClick: handleLaunchClicked,
-                    },
-                    {
-                        title: "Auto Power",
-                        icon: (item) => (item._autoPower ? <CheckIcon fontSize="small" /> : null),
-                        onClick: handleAutoPowerClicked,
-                    },
-                    {
-                        title: "-",
-                    },
-                    {
-                        title: "Delete",
-                        icon: <DeleteIcon fontSize="small" />,
-                        onClick: handleDeleteClicked,
-                        disabled: (item) => !item.allowed_operations.includes("destroy"),
-                    },
-                ]}
-                defaultSortIndex={4}
-                apiUrl={`/container/${panelId}/vm`}
-                sortable
-                rowHeight="58px"
-                filterable
-                noData={<BugNoData panelId={panelId} title="No VMs found" showConfigButton={false} />}
-            />
-        </>
+                },
+                {
+                    title: "Tags",
+                    width: "20%",
+                    hideWidth: 1600,
+                    content: (item) => <BugChipDisplay options={item["tags"]} />,
+                },
+            ]}
+            menuItems={[
+                {
+                    title: "Rename",
+                    icon: <EditIcon fontSize="small" />,
+                    onClick: handleRenameClicked,
+                },
+                {
+                    title: "Set Description",
+                    icon: <CommentIcon fontSize="small" />,
+                    onClick: handleDescriptionClicked,
+                },
+                {
+                    title: "-",
+                },
+                {
+                    title: "Start",
+                    icon: <PlayArrowIcon fontSize="small" />,
+                    disabled: (item) =>
+                        item.power_state !== "Halted" || Object.keys(item.current_operations).length > 0,
+                    onClick: handleStartClicked,
+                },
+                {
+                    title: "Stop",
+                    icon: <StopIcon fontSize="small" />,
+                    disabled: (item) =>
+                        item.power_state === "Halted" || Object.keys(item.current_operations).length > 0,
+                    onClick: handleCleanShutdownClicked,
+                },
+                {
+                    title: "Reboot",
+                    icon: <CachedIcon fontSize="small" />,
+                    disabled: (item) =>
+                        item.power_state === "Halted" || Object.keys(item.current_operations).length > 0,
+                    onClick: handleCleanRebootClicked,
+                },
+                {
+                    title: "-",
+                },
+                {
+                    title: "Force Stop",
+                    icon: <PowerIcon fontSize="small" />,
+                    disabled: (item) => item.power_state === "Halted",
+                    onClick: handleHardShutdownClicked,
+                },
+                {
+                    title: "Force Reboot",
+                    icon: <BoltIcon fontSize="small" />,
+                    disabled: (item) => item.power_state === "Halted",
+                    onClick: handleHardRebootClicked,
+                },
+                {
+                    title: "-",
+                },
+                {
+                    title: "Launch in XO",
+                    icon: <LaunchIcon fontSize="small" />,
+                    disabled: panelConfig?.data?.xoUrl ? false : true,
+                    onClick: handleLaunchClicked,
+                },
+                {
+                    title: "Auto Power",
+                    icon: (item) => (item._autoPower ? <CheckIcon fontSize="small" /> : null),
+                    onClick: handleAutoPowerClicked,
+                },
+                {
+                    title: "-",
+                },
+                {
+                    title: "Delete",
+                    icon: <DeleteIcon fontSize="small" />,
+                    onClick: handleDeleteClicked,
+                    disabled: (item) => !item.allowed_operations.includes("destroy"),
+                },
+            ]}
+            defaultSortIndex={4}
+            apiUrl={`/container/${panelId}/vm`}
+            sortable
+            rowHeight="58px"
+            filterable
+            noData={<BugNoData panelId={panelId} title="No VMs found" showConfigButton={false} />}
+        />
     );
 }
