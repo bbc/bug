@@ -69,22 +69,12 @@ router.get(
     })
 );
 
-router.get(
-    "/rename/:interfaceId/:interfaceName",
+router.post(
+    "/rename",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await interfaceRename(req.params.interfaceId, req.params.interfaceName),
-        });
-    })
-);
-
-router.get(
-    "/rename/:interfaceId/",
-    asyncHandler(async (req, res) => {
-        res.json({
-            status: "success",
-            data: await interfaceRename(req.params.interfaceId, ""),
+            data: await interfaceRename(req.body.interfaceId, req.body.interfaceName),
         });
     })
 );
@@ -136,8 +126,8 @@ router.get(
             status: "success",
             data: await interfaceHistory(
                 req.params.interfaceId,
-                parseInt(req.params.start),
-                parseInt(req.params.end)
+                parseInt(req.params.start, 10),
+                parseInt(req.params.end, 10)
             ),
         });
     })
@@ -163,22 +153,22 @@ router.get(
     })
 );
 
-router.get(
-    "/protect/:interfaceId",
+router.post(
+    "/protect",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await interfaceProtect(req.params.interfaceId),
+            data: await interfaceProtect(req.body.interfaceId),
         });
     })
 );
 
-router.get(
-    "/unprotect/:interfaceId",
+router.post(
+    "/unprotect",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await interfaceUnprotect(req.params.interfaceId),
+            data: await interfaceUnprotect(req.body.interfaceId),
         });
     })
 );

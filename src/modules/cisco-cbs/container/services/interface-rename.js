@@ -1,5 +1,3 @@
-"use strict";
-
 const SnmpAwait = require("@core/snmp-await");
 const configGet = require("@core/config-get");
 const mongoCollection = require("@core/mongo-collection");
@@ -12,6 +10,9 @@ module.exports = async (interfaceId, newName) => {
     try {
         if (!interfaceId) {
             throw new Error("interfaceId is required");
+        }
+        if (typeof newName !== "string") {
+            throw new Error("interfaceName is required");
         }
 
         const config = await configGet();
