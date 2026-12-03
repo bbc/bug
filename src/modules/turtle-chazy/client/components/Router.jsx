@@ -17,7 +17,7 @@ const SectionHeader = styled("div")(({ theme }) => ({
     fontWeight: 500,
     textTransform: "uppercase",
     padding: "12px",
-    backgroundColor: "#212121",
+    backgroundColor: theme.palette.background.accent,
     [theme.breakpoints.down(800)]: {
         fontSize: "12px",
         backgroundColor: "inherit",
@@ -97,8 +97,8 @@ export default function Router({ panelId, editMode = false, sourceGroup = "-", d
             return;
         }
 
-        let source = sourceButtons.data.sources.find((x) => x.label === sourceLabel);
-        let destination = destinationButtons.data.destinations.find((x) => x.index === selectedDestinationIndex);
+        const source = sourceButtons.data.sources.find((x) => x.label === sourceLabel);
+        const destination = destinationButtons.data.destinations.find((x) => x.index === selectedDestinationIndex);
 
         if (!source || !destination) {
             return;
@@ -167,7 +167,7 @@ export default function Router({ panelId, editMode = false, sourceGroup = "-", d
         return (
             <Box
                 sx={{
-                    backgroundColor: "#262626",
+                    backgroundColor: "background.paper",
                     height: "100%",
                     display: "flex",
                     flexDirection: "column",
@@ -222,7 +222,7 @@ export default function Router({ panelId, editMode = false, sourceGroup = "-", d
         return (
             <Box
                 sx={{
-                    backgroundColor: "#262626",
+                    backgroundColor: "background.paper",
                     height: "100%",
                     display: "flex",
                     flexDirection: "column",

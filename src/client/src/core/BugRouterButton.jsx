@@ -5,9 +5,10 @@ import BugDynamicIcon from "@core/BugDynamicIcon";
 import { useSortable } from "@dnd-kit/sortable";
 import LockIcon from "@mui/icons-material/Lock";
 import { Box, Button, CircularProgress } from "@mui/material";
-import { styled } from "@mui/material/styles";
+import { styled, useTheme } from "@mui/material/styles";
 import React from "react";
 import { useLongPress } from "use-long-press";
+
 const StyledBugDynamicIcon = styled(BugDynamicIcon)({
     fontSize: "2rem",
     "@media (max-width:800px)": {
@@ -39,6 +40,11 @@ const BugRouterButton = ({
     sx = {},
     wide = false,
 }) => {
+    const theme = useTheme();
+    const darkMode = theme.palette.mode === "dark";
+    const defaultBackground = darkMode ? "tertiary.main" : "background.default";
+    const defaultHover = darkMode ? "tertiary.hover" : "background.accent";
+    const selectedHover = darkMode ? "primary.hover" : "primary.dark";
     const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
         id: id,
     });
@@ -49,7 +55,7 @@ const BugRouterButton = ({
         setContextMenuAnchorEl(event.target);
     });
 
-    let style = {
+    const style = {
         transform: "",
         transition,
     };
@@ -62,7 +68,7 @@ const BugRouterButton = ({
     }
     if (transform?.x || transform?.y) {
         style.zIndex = 9999;
-        style.backgroundColor = "#262626";
+        style.backgroundColor = theme.palette.background.paper;
     }
 
     const extraProps = draggable ? { ...attributes, ...listeners, style: style } : {};
@@ -126,7 +132,7 @@ const BugRouterButton = ({
                     sx={{
                         fontWeight: 500,
                         fontSize: "0.7rem",
-                        opacity: 0.6,
+                        opacity: darkMode ? 0.6 : 0.75,
                         textOverflow: "ellipsis",
                         width: "100%",
                         overflow: "hidden",
@@ -154,14 +160,16 @@ const BugRouterButton = ({
                 borderWidth: "1px",
                 borderStyle: isWaitingForConfirmation ? "dashed" : "solid",
                 borderColor: isWaitingForConfirmation ? "primary.main" : "rgba(136, 136, 136, 0.5)",
-                backgroundColor: editMode ? "none" : buttonColor || (selected ? "primary.main" : "tertiary.main"),
+                backgroundColor: editMode
+                    ? "none"
+                    : buttonColor || (selected ? "primary.main" : defaultBackground),
                 margin: "4px",
                 width: wide ? "160px" : "128px",
                 height: "128px",
                 "@media (max-width:800px)": {
                     height: "80px",
                     width: "92px",
-                    color: "#ffffff",
+                    ...(darkMode && { color: "#ffffff" }),
                 },
                 "@media (max-width:600px)": {
                     height: "48px",
@@ -180,11 +188,14 @@ const BugRouterButton = ({
                     borderColor: isWaitingForConfirmation ? "primary.main" : "rgba(136, 136, 136, 0.5)",
                     backgroundColor: editMode
                         ? "inherit"
-                        : buttonColor || (selected ? "primary.hover" : "tertiary.hover"),
+                        : buttonColor || (selected ? selectedHover : defaultHover),
                 },
                 WebkitTouchCallout: "none !important",
                 WebkitUserSelect: "none !important",
-                color: "text.primary",
+                color:
+                    !darkMode && !editMode && selected && !buttonColor
+                        ? theme.palette.getContrastText(theme.palette.primary.main)
+                        : "text.primary",
                 ...sx,
             }}
             variant="outlined"
@@ -221,7 +232,7 @@ const BugRouterButton = ({
                             top: "0px",
                             fontSize: "14px !important",
                             margin: "4px",
-                            color: editMode ? "#fff" : "#ccc",
+                            color: darkMode ? (editMode ? "#fff" : "#ccc") : "inherit",
                         }}
                     />
                 )}
@@ -232,7 +243,7 @@ const BugRouterButton = ({
                             left: "0px",
                             top: "0px",
                             margin: "4px",
-                            color: editMode ? "#fff" : "#ccc",
+                            color: darkMode ? (editMode ? "#fff" : "#ccc") : "inherit",
                         }}
                     >
                         {leftIcon}
@@ -245,7 +256,11 @@ const BugRouterButton = ({
                             justifyContent: "center",
                             alignItems: "center",
                             height: "15%",
-                            color: editMode ? "text.primary" : selected ? "#303030" : "primary.main",
+                            color: editMode
+                                ? "text.primary"
+                                : selected
+                                  ? darkMode ? "#303030" : "inherit"
+                                  : darkMode ? "primary.main" : "primary.dark",
                             "@media (max-width:800px)": {
                                 display: "none",
                             },
@@ -277,7 +292,8 @@ const BugRouterButton = ({
                 >
                     <Box
                         sx={{
-                            border: "2px solid #3a3a3a",
+                            border: "2px solid",
+                            borderColor: darkMode ? "#3a3a3a" : "border.medium",
                             borderRadius: "100%",
                             height: iconSize === "small" ? "48px" : "64px",
                             width: iconSize === "small" ? "48px" : "64px",
@@ -295,11 +311,14 @@ const BugRouterButton = ({
                         ) : isWaitingForConfirmation ? (
                             <BugCountdownSpinner duration={3000} />
                         ) : icon ? (
-                            <StyledBugDynamicIcon color={iconColor} iconName={icon} />
+                            <StyledBugDynamicIcon
+                                color={!darkMode && /^#(?:fff|ffffff)$/i.test(iconColor || "") ? undefined : iconColor}
+                                iconName={icon}
+                            />
                         ) : (
                             <Box
                                 sx={{
-                                    color: "#303030",
+                                    color: darkMode ? "#303030" : "inherit",
                                     fontSize: `${fontSize}px`,
                                     fontWeight: 300,
                                     "@media (max-width:800px)": {
@@ -317,7 +336,8 @@ const BugRouterButton = ({
                         flexGrow: 1,
                         boxSizing: "border-box",
                         width: "100%",
-                        backgroundColor: "#333",
+                        backgroundColor: darkMode ? "#333" : "background.accent",
+                        color: darkMode ? "inherit" : "text.primary",
                         display: "flex",
                         justifyContent: editMode ? "space-between" : "center",
                         alignItems: "center",
@@ -331,6 +351,7 @@ const BugRouterButton = ({
                         },
                         "@media (max-width:600px)": {
                             backgroundColor: "inherit",
+                            color: "inherit",
                             height: "100%",
                         },
                     }}

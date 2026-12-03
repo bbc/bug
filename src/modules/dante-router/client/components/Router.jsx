@@ -10,12 +10,13 @@ import React from "react";
 import { useSelector } from "react-redux";
 import GroupButtons from "./GroupButtons";
 import RouterButtons from "./RouterButtons";
+
 const SectionHeader = styled("div")(({ theme }) => ({
     fontSize: "0.875rem",
     fontWeight: 500,
     textTransform: "uppercase",
     padding: "12px",
-    backgroundColor: "#212121",
+    backgroundColor: theme.palette.background.accent,
     [theme.breakpoints.down(800)]: {
         fontSize: "12px",
         backgroundColor: "inherit",
@@ -29,7 +30,7 @@ export default function Router({ panelId, editMode = false, transmitterGroup = 0
     const [transmitterForceRefresh, setTransmitterForceRefresh] = useForceRefresh();
     const [receiverForceRefresh, setReceiverForceRefresh] = useForceRefresh();
     const panelConfig = useSelector((state) => state.panelConfig);
-    const useDoubleClick = panelConfig && panelConfig.data.useTake;
+    const useDoubleClick = panelConfig?.data.useTake;
 
     const transmitterButtons = useApiPoller({
         url: `/container/${panelId}/transmitters/${
@@ -57,8 +58,8 @@ export default function Router({ panelId, editMode = false, transmitterGroup = 0
             return;
         }
 
-        let transmitter = transmitterButtons.data.transmitters.filter((x) => x.id === transmitterId);
-        let receiver = receiverButtons.data.receivers.filter((x) => x.id === selectedReceiver);
+        const transmitter = transmitterButtons.data.transmitters.filter((x) => x.id === transmitterId);
+        const receiver = receiverButtons.data.receivers.filter((x) => x.id === selectedReceiver);
 
         if (transmitter.length !== 1 || receiver.length !== 1) {
             return;
@@ -126,13 +127,13 @@ export default function Router({ panelId, editMode = false, transmitterGroup = 0
         let receiverLocked = false;
         if (receiverButtons.status === "success" && selectedReceiver !== null) {
             const selectedReceiverObject = receiverButtons.data.receivers.find((x) => x.id === selectedReceiver);
-            receiverLocked = selectedReceiverObject && selectedReceiverObject.isLocked;
+            receiverLocked = selectedReceiverObject?.isLocked;
         }
 
         return (
             <Box
                 sx={{
-                    backgroundColor: "#262626",
+                    backgroundColor: "background.paper",
                     height: "100%",
                     display: "flex",
                     flexDirection: "column",
@@ -182,7 +183,7 @@ export default function Router({ panelId, editMode = false, transmitterGroup = 0
         return (
             <Box
                 sx={{
-                    backgroundColor: "#262626",
+                    backgroundColor: "background.paper",
                     height: "100%",
                     display: "flex",
                     flexDirection: "column",
@@ -221,38 +222,36 @@ export default function Router({ panelId, editMode = false, transmitterGroup = 0
     };
 
     return (
-        <>
+        <Box
+            sx={{
+                position: "relative",
+                height: "100%",
+            }}
+        >
             <Box
                 sx={{
-                    position: "relative",
-                    height: "100%",
+                    position: "absolute",
+                    top: "0px",
+                    left: "0px",
+                    right: "0px",
+                    bottom: "50%",
+                    marginBottom: "2px",
                 }}
             >
-                <Box
-                    sx={{
-                        position: "absolute",
-                        top: "0px",
-                        left: "0px",
-                        right: "0px",
-                        bottom: "50%",
-                        marginBottom: "2px",
-                    }}
-                >
-                    {renderTransmitters()}
-                </Box>
-                <Box
-                    sx={{
-                        position: "absolute",
-                        bottom: 0,
-                        left: 0,
-                        right: 0,
-                        top: "50%",
-                        marginTop: "2px",
-                    }}
-                >
-                    {renderReceivers()}
-                </Box>
+                {renderTransmitters()}
             </Box>
-        </>
+            <Box
+                sx={{
+                    position: "absolute",
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    top: "50%",
+                    marginTop: "2px",
+                }}
+            >
+                {renderReceivers()}
+            </Box>
+        </Box>
     );
 }

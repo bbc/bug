@@ -10,29 +10,33 @@ import { format } from "date-fns";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import useAsyncEffect from "use-async-effect";
+
+const tooltipLabelColor = (theme) =>
+    theme.palette.mode === "dark" ? "rgba(255, 255, 255, 0.7)" : "rgba(0, 0, 0, 0.7)";
+
 const CustomTooltip = ({
     active,
     payload,
     units = { avg: "ms", min: "ms", max: "ms", stddev: "ms", packetLoss: "%" },
 }) => {
     if (active && payload && payload.length > 0) {
-        let timestamp = payload[0].payload.timestamp;
+        const timestamp = payload[0].payload.timestamp;
 
         const getTooltipValues = () => {
             const lines = [
                 <div key="timestamp">
-                    <Box component="span" sx={{ fontWeight: 500, color: "rgba(255, 255, 255, 0.7)" }}>
+                    <Box component="span" sx={{ fontWeight: 500, color: tooltipLabelColor }}>
                         TIME:
                     </Box>
-                    {` ${format(parseInt(timestamp), "kk:mm")}`}
+                    {` ${format(parseInt(timestamp, 10), "kk:mm")}`}
                 </div>,
             ];
 
-            for (let series in payload[0].payload) {
+            for (const series in payload[0].payload) {
                 if (series !== "timestamp") {
                     lines.push(
                         <div key={series}>
-                            <Box component="span" sx={{ fontWeight: 500, color: "rgba(255, 255, 255, 0.7)" }}>
+                            <Box component="span" sx={{ fontWeight: 500, color: tooltipLabelColor }}>
                                 {series.toUpperCase()}:
                             </Box>
                             {` ${Math.round(payload[0].payload[series] * 100) / 100}${units[series]}`}
@@ -45,7 +49,14 @@ const CustomTooltip = ({
         };
 
         return (
-            <Box sx={{ padding: "0.5rem", backgroundColor: "background.default", color: "rgba(255, 255, 255, 0.5)" }}>
+            <Box
+                sx={{
+                    padding: "0.5rem",
+                    backgroundColor: "background.default",
+                    color: (theme) =>
+                        theme.palette.mode === "dark" ? "rgba(255, 255, 255, 0.5)" : "rgba(0, 0, 0, 0.55)",
+                }}
+            >
                 {getTooltipValues()}
             </Box>
         );
@@ -123,7 +134,7 @@ export default function BugTimeChart({ url, units = "ms", mockApiData = null, sx
     const getSeries = () => {
         const series = [];
 
-        for (let key in stats[stats.length - 1]) {
+        for (const key in stats[stats.length - 1]) {
             const color = hslToHex(
                 208,
                 57,
@@ -157,7 +168,7 @@ export default function BugTimeChart({ url, units = "ms", mockApiData = null, sx
                         scale="time"
                         type="number"
                         tickFormatter={(value) => {
-                            return format(parseInt(value), "kk:mm");
+                            return format(parseInt(value, 10), "kk:mm");
                         }}
                     />
                     <YAxis

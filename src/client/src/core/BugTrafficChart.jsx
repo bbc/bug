@@ -11,27 +11,37 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Area, ComposedChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import useAsyncEffect from "use-async-effect";
 
+const tooltipLabelColor = (theme) =>
+    theme.palette.mode === "dark" ? "rgba(255, 255, 255, 0.7)" : "rgba(0, 0, 0, 0.7)";
+
 const CustomTooltip = ({ active, payload }) => {
     if (active && payload?.length) {
         const timestamp = payload[0].payload.timestamp;
         const tx = payload[0].payload.tx;
         const rx = payload[0].payload.rx;
         return (
-            <Box sx={{ padding: "0.5rem", backgroundColor: "background.default", color: "rgba(255, 255, 255, 0.5)" }}>
+            <Box
+                sx={{
+                    padding: "0.5rem",
+                    backgroundColor: "background.default",
+                    color: (theme) =>
+                        theme.palette.mode === "dark" ? "rgba(255, 255, 255, 0.5)" : "rgba(0, 0, 0, 0.55)",
+                }}
+            >
                 <div>
-                    <Box component="span" sx={{ fontWeight: 500, color: "rgba(255, 255, 255, 0.7)" }}>
+                    <Box component="span" sx={{ fontWeight: 500, color: tooltipLabelColor }}>
                         TIME:
                     </Box>
                     {format(timestamp, "kk:mm:ss")}
                 </div>
                 <div>
-                    <Box component="span" sx={{ fontWeight: 500, color: "rgba(255, 255, 255, 0.7)" }}>
+                    <Box component="span" sx={{ fontWeight: 500, color: tooltipLabelColor }}>
                         TX BITRATE:
                     </Box>
                     {formatBps(tx)}
                 </div>
                 <div>
-                    <Box component="span" sx={{ fontWeight: 500, color: "rgba(255, 255, 255, 0.7)" }}>
+                    <Box component="span" sx={{ fontWeight: 500, color: tooltipLabelColor }}>
                         RX BITRATE:
                     </Box>
                     {formatBps(rx)}

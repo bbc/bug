@@ -10,28 +10,32 @@ import { format } from "date-fns";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import useAsyncEffect from "use-async-effect";
-const CustomTooltip = ({ active, payload, label, receiverCount, units }) => {
+
+const tooltipLabelColor = (theme) =>
+    theme.palette.mode === "dark" ? "rgba(255, 255, 255, 0.7)" : "rgba(0, 0, 0, 0.7)";
+
+const CustomTooltip = ({ active, payload, receiverCount, units }) => {
     // GH - moved this into separate section - and added receiverCount to the props.
     // I don't know if this'll work - needs testing. Sorry!
 
-    if (active && payload && payload.length) {
-        let timestamp = payload[0].payload.timestamp;
+    if (active && payload?.length) {
+        const timestamp = payload[0].payload.timestamp;
 
         const getTooltipValues = () => {
             const lines = [
                 <div key="timestamp">
-                    <Box component="span" sx={{ fontWeight: 500, color: "rgba(255, 255, 255, 0.7)" }}>
+                    <Box component="span" sx={{ fontWeight: 500, color: tooltipLabelColor }}>
                         TIME:
                     </Box>
                     {format(timestamp, "kk:mm:ss")}
                 </div>,
             ];
 
-            for (let receiver in payload[0].payload) {
-                if (receiver !== "timestamp" && parseInt(receiver) <= parseInt(receiverCount)) {
+            for (const receiver in payload[0].payload) {
+                if (receiver !== "timestamp" && parseInt(receiver, 10) <= parseInt(receiverCount, 10)) {
                     lines.push(
                         <div key={receiver}>
-                            <Box component="span" sx={{ fontWeight: 500, color: "rgba(255, 255, 255, 0.7)" }}>
+                            <Box component="span" sx={{ fontWeight: 500, color: tooltipLabelColor }}>
                                 {receiver}:
                             </Box>
                             {` ${Math.round(payload[0].payload[receiver] * 100) / 100} ${units}`}
@@ -43,7 +47,14 @@ const CustomTooltip = ({ active, payload, label, receiverCount, units }) => {
         };
 
         return (
-            <Box sx={{ padding: "0.5rem", backgroundColor: "background.default", color: "rgba(255, 255, 255, 0.5)" }}>
+            <Box
+                sx={{
+                    padding: "0.5rem",
+                    backgroundColor: "background.default",
+                    color: (theme) =>
+                        theme.palette.mode === "dark" ? "rgba(255, 255, 255, 0.5)" : "rgba(0, 0, 0, 0.55)",
+                }}
+            >
                 {getTooltipValues()}
             </Box>
         );
@@ -128,10 +139,10 @@ export default function BugPowerChart({
     const getSeries = () => {
         const series = [];
 
-        for (let receiver in stats[stats.length - 1]) {
+        for (const receiver in stats[stats.length - 1]) {
             const color = hslToHex(208, 57, Math.round((receiver / receiverCount) * 100));
 
-            if (receiver !== "timestamp" && parseInt(receiver) <= parseInt(receiverCount)) {
+            if (receiver !== "timestamp" && parseInt(receiver, 10) <= parseInt(receiverCount, 10)) {
                 series.push(<Line key={receiver} type="monotone" dataKey={receiver} stroke={color} dot={false} />);
             }
         }
