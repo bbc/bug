@@ -45,7 +45,7 @@ export default function GroupButtons({
             confirmButtonText: "Add",
         });
         if (result !== false) {
-            if (await AxiosPost(`/container/${panelId}/groups/${result}`)) {
+            if (await AxiosPost(`/container/${panelId}/groups`, { groupName: result })) {
                 sendAlert(`Added group: ${result}`, { variant: "success" });
                 onChange();
             } else {

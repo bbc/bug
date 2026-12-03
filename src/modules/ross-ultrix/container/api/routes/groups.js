@@ -6,11 +6,11 @@ const groupAddButtons = require("@services/group-addbuttons");
 const groupSet = require("@services/group-set");
 const route = express.Router();
 
-route.post("/:groupName", async function (req, res, next) {
+route.post("/", async function (req, res, next) {
     try {
         res.json({
             status: "success",
-            data: await groupAdd(req.params?.groupName),
+            data: await groupAdd(req.body?.groupName),
         });
     } catch (error) {
         console.log(error);
@@ -51,11 +51,11 @@ route.post("/set/:groupType/:groupId", async function (req, res, next) {
     }
 });
 
-route.get("/rename/:groupId/:newGroupName", async function (req, res, next) {
+route.post("/rename/:groupId", async function (req, res, next) {
     try {
         res.json({
             status: "success",
-            data: await groupRename(parseInt(req.params?.groupId), req.params?.newGroupName),
+            data: await groupRename(parseInt(req.params?.groupId), req.body?.newGroupName),
         });
     } catch (error) {
         console.log(error);

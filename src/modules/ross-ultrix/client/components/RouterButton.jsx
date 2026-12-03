@@ -1,4 +1,3 @@
-import { useBugConfirmDialog } from "@core/BugConfirmDialog";
 import { useBugCustomDialog } from "@core/BugCustomDialog";
 import { useBugRenameDialog } from "@core/BugRenameDialog";
 import BugRouterButton from "@core/BugRouterButton";
@@ -28,22 +27,17 @@ export default function RouterButton({
     useDoubleClick = false,
     selectedGroup = -1,
 }) {
-    const { confirmDialog } = useBugConfirmDialog();
     const { customDialog } = useBugCustomDialog();
     const sendAlert = useAlert();
     const { renameDialog } = useBugRenameDialog();
 
-    const handleEditNameClicked = async (event, item) => {
+    const handleEditNameClicked = async (_event, _item) => {
         const result = await renameDialog({
             title: `Rename ${buttonType}`,
             defaultValue: button.label,
         });
         if (result !== false) {
-            if (
-                await AxiosCommand(
-                    `/container/${panelId}/${buttonType}s/setname/${button.index}/${encodeURIComponent(result)}`
-                )
-            ) {
+            if (await AxiosCommand(`/container/${panelId}/${buttonType}s/setname/${button.index}`, { label: result })) {
                 sendAlert(`Renamed ${buttonType}: ${button.label} -> ${result}`, { variant: "success" });
             } else {
                 sendAlert(`Failed to rename ${buttonType}: ${result}`, { variant: "error" });
@@ -52,16 +46,16 @@ export default function RouterButton({
         }
     };
 
-    const handleEditDescriptionClicked = async (event, item) => {
+    const handleEditDescriptionClicked = async (_event, _item) => {
         const result = await renameDialog({
             title: `Edit ${buttonType} description`,
             defaultValue: button.description,
         });
         if (result !== false) {
             if (
-                await AxiosCommand(
-                    `/container/${panelId}/${buttonType}s/setdescription/${button.index}/${encodeURIComponent(result)}`
-                )
+                await AxiosCommand(`/container/${panelId}/${buttonType}s/setdescription/${button.index}`, {
+                    description: result,
+                })
             ) {
                 sendAlert(`Changed description for ${buttonType}: ${button.label} -> ${result}`, {
                     variant: "success",
@@ -73,12 +67,10 @@ export default function RouterButton({
         }
     };
 
-    const handleClearNameClicked = async (event, item) => {
+    const handleClearNameClicked = async (_event, _item) => {
         const defaultLabel = `${buttonType === "source" ? "SRC" : "DEST"} ${button.index + 1}`;
         if (
-            await AxiosCommand(
-                `/container/${panelId}/${buttonType}s/setname/${button.index}/${encodeURIComponent(defaultLabel)}`
-            )
+            await AxiosCommand(`/container/${panelId}/${buttonType}s/setname/${button.index}`, { label: defaultLabel })
         ) {
             sendAlert(`Cleared button name for ${buttonType} ${button.index}`, { variant: "success" });
         } else {
@@ -87,8 +79,12 @@ export default function RouterButton({
         onChange();
     };
 
-    const handleClearDescriptionClicked = async (event, item) => {
-        if (await AxiosCommand(`/container/${panelId}/${buttonType}s/setdescription/${button.index}/`)) {
+    const handleClearDescriptionClicked = async (_event, _item) => {
+        if (
+            await AxiosCommand(`/container/${panelId}/${buttonType}s/setdescription/${button.index}`, {
+                description: "",
+            })
+        ) {
             sendAlert(`Cleared button description for ${buttonType} ${button.index}`, { variant: "success" });
         } else {
             sendAlert(`Failed to clear description for ${buttonType} ${button.index}`, { variant: "error" });
@@ -96,11 +92,11 @@ export default function RouterButton({
         onChange();
     };
 
-    const handleRemoveClicked = async (event, item) => {
+    const handleRemoveClicked = async (_event, _item) => {
         const groupId = groups[selectedGroup]?.id;
-        const url = `/container/${panelId}/${buttonType}s/${groupId}/${encodeURIComponent(button.label)}`;
+        const url = `/container/${panelId}/${buttonType}s/${groupId}`;
 
-        if (await AxiosDelete(url)) {
+        if (await AxiosDelete(url, { name: button.label })) {
             sendAlert(`Removed ${buttonType} button: ${button.label}`, { variant: "success" });
         } else {
             sendAlert(`Failed to remove ${buttonType} button: ${button.label}`, { variant: "error" });
@@ -108,7 +104,7 @@ export default function RouterButton({
         onChange();
     };
 
-    const handleLockClicked = async (event, item) => {
+    const handleLockClicked = async (_event, _item) => {
         let action = "lock";
         let actionLong = "Locked";
 
@@ -129,7 +125,7 @@ export default function RouterButton({
         onChange();
     };
 
-    const handleAddGroupClicked = async (event) => {
+    const handleAddGroupClicked = async (_event) => {
         const groupIds = await customDialog({
             dialog: <AddGroupDialog groups={groups.filter((group) => group.fixed === false)} />,
         });

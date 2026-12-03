@@ -53,17 +53,32 @@ route.post("/seticon/:index", async function (req, res, next) {
     }
 });
 
-route.get("/setdescription/:buttonIndex/:description?", async function (req, res, next) {
+route.post("/setdescription/:buttonIndex", async function (req, res, next) {
     try {
         res.json({
             status: "success",
-            data: await sourceSetDescription(parseInt(req.params?.buttonIndex), req.params?.description),
+            data: await sourceSetDescription(parseInt(req.params?.buttonIndex), req.body?.description),
         });
     } catch (error) {
         console.log(error);
         res.json({
             status: "error",
             message: "Failed to set description",
+        });
+    }
+});
+
+route.post("/setname/:buttonIndex", async function (req, res, next) {
+    try {
+        res.json({
+            status: "success",
+            data: await sourceRename(parseInt(req.params?.buttonIndex), req.body?.label),
+        });
+    } catch (error) {
+        console.log(error);
+        res.json({
+            status: "error",
+            message: "Failed to set label",
         });
     }
 });
@@ -102,26 +117,11 @@ route.post("/:destination?/:group?", async function (req, res, next) {
     }
 });
 
-route.get("/setname/:buttonIndex/:label?", async function (req, res, next) {
+route.delete("/:groupId", async function (req, res, next) {
     try {
         res.json({
             status: "success",
-            data: await sourceRename(parseInt(req.params?.buttonIndex), req.params?.label),
-        });
-    } catch (error) {
-        console.log(error);
-        res.json({
-            status: "error",
-            message: "Failed to set label",
-        });
-    }
-});
-
-route.delete("/:groupId/:name", async function (req, res, next) {
-    try {
-        res.json({
-            status: "success",
-            data: await buttonRemove("source", parseInt(req.params?.groupId), req.params?.name),
+            data: await buttonRemove("source", parseInt(req.params?.groupId), req.body?.name),
         });
     } catch (error) {
         console.log(error);

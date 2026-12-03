@@ -1,18 +1,20 @@
-"use strict";
-
 const ultrixWebApi = require("@utils/ultrix-webapi");
 const configGet = require("@core/config-get");
 const fetchGroups = require("@utils/fetch-groups");
 const logger = require("@core/logger")(module);
 
 module.exports = async (type, groupId, name) => {
+    if (typeof name !== "string") {
+        throw new Error("name must be a string");
+    }
+
     let config;
     try {
         config = await configGet();
         if (!config) {
             throw new Error();
         }
-    } catch (error) {
+    } catch (_error) {
         logger.error(`button-remove: failed to fetch config`);
         return false;
     }
