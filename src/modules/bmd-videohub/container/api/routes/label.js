@@ -28,10 +28,10 @@ route.get("/label/getdestination/:index", asyncHandler(async (req, res) => {
     });
 }));
 
-route.get("/setlabel/:index/:type/:label?", asyncHandler(async (req, res) => {
+route.post("/setlabel/:index/:type", asyncHandler(async (req, res) => {
     res.json({
         status: "success",
-        data: await videohubSetLabel(req.params?.index, req.params?.type, req.params?.label),
+        data: await videohubSetLabel(req.params?.index, req.params?.type, req.body?.label),
     });
 }));
 
