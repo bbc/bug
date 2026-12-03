@@ -1,25 +1,23 @@
-"use strict";
-
 const mongoCollection = require("@core/mongo-collection");
 const logger = require("@core/logger")(module);
 
-module.exports = async (interfaceName) => {
+module.exports = async (interfaceId) => {
     try {
         const dbInterfaces = await mongoCollection("interfaces");
-        let iface = await dbInterfaces.findOne({ name: interfaceName });
+        let iface = await dbInterfaces.findOne({ id: interfaceId });
 
         if (!iface) {
             return null;
         }
 
         const dbLinkStats = await mongoCollection("linkstats");
-        const linkStats = await dbLinkStats.findOne({ name: interfaceName });
+        const linkStats = await dbLinkStats.findOne({ name: iface.name });
 
         const dbTraffic = await mongoCollection("traffic");
-        const traffic = await dbTraffic.findOne({ name: interfaceName });
+        const traffic = await dbTraffic.findOne({ name: iface.name });
 
-        iface["linkstats"] = linkStats;
-        iface["traffic"] = traffic;
+        iface.linkstats = linkStats;
+        iface.traffic = traffic;
 
         return iface;
     } catch (err) {

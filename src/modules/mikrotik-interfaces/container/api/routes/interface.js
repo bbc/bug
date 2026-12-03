@@ -33,9 +33,9 @@ router.post(
 );
 
 router.get(
-    "/:interfaceName",
+    "/:interfaceId",
     asyncHandler(async (req, res) => {
-        const result = await interfaceCombined(req.params.interfaceName);
+        const result = await interfaceCombined(req.params.interfaceId);
         res.json({
             status: result ? "success" : "failure",
             data: result,
@@ -44,9 +44,9 @@ router.get(
 );
 
 router.get(
-    "/history/:interfaceName",
+    "/history/:interfaceId",
     asyncHandler(async (req, res) => {
-        const result = await interfaceHistory(req.params.interfaceName);
+        const result = await interfaceHistory(req.params.interfaceId);
         res.json({
             status: result ? "success" : "failure",
             data: result,
@@ -54,10 +54,10 @@ router.get(
     })
 );
 
-router.get(
-    "/rename/:interfaceId/:interfaceName",
+router.post(
+    "/rename/:interfaceId",
     asyncHandler(async (req, res) => {
-        const result = await mikrotikInterfaceRename(req.params.interfaceId, req.params.interfaceName);
+        const result = await mikrotikInterfaceRename(req.params.interfaceId, req.body?.interfaceName);
         res.json({
             status: result ? "success" : "failure",
             data: result,
@@ -65,21 +65,10 @@ router.get(
     })
 );
 
-router.get(
-    "/comment/:interfaceId/:interfaceComment",
-    asyncHandler(async (req, res) => {
-        const result = await mikrotikInterfaceComment(req.params.interfaceId, req.params.interfaceComment);
-        res.json({
-            status: result ? "success" : "failure",
-            data: result,
-        });
-    })
-);
-
-router.get(
+router.post(
     "/comment/:interfaceId",
     asyncHandler(async (req, res) => {
-        const result = await mikrotikInterfaceComment(req.params.interfaceId, "");
+        const result = await mikrotikInterfaceComment(req.params.interfaceId, req.body?.interfaceComment);
         res.json({
             status: result ? "success" : "failure",
             data: result,
@@ -88,10 +77,10 @@ router.get(
 );
 
 router.get(
-    "/history/:interfaceName/:start/:end",
+    "/history/:interfaceId/:start/:end",
     asyncHandler(async (req, res) => {
         const result = await interfaceHistory(
-            req.params.interfaceName,
+            req.params.interfaceId,
             parseInt(req.params.start),
             parseInt(req.params.end)
         );
@@ -103,9 +92,9 @@ router.get(
 );
 
 router.all(
-    "/lldp/:interfaceName",
+    "/lldp/:interfaceId",
     asyncHandler(async (req, res) => {
-        const result = await interfaceLldp(req.params.interfaceName);
+        const result = await interfaceLldp(req.params.interfaceId);
         res.json({
             status: result ? "success" : "failure",
             data: result,
@@ -114,9 +103,9 @@ router.all(
 );
 
 router.get(
-    "/enable/:interfaceName",
+    "/enable/:interfaceId",
     asyncHandler(async (req, res) => {
-        const result = await mikrotikInterfaceEnable(req.params.interfaceName);
+        const result = await mikrotikInterfaceEnable(req.params.interfaceId);
         res.json({
             status: result ? "success" : "failure",
             data: null,
@@ -125,9 +114,9 @@ router.get(
 );
 
 router.get(
-    "/disable/:interfaceName",
+    "/disable/:interfaceId",
     asyncHandler(async (req, res) => {
-        const result = await mikrotikInterfaceDisable(req.params.interfaceName);
+        const result = await mikrotikInterfaceDisable(req.params.interfaceId);
         res.json({
             status: result ? "success" : "failure",
             data: null,
@@ -136,9 +125,9 @@ router.get(
 );
 
 router.get(
-    "/protect/:interfaceName",
+    "/protect/:interfaceId",
     asyncHandler(async (req, res) => {
-        const result = await mikrotikInterfaceProtect(req.params.interfaceName);
+        const result = await mikrotikInterfaceProtect(req.params.interfaceId);
         res.json({
             status: result ? "success" : "failure",
             data: null,
@@ -147,9 +136,9 @@ router.get(
 );
 
 router.get(
-    "/unprotect/:interfaceName",
+    "/unprotect/:interfaceId",
     asyncHandler(async (req, res) => {
-        const result = await mikrotikInterfaceUnprotect(req.params.interfaceName);
+        const result = await mikrotikInterfaceUnprotect(req.params.interfaceId);
         res.json({
             status: result ? "success" : "failure",
             data: null,

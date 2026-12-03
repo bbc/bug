@@ -27,7 +27,7 @@ export default function InterfaceList({ panelId }) {
 
         let result = await renameDialog({
             title: "Edit interface name",
-            defaultValue: item["name"],
+            defaultValue: item.name,
             placeholder: item["default-name"],
             confirmButtonText: "Rename",
             allowBlank: true,
@@ -38,7 +38,11 @@ export default function InterfaceList({ panelId }) {
         if (result === "") {
             result = item["default-name"];
         }
-        if (await AxiosCommand(`/container/${panelId}/interface/rename/${item.id}/${encodeURIComponent(result)}`)) {
+        if (
+            await AxiosCommand(`/container/${panelId}/interface/rename/${encodeURIComponent(item.id)}`, {
+                interfaceName: result,
+            })
+        ) {
             sendAlert(`Renamed interface to ${result}`, { broadcast: "true", variant: "success" });
             doForceRefresh();
         } else {
@@ -49,16 +53,20 @@ export default function InterfaceList({ panelId }) {
     const handleCommentClicked = async (event, item) => {
         event.stopPropagation();
 
-        let result = await renameDialog({
+        const result = await renameDialog({
             title: "Edit interface comment",
-            defaultValue: item["comment"],
+            defaultValue: item.comment,
             confirmButtonText: "Change",
             allowBlank: true,
         });
         if (result === false) {
             return;
         }
-        if (await AxiosCommand(`/container/${panelId}/interface/comment/${item.id}/${result}`)) {
+        if (
+            await AxiosCommand(`/container/${panelId}/interface/comment/${encodeURIComponent(item.id)}`, {
+                interfaceComment: result,
+            })
+        ) {
             sendAlert(`Set comment on interface ${item.name} to '${result}'`, {
                 broadcast: "true",
                 variant: "success",
@@ -69,14 +77,14 @@ export default function InterfaceList({ panelId }) {
         }
     };
 
-    const handleDetailsClicked = (event, item) => {
-        navigate(`/panel/${panelId}/interface/${item.name}`);
+    const handleDetailsClicked = (_event, item) => {
+        navigate(`/panel/${panelId}/interface/${encodeURIComponent(item.id)}/details`);
     };
 
-    const handleEnabledChanged = async (checked, interfaceName) => {
+    const handleEnabledChanged = async (checked, interfaceId, interfaceName) => {
         const command = checked ? "enable" : "disable";
         const commandText = checked ? "Enabled" : "Disabled";
-        if (await AxiosCommand(`/container/${panelId}/interface/${command}/${interfaceName}`)) {
+        if (await AxiosCommand(`/container/${panelId}/interface/${command}/${encodeURIComponent(interfaceId)}`)) {
             sendAlert(`${commandText} interface: ${interfaceName}`, { variant: "success" });
             doForceRefresh();
         } else {
@@ -84,11 +92,11 @@ export default function InterfaceList({ panelId }) {
         }
     };
 
-    const handleProtectClicked = async (event, item) => {
+    const handleProtectClicked = async (_event, item) => {
         const command = item._protected ? "unprotect" : "protect";
         const commandAction = item._protected ? "Unprotected" : "Protected";
 
-        if (await AxiosCommand(`/container/${panelId}/interface/${command}/${item.name}`)) {
+        if (await AxiosCommand(`/container/${panelId}/interface/${command}/${encodeURIComponent(item.id)}`)) {
             sendAlert(`${commandAction} interface: ${item.name}`, { variant: "success" });
             doForceRefresh();
         } else {
@@ -96,15 +104,15 @@ export default function InterfaceList({ panelId }) {
         }
     };
 
-    const handleEnabledClicked = (event, item) => {
-        handleEnabledChanged(true, item.name);
+    const handleEnabledClicked = (_event, item) => {
+        handleEnabledChanged(true, item.id, item.name);
     };
 
-    const handleDisabledClicked = (event, item) => {
-        handleEnabledChanged(false, item.name);
+    const handleDisabledClicked = (_event, item) => {
+        handleEnabledChanged(false, item.id, item.name);
     };
 
-    const handleLldpClicked = (event, item) => {};
+    const handleLldpClicked = (_event, _item) => {};
 
     const getItemNeighbor = (item) => {
         if (item?.lldp === undefined || item?.lldp.length === 0) {
@@ -138,7 +146,7 @@ export default function InterfaceList({ panelId }) {
                         return (
                             <BugApiSwitch
                                 checked={!item.disabled}
-                                onChange={(checked) => handleEnabledChanged(checked, item.name)}
+                                onChange={(checked) => handleEnabledChanged(checked, item.id, item.name)}
                                 disabled={item._protected}
                             />
                         );

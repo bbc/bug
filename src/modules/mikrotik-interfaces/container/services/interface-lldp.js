@@ -1,12 +1,10 @@
-"use strict";
-
 const mongoCollection = require("@core/mongo-collection");
 const logger = require("@core/logger")(module);
 
-module.exports = async (interfaceName) => {
+module.exports = async (interfaceId) => {
     try {
         const dbInterfaces = await mongoCollection("interfaces");
-        let iface = await dbInterfaces.findOne({ name: interfaceName });
+        const iface = await dbInterfaces.findOne({ id: interfaceId });
 
         if (!iface) {
             return null;

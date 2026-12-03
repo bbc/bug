@@ -4,9 +4,9 @@ import BugNoData from "@core/BugNoData";
 import { useApiPoller } from "@hooks/ApiPoller";
 import { Grid } from "@mui/material";
 
-export default function InterfaceTabDetails({ panelId, interfaceName }) {
+export default function InterfaceTabDetails({ panelId, interfaceId }) {
     const iface = useApiPoller({
-        url: `/container/${panelId}/interface/${interfaceName}`,
+        url: `/container/${panelId}/interface/${encodeURIComponent(interfaceId)}`,
         interval: 5000,
     });
 
@@ -18,21 +18,19 @@ export default function InterfaceTabDetails({ panelId, interfaceName }) {
     }
 
     return (
-        <>
-            <Grid size={{ xs: 12 }}>
-                <BugDetailsTable
-                    items={[
-                        { name: "Name", value: iface.data?.name },
-                        { name: "Comment", value: iface.data?.comment },
-                        { name: "Running", value: iface.data?.running ? "yes" : "no" },
-                        { name: "Disabled", value: iface.data?.disabled ? "yes" : "no" },
-                        { name: "Type", value: iface.data?.type },
-                        { name: "MAC Address", value: iface.data?.["mac-address"] },
-                        { name: "Last link up time", value: iface.data?.["last-link-up-time"] },
-                        { name: "MTU", value: `${iface.data?.mtu} / actual: ${iface.data?.["actual-mtu"]}` },
-                    ]}
-                />
-            </Grid>
-        </>
+        <Grid size={{ xs: 12 }}>
+            <BugDetailsTable
+                items={[
+                    { name: "Name", value: iface.data?.name },
+                    { name: "Comment", value: iface.data?.comment },
+                    { name: "Running", value: iface.data?.running ? "yes" : "no" },
+                    { name: "Disabled", value: iface.data?.disabled ? "yes" : "no" },
+                    { name: "Type", value: iface.data?.type },
+                    { name: "MAC Address", value: iface.data?.["mac-address"] },
+                    { name: "Last link up time", value: iface.data?.["last-link-up-time"] },
+                    { name: "MTU", value: `${iface.data?.mtu} / actual: ${iface.data?.["actual-mtu"]}` },
+                ]}
+            />
+        </Grid>
     );
 }

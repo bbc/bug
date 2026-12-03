@@ -6,33 +6,32 @@ import InterfaceTabHardware from "./InterfaceTabHardware";
 import InterfaceTabNeighbors from "./InterfaceTabNeighbors";
 import InterfaceTabStatistics from "./InterfaceTabStatistics";
 
-export default function Interface({ panelId, interfaceName }) {
+export default function Interface({ panelId, interfaceId }) {
     const navigate = useNavigate();
+    const encodedInterfaceId = encodeURIComponent(interfaceId);
 
     const handleBackClicked = () => {
         navigate(`/panel/${panelId}`);
     };
 
     return (
-        <>
-            <BugPanelTabbedForm
-                onClose={handleBackClicked}
-                labels={["Details", "Ethernet", "Statistics", "Neighbors", "Hardware"]}
-                locations={[
-                    `/panel/${panelId}/interface/${interfaceName}/details`,
-                    `/panel/${panelId}/interface/${interfaceName}/ethernet`,
-                    `/panel/${panelId}/interface/${interfaceName}/statistics`,
-                    `/panel/${panelId}/interface/${interfaceName}/neighbors`,
-                    `/panel/${panelId}/interface/${interfaceName}/hardware`,
-                ]}
-                content={[
-                    <InterfaceTabDetails panelId={panelId} interfaceName={interfaceName} />,
-                    <InterfaceTabEthernet panelId={panelId} interfaceName={interfaceName} />,
-                    <InterfaceTabStatistics panelId={panelId} interfaceName={interfaceName} />,
-                    <InterfaceTabNeighbors panelId={panelId} interfaceName={interfaceName} />,
-                    <InterfaceTabHardware panelId={panelId} interfaceName={interfaceName} />,
-                ]}
-            ></BugPanelTabbedForm>
-        </>
+        <BugPanelTabbedForm
+            onClose={handleBackClicked}
+            labels={["Details", "Ethernet", "Statistics", "Neighbors", "Hardware"]}
+            locations={[
+                `/panel/${panelId}/interface/${encodedInterfaceId}/details`,
+                `/panel/${panelId}/interface/${encodedInterfaceId}/ethernet`,
+                `/panel/${panelId}/interface/${encodedInterfaceId}/statistics`,
+                `/panel/${panelId}/interface/${encodedInterfaceId}/neighbors`,
+                `/panel/${panelId}/interface/${encodedInterfaceId}/hardware`,
+            ]}
+            content={[
+                <InterfaceTabDetails panelId={panelId} interfaceId={interfaceId} key="details" />,
+                <InterfaceTabEthernet panelId={panelId} interfaceId={interfaceId} key="ethernet" />,
+                <InterfaceTabStatistics panelId={panelId} interfaceId={interfaceId} key="statistics" />,
+                <InterfaceTabNeighbors panelId={panelId} interfaceId={interfaceId} key="neighbors" />,
+                <InterfaceTabHardware panelId={panelId} interfaceId={interfaceId} key="hardware" />,
+            ]}
+        ></BugPanelTabbedForm>
     );
 }

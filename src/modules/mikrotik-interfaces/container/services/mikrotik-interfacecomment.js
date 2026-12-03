@@ -1,5 +1,3 @@
-"use strict";
-
 const mongoCollection = require("@core/mongo-collection");
 const logger = require("@core/logger")(module);
 const configGet = require("@core/config-get");
@@ -7,6 +5,13 @@ const RouterOSApi = require("@core/routeros-api");
 
 module.exports = async (interfaceId, interfaceComment) => {
     try {
+        if (typeof interfaceId !== "string" || !interfaceId) {
+            throw new Error("interfaceId must be a non-empty string");
+        }
+        if (typeof interfaceComment !== "string") {
+            throw new Error("interfaceComment must be a string");
+        }
+
         const config = await configGet();
         if (!config) {
             throw new Error("failed to load config");
@@ -19,7 +24,7 @@ module.exports = async (interfaceId, interfaceComment) => {
             timeout: 10,
         });
 
-        await routerOsApi.run(`/interface/set`, [`=numbers=${interfaceId}`, "=comment=" + interfaceComment]);
+        await routerOsApi.run(`/interface/set`, [`=numbers=${interfaceId}`, `=comment=${interfaceComment}`]);
         logger.info(`set comment on interface ${interfaceId} to '${interfaceComment}'`);
 
         // now update DB

@@ -1,7 +1,6 @@
-import React from "react";
 import BugApiTable from "@core/BugApiTable";
 
-export default function InterfaceTabNeighbors({ panelId, interfaceName }) {
+export default function InterfaceTabNeighbors({ panelId, interfaceId }) {
     return (
         <BugApiTable
             columns={[
@@ -32,7 +31,7 @@ export default function InterfaceTabNeighbors({ panelId, interfaceName }) {
                     content: (item) => item?.["interface-name"],
                 },
             ]}
-            apiUrl={`/container/${panelId}/interface/lldp/${interfaceName}`}
+            apiUrl={`/container/${panelId}/interface/lldp/${encodeURIComponent(interfaceId)}`}
             panelId={panelId}
             hideHeader={false}
             rowHeight="48px"
