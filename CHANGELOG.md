@@ -1,5 +1,11 @@
 ## Changelog
 
+### version 3.1.108
+
+- 2026-12-03: [tieline-gateway] add auto reconnect [copilot] (#408) ([0d651b8](https://github.com/bbc/bug/commit/0d651b88cf1fc4133651e6f620b443f1454d27d2))
+- 2026-12-03: Bump tinypool and vitest (#402) ([1f7c263](https://github.com/bbc/bug/commit/1f7c2631dd18a3f8e946923d6078266f86327080))
+- 2026-12-03: Bump react-router and react-router-dom (#401) ([413f316](https://github.com/bbc/bug/commit/413f316f11057ca68a4b821432860b4b32cdd7ad))
+
 ### version 3.1.107
 
 - 2026-12-02: [tieline-gateway] fix connection uptime incorrectly parses uptime >24h [copilot] (#407) ([9da1899](https://github.com/bbc/bug/commit/9da18993a912578d22091b2b357ae44ed21d46eb))
