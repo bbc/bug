@@ -27,8 +27,12 @@ describe("lease routes", () => {
     test("GET /magicpacket/:leaseId returns success", async () => { expect((await request(app).get("/magicpacket/1")).statusCode).toBe(200); });
     test("GET /makestatic/:leaseId returns success", async () => { expect((await request(app).get("/makestatic/1")).statusCode).toBe(200); });
     test("DELETE /:leaseId returns success", async () => { expect((await request(app).delete("/1")).statusCode).toBe(200); });
-    test("GET /comment/:leaseId/:leaseComment returns success", async () => { expect((await request(app).get("/comment/1/note")).statusCode).toBe(200); });
-    test("GET /comment/:leaseId returns success", async () => { expect((await request(app).get("/comment/1")).statusCode).toBe(200); });
+    test("POST /comment/:leaseId sets a comment", async () => {
+        expect((await request(app).post("/comment/1").send({ leaseComment: "note" })).statusCode).toBe(200);
+    });
+    test("POST /comment/:leaseId clears a comment", async () => {
+        expect((await request(app).post("/comment/1").send({ leaseComment: "" })).statusCode).toBe(200);
+    });
     test("GET /enable/:leaseId returns success", async () => { expect((await request(app).get("/enable/1")).statusCode).toBe(200); });
     test("GET /disable/:leaseId returns success", async () => { expect((await request(app).get("/disable/1")).statusCode).toBe(200); });
 });
