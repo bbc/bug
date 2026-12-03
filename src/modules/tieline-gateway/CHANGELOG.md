@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.0.11
+
+- 2026-12-03: add auto reconnect [copilot] (#408) ([0d651b8](https://github.com/bbc/bug/commit/0d651b88cf1fc4133651e6f620b443f1454d27d2))
+
 ### version 1.0.10
 
 - 2026-12-02: fix connection uptime incorrectly parses uptime >24h [copilot] (#407) ([9da1899](https://github.com/bbc/bug/commit/9da18993a912578d22091b2b357ae44ed21d46eb))
