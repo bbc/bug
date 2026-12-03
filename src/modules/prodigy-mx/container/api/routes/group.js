@@ -38,11 +38,12 @@ router.post("/set/:groupType/:groupIndex", async function (req, res, next) {
     }
 });
 
-router.post("/:groupType/:groupName", async function (req, res, next) {
+router.post("/:groupType", async function (req, res, next) {
     try {
+        const result = await groupAdd(req.params?.groupType, req.body?.groupName);
         res.json({
-            status: "success",
-            data: await groupAdd(req.params?.groupType, req.params?.groupName),
+            status: result ? "success" : "failure",
+            data: result,
         });
     } catch (error) {
         console.log(error);
@@ -68,11 +69,25 @@ router.delete("/:type/:groupIndex", async function (req, res, next) {
     }
 });
 
-router.get("/rename/:type/:index/:newGroupName?", async function (req, res, next) {
+router.post("/rename/:type/:index", async function (req, res, next) {
     try {
+        const reset = req.body?.reset === true;
+        const newGroupName = req.body?.newGroupName;
+        if (!reset && typeof newGroupName !== "string") {
+            return res.json({
+                status: "failure",
+                data: false,
+            });
+        }
+
+        const result = await groupRename(
+            req.params?.type,
+            parseInt(req.params?.index),
+            reset ? undefined : newGroupName
+        );
         res.json({
-            status: "success",
-            data: await groupRename(req.params?.type, parseInt(req.params?.index), req.params?.newGroupName),
+            status: result ? "success" : "failure",
+            data: result,
         });
     } catch (error) {
         console.log(error);
