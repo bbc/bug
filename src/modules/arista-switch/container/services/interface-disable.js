@@ -1,5 +1,3 @@
-"use strict";
-
 const configGet = require("@core/config-get");
 const mongoCollection = require("@core/mongo-collection");
 const aristaApi = require("@utils/arista-api");
@@ -8,6 +6,10 @@ const logger = require("@core/logger")(module);
 
 module.exports = async (interfaceId) => {
     try {
+        if (!interfaceId) {
+            throw new Error("interfaceId is required");
+        }
+
         const config = await configGet();
         if (!config) {
             throw new Error("failed to load config");

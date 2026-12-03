@@ -29,17 +29,11 @@ export default function Toolbar({ panelId, ...props }) {
     };
 
     const handleEditClicked = (event, item) => {
-        const urlParts = location.pathname.split("/");
-        const routeIdx = urlParts.indexOf("route");
-        const groups = routeIdx !== -1 ? urlParts.slice(routeIdx + 1).join("/") : "";
-        navigate(`/panel/${panelId}/edit/${groups}`);
+        navigate(`/panel/${panelId}/edit${location.search}`);
     };
 
     const handleDoneClicked = (event, item) => {
-        const urlParts = location.pathname.split("/");
-        const editIdx = urlParts.indexOf("edit");
-        const groups = editIdx !== -1 ? urlParts.slice(editIdx + 1).join("/") : "";
-        navigate(`/panel/${panelId}/route/${groups}`);
+        navigate(`/panel/${panelId}/route${location.search}`);
     };
 
     const handleLaunchClicked = async (event, item) => {

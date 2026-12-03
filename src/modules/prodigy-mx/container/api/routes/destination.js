@@ -36,6 +36,22 @@ router.post("/seticon/:index", async function (req, res, next) {
     }
 });
 
+router.post("/setlabel/:buttonIndex", async function (req, res, next) {
+    try {
+        const result = await labelSet("destination", parseInt(req.params?.buttonIndex), req.body?.label);
+        res.json({
+            status: result ? "success" : "failure",
+            data: result,
+        });
+    } catch (error) {
+        console.log(error);
+        res.json({
+            status: "error",
+            message: "Failed to set label",
+        });
+    }
+});
+
 router.get("/route/:destination/:source", async function (req, res, next) {
     try {
         res.json({
@@ -61,21 +77,6 @@ router.all("/", async function (req, res, next) {
         res.json({
             status: "error",
             message: "Failed to get destinations list",
-        });
-    }
-});
-
-router.get("/setlabel/:buttonIndex/:label?", async function (req, res, next) {
-    try {
-        res.json({
-            status: "success",
-            data: await labelSet("destination", parseInt(req.params?.buttonIndex), req.params?.label),
-        });
-    } catch (error) {
-        console.log(error);
-        res.json({
-            status: "error",
-            message: "Failed to set label",
         });
     }
 });

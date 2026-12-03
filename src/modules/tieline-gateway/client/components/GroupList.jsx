@@ -52,12 +52,13 @@ export default function GroupList({ panelId }) {
         ) {
             return;
         }
-        const url = `/container/${panelId}/destination/${[
-            encodeURIComponent(loadedProgram.data.handle),
-            encodeURIComponent(groupId),
-            encodeURIComponent(connectionId),
-        ].join("/")}`;
-        const result = await AxiosPut(url, valueArray);
+        const url = `/container/${panelId}/destination`;
+        const result = await AxiosPut(url, {
+            programHandle: loadedProgram.data.handle,
+            groupId,
+            connectionId,
+            updateParams: valueArray,
+        });
         if (result) {
             doForceRefresh();
             sendAlert(`Successfully updated device config`, { variant: "success" });
@@ -75,12 +76,13 @@ export default function GroupList({ panelId }) {
         ) {
             return;
         }
-        const url = `/container/${panelId}/connection/${[
-            encodeURIComponent(loadedProgram.data.handle),
-            encodeURIComponent(groupId),
-            encodeURIComponent(connectionId),
-        ].join("/")}/auto-reconnect`;
-        const result = await AxiosPut(url, { enabled });
+        const url = `/container/${panelId}/connection/auto-reconnect`;
+        const result = await AxiosPut(url, {
+            programHandle: loadedProgram.data.handle,
+            groupId,
+            connectionId,
+            enabled,
+        });
         if (!result) {
             sendAlert("Failed to update auto-reconnect", { variant: "error" });
             return;

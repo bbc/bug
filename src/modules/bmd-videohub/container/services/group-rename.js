@@ -1,17 +1,19 @@
-"use strict";
-
 const configGet = require("@core/config-get");
 const configPutViaCore = require("@core/config-putviacore");
 const logger = require("@core/logger")(module);
 
 module.exports = async (type, groupName, newGroupName) => {
     try {
-        const config = await configGet();
-        if (!config) throw new Error("failed to load config");
+        if (typeof groupName !== "string" || groupName.length === 0) {
+            throw new Error("group name is required");
+        }
 
-        if (!newGroupName) {
+        if (typeof newGroupName !== "string" || newGroupName.length === 0) {
             throw new Error("new group name is required");
         }
+
+        const config = await configGet();
+        if (!config) throw new Error("failed to load config");
 
         const groupVar = `${type}Groups`;
         if (!config[groupVar]) throw new Error(`no groups found for ${groupVar}`);

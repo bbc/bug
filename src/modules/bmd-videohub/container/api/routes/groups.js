@@ -22,24 +22,24 @@ route.post("/set/:groupType/:groupIndex", asyncHandler(async (req, res) => {
     });
 }));
 
-route.post("/:groupType/:groupName", asyncHandler(async (req, res) => {
+route.post("/:groupType", asyncHandler(async (req, res) => {
     res.json({
         status: "success",
-        data: await groupAdd(req.params?.groupType, req.params?.groupName),
+        data: await groupAdd(req.params?.groupType, req.body?.groupName),
     });
 }));
 
-route.delete("/:type/:groupName", asyncHandler(async (req, res) => {
+route.delete("/:type", asyncHandler(async (req, res) => {
     res.json({
         status: "success",
-        data: await groupDelete(req.params?.type, req.params?.groupName),
+        data: await groupDelete(req.params?.type, req.body?.groupName),
     });
 }));
 
-route.get("/rename/:type/:groupName/:newGroupName", asyncHandler(async (req, res) => {
+route.post("/rename/:type", asyncHandler(async (req, res) => {
     res.json({
         status: "success",
-        data: await groupRename(req.params?.type, req.params?.groupName, req.params?.newGroupName),
+        data: await groupRename(req.params?.type, req.body?.groupName, req.body?.newGroupName),
     });
 }));
 

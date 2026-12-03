@@ -8,38 +8,38 @@ const groupListStatistics = require("@services/group-liststatistics");
 const groupGetStatistics = require("@services/group-getstatistics");
 
 router.put(
-    "/:programHandle/:groupId/name",
+    "/name",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await groupRename(req.params.programHandle, req.params.groupId, req.body?.name),
+            data: await groupRename(req.body?.programHandle, req.body?.groupId, req.body?.name),
         });
     })
 );
 
-router.get(
-    "/connect/:groupId",
+router.post(
+    "/connect",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await groupConnect(req.params.groupId),
+            data: await groupConnect(req.body?.groupId),
         });
     })
 );
 
-router.get(
-    "/disconnect/:groupId",
+router.post(
+    "/disconnect",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await groupDisconnect(req.params.groupId),
+            data: await groupDisconnect(req.body?.groupId),
         });
     })
 );
 
 router.get(
     "/statistics/",
-    asyncHandler(async (req, res) => {
+    asyncHandler(async (_req, res) => {
         res.json({
             status: "success",
             data: await groupListStatistics(),
@@ -48,11 +48,11 @@ router.get(
 );
 
 router.get(
-    "/statistics/:groupId",
+    "/statistics/group",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await groupGetStatistics(req.params.groupId),
+            data: await groupGetStatistics(req.query.groupId),
         });
     })
 );

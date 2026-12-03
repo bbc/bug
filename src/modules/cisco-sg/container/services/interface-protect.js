@@ -1,5 +1,3 @@
-"use strict";
-
 const configGet = require("@core/config-get");
 const configPutViaCore = require("@core/config-putviacore");
 const logger = require("@core/logger")(module);
@@ -22,7 +20,11 @@ module.exports = async (interfaceId) => {
 
         logger.info(`protecting interface ${interfaceId}`);
         config.protectedInterfaces.push(interfaceId);
-        return await configPutViaCore(config);
+        const updated = await configPutViaCore(config);
+        if (!updated) {
+            throw new Error("failed to persist protected interfaces");
+        }
+        return updated;
     } catch (err) {
         err.message = `${err.stack || err.message}`;
         logger.error(err.message);

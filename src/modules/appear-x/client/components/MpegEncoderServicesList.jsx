@@ -46,7 +46,7 @@ export default function EncoderServicesList({ panelId }) {
 
     const handleRenameClicked = async (event, item) => {
         event.stopPropagation();
-        let result = await renameDialog({
+        const result = await renameDialog({
             title: "Edit service name",
             defaultValue: item.label,
             placeholder: item.serviceName,
@@ -57,9 +57,7 @@ export default function EncoderServicesList({ panelId }) {
             return;
         }
         if (
-            await AxiosCommand(
-                `/container/${panelId}/mpegencoderservice/rename/${item.id}/${encodeURIComponent(result)}`
-            )
+            await AxiosCommand(`/container/${panelId}/mpegencoderservice/rename/${item.id}`, { serviceLabel: result })
         ) {
             sendAlert(result ? `Renamed service to ${result}` : "Reset service name", {
                 broadcast: "true",
@@ -83,9 +81,8 @@ export default function EncoderServicesList({ panelId }) {
         }
         if (
             await AxiosCommand(
-                `/container/${panelId}/mpegencodeprofile/video/setbitrate/${item.videoProfileId}/${encodeURIComponent(
-                    result
-                )}`
+                `/container/${panelId}/mpegencodeprofile/video/setbitrate/${encodeURIComponent(result)}`,
+                { profileId: item.videoProfileId }
             )
         ) {
             sendAlert(`Updated bitrate`, {
@@ -110,9 +107,8 @@ export default function EncoderServicesList({ panelId }) {
         }
         if (
             await AxiosCommand(
-                `/container/${panelId}/mpegencodeprofile/video/setlatency/${item.videoProfileId}/${encodeURIComponent(
-                    result
-                )}`
+                `/container/${panelId}/mpegencodeprofile/video/setlatency/${encodeURIComponent(result)}`,
+                { profileId: item.videoProfileId }
             )
         ) {
             sendAlert(`Updated latency`, {
@@ -137,9 +133,10 @@ export default function EncoderServicesList({ panelId }) {
         }
         if (
             await AxiosCommand(
-                `/container/${panelId}/mpegencodeprofile/video/setcolor/${item.videoProfileId}/${encodeURIComponent(
+                `/container/${panelId}/mpegencodeprofile/video/setcolor/${encodeURIComponent(
                     result.bitDepth
-                )}/${encodeURIComponent(result.chromaSampling)}`
+                )}/${encodeURIComponent(result.chromaSampling)}`,
+                { profileId: item.videoProfileId }
             )
         ) {
             sendAlert(`Updated color depth`, {
@@ -154,7 +151,7 @@ export default function EncoderServicesList({ panelId }) {
         }
     };
 
-    const handleDetailsClicked = (event, item) => {
+    const handleDetailsClicked = (_event, item) => {
         navigate(`/panel/${panelId}/mpegencoder/${item.id}`);
     };
 
@@ -175,15 +172,15 @@ export default function EncoderServicesList({ panelId }) {
         serviceToggle(checked, item);
     };
 
-    const handleEnableClicked = async (event, item) => {
+    const handleEnableClicked = async (_event, item) => {
         return serviceToggle(true, item);
     };
 
-    const handleDisableClicked = async (event, item) => {
+    const handleDisableClicked = async (_event, item) => {
         return serviceToggle(false, item);
     };
 
-    const handleProtectClicked = async (event, item) => {
+    const handleProtectClicked = async (_event, item) => {
         if (
             await AxiosCommand(
                 `/container/${panelId}/service/${item._protected ? "unprotect" : "protect"}/${encodeURIComponent(
@@ -223,7 +220,8 @@ export default function EncoderServicesList({ panelId }) {
                                 <img
                                     src={`/container/${panelId}/thumb/${item.slot}/${
                                         item.connectorIndex
-                                    }?${new Date().getTime()}`}
+                                    }?${Date.now()}`}
+                                    alt="thumbnail"
                                 />
                             }
                         </Box>
@@ -236,7 +234,7 @@ export default function EncoderServicesList({ panelId }) {
                     content: (item) => {
                         return (
                             <BugApiSwitch
-                                checked={item["enabled"]}
+                                checked={item.enabled}
                                 onChange={(checked) => handleSwitchChanged(checked, item)}
                                 disabled={item._protected}
                             />
@@ -262,14 +260,12 @@ export default function EncoderServicesList({ panelId }) {
                             );
                         }
                         return (
-                            <>
-                                <BugTableLinkButton
-                                    disabled={item._protected}
-                                    onClick={(event) => handleRenameClicked(event, item)}
-                                >
-                                    {item.serviceName}
-                                </BugTableLinkButton>
-                            </>
+                            <BugTableLinkButton
+                                disabled={item._protected}
+                                onClick={(event) => handleRenameClicked(event, item)}
+                            >
+                                {item.serviceName}
+                            </BugTableLinkButton>
                         );
                     },
                 },

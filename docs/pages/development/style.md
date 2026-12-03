@@ -26,6 +26,7 @@ This page covers both coding conventions and frontend UI guidelines specific to 
 
 ## General Coding Guidelines
 
+- Never place a value that may contain `/` in a URL path segment, even when percent-encoded; send it in a request body or query parameter instead.
 - Return early from functions where possible to avoid deeply nested conditionals. Follow the principle: Return Early, Return Simple.
 - Destructure props and objects early to improve readability.
 - Use clear and descriptive variable names, e.g., returnedDeviceDetails instead of item.

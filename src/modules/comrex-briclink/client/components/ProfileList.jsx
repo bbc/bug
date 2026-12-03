@@ -12,7 +12,7 @@ export default function ProfileList({ panelId }) {
     const { renameDialog } = useBugRenameDialog();
     const [forceRefresh, doForceRefresh] = useForceRefresh();
 
-    const handleDefaultChanged = async (checked, item) => {
+    const handleDefaultChanged = async (_checked, item) => {
         if (await AxiosCommand(`/container/${panelId}/profile/setdefault/${item.id}`)) {
             sendAlert(`Set profile ${item?.settings?.name} to be default`, {
                 variant: "success",
@@ -27,20 +27,16 @@ export default function ProfileList({ panelId }) {
 
     const handleRenameClicked = async (event, item) => {
         event.stopPropagation();
-        let result = await renameDialog({
+        const result = await renameDialog({
             title: "Rename profile",
-            defaultValue: item["settings"]?.["name"],
+            defaultValue: item.settings?.name,
             confirmButtonText: "Rename",
             allowBlank: false,
         });
         if (result === false) {
             return;
         }
-        if (
-            await AxiosCommand(
-                `/container/${panelId}/profile/rename/${encodeURIComponent(item.id)}/${encodeURIComponent(result)}`
-            )
-        ) {
+        if (await AxiosCommand(`/container/${panelId}/profile/rename/${item.id}`, { profileName: result })) {
             sendAlert(`Renamed profile to ${result}`, {
                 broadcast: "true",
                 variant: "success",

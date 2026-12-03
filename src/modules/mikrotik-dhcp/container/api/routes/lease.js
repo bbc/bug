@@ -92,12 +92,12 @@ router.delete(
     })
 );
 
-router.get(
-    "/comment/:leaseId/:leaseComment?",
+router.post(
+    "/comment/:leaseId",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await leaseComment(req.params.leaseId, req?.params?.leaseComment ?? ""),
+            data: await leaseComment(req.params.leaseId, req.body?.leaseComment),
         });
     })
 );

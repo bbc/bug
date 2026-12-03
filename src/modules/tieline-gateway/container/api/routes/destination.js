@@ -4,16 +4,12 @@ const destinationUpdate = require("@services/destination-update");
 const asyncHandler = require("express-async-handler");
 
 router.put(
-    "/:programHandle/:groupId/:connectionId",
+    "/",
     asyncHandler(async (req, res) => {
+        const { programHandle, groupId, connectionId, updateParams } = req.body || {};
         res.json({
             status: "success",
-            data: await destinationUpdate(
-                req.params.programHandle,
-                req.params.groupId,
-                req.params.connectionId,
-                req.body
-            ),
+            data: await destinationUpdate(programHandle, groupId, connectionId, updateParams),
         });
     })
 );

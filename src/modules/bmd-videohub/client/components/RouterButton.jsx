@@ -34,13 +34,13 @@ export default function RouterButton({
     const sendAlert = useAlert();
     const { renameDialog } = useBugRenameDialog();
 
-    const handleRenameClicked = async (event, item) => {
+    const handleRenameClicked = async (_event, _item) => {
         const result = await renameDialog({
             title: `Rename ${buttonType}`,
             defaultValue: button.label,
         });
         if (result !== false) {
-            if (await AxiosCommand(`/container/${panelId}/setlabel/${button.index}/${buttonType}/${result}`)) {
+            if (await AxiosCommand(`/container/${panelId}/setlabel/${button.index}/${buttonType}`, { label: result })) {
                 sendAlert(`Renamed ${buttonType}: ${button.label} -> ${result}`, { variant: "success" });
             } else {
                 sendAlert(`Failed to rename ${buttonType}: ${result}`, { variant: "error" });
@@ -49,8 +49,8 @@ export default function RouterButton({
         }
     };
 
-    const handleClearClicked = async (event, item) => {
-        if (await AxiosCommand(`/container/${panelId}/setlabel/${button.index}/${buttonType}/-`)) {
+    const handleClearClicked = async (_event, _item) => {
+        if (await AxiosCommand(`/container/${panelId}/setlabel/${button.index}/${buttonType}`, { label: "-" })) {
             sendAlert(`Cleared button label for ${buttonType} ${button.index + 1}`, { variant: "success" });
         } else {
             sendAlert(`Failed to clear label for ${buttonType} ${button.index + 1}`, { variant: "error" });
@@ -58,7 +58,7 @@ export default function RouterButton({
         onChange();
     };
 
-    const handleRemoveClicked = async (event, item) => {
+    const handleRemoveClicked = async (_event, _item) => {
         const url = `/container/${panelId}/${buttonType}s/${selectedGroup}/${button.index}`;
 
         if (await AxiosDelete(url)) {
@@ -69,7 +69,7 @@ export default function RouterButton({
         onChange();
     };
 
-    const handleLockClicked = async (event, item) => {
+    const handleLockClicked = async (_event, _item) => {
         let action = "lock";
         let actionLong = "Locked";
 
@@ -106,7 +106,7 @@ export default function RouterButton({
         onChange();
     };
 
-    const handleQuadClicked = async (event, item) => {
+    const handleQuadClicked = async (_event, _item) => {
         if (
             await AxiosCommand(
                 `/container/${panelId}/quad/${button.isQuad ? `unset` : `set`}/${button.index}/${buttonType}`
@@ -123,7 +123,7 @@ export default function RouterButton({
         onChange();
     };
 
-    const handleAddGroupClicked = async (event) => {
+    const handleAddGroupClicked = async (_event) => {
         const groupIndexes = await customDialog({
             dialog: <AddGroupDialog groups={groups} />,
         });

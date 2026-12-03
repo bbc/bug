@@ -31,20 +31,23 @@ describe("groups routes", () => {
         expect(response.body).toHaveProperty("status", "success");
     });
 
-    test("POST /:groupType/:groupName returns success", async () => {
-        const response = await request(app).post("/1/1").send({});
+    test("POST /:groupType returns success", async () => {
+        const response = await request(app).post("/1").send({ groupName: "group/name" });
         expect(response.statusCode).toBe(200);
         expect(response.body).toHaveProperty("status", "success");
     });
 
-    test("DELETE /:type/:groupName returns success", async () => {
-        const response = await request(app).delete("/1/1");
+    test("DELETE /:type returns success", async () => {
+        const response = await request(app).delete("/1").send({ groupName: "group/name" });
         expect(response.statusCode).toBe(200);
         expect(response.body).toHaveProperty("status", "success");
     });
 
-    test("GET /rename/:type/:groupName/:newGroupName returns success", async () => {
-        const response = await request(app).get("/rename/1/1/1");
+    test("POST /rename/:type returns success", async () => {
+        const response = await request(app).post("/rename/1").send({
+            groupName: "group/name",
+            newGroupName: "renamed/group",
+        });
         expect(response.statusCode).toBe(200);
         expect(response.body).toHaveProperty("status", "success");
     });

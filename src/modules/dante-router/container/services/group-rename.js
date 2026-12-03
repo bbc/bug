@@ -1,15 +1,13 @@
-"use strict";
-
 const configGet = require("@core/config-get");
 const configPutViaCore = require("@core/config-putviacore");
 
 module.exports = async (type, groupName, newGroupName) => {
-    const config = await configGet();
-    if (!config) {
+    if (typeof groupName !== "string" || !groupName || typeof newGroupName !== "string" || !newGroupName) {
         return false;
     }
 
-    if (!newGroupName) {
+    const config = await configGet();
+    if (!config) {
         return false;
     }
 
@@ -35,8 +33,8 @@ module.exports = async (type, groupName, newGroupName) => {
     }
 
     config[groupVar] = config[groupVar].map((eachGroup) => {
-        if (!eachGroup["name"].localeCompare(groupName, "en", { sensitivity: "base" })) {
-            eachGroup["name"] = newGroupName;
+        if (!eachGroup.name.localeCompare(groupName, "en", { sensitivity: "base" })) {
+            eachGroup.name = newGroupName;
         }
         return eachGroup;
     });

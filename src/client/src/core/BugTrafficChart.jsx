@@ -10,11 +10,12 @@ import { format } from "date-fns";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Area, ComposedChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import useAsyncEffect from "use-async-effect";
+
 const CustomTooltip = ({ active, payload }) => {
-    if (active && payload && payload.length) {
-        let timestamp = payload[0].payload.timestamp;
-        let tx = payload[0].payload.tx;
-        let rx = payload[0].payload.rx;
+    if (active && payload?.length) {
+        const timestamp = payload[0].payload.timestamp;
+        const tx = payload[0].payload.tx;
+        const rx = payload[0].payload.rx;
         return (
             <Box sx={{ padding: "0.5rem", backgroundColor: "background.default", color: "rgba(255, 255, 255, 0.5)" }}>
                 <div>
@@ -59,7 +60,9 @@ export default function BugTrafficChart({ url, mockApiData = null, sx = {} }) {
 
     useAsyncEffect(async () => {
         if (url) {
-            const fetchedStats = await AxiosGet(`${url}/${range[0]}/${range[1]}`);
+            const [baseUrl, query] = url.split("?", 2);
+            const rangedUrl = `${baseUrl}/${range[0]}/${range[1]}${query ? `?${query}` : ""}`;
+            const fetchedStats = await AxiosGet(rangedUrl);
             setStats(fetchedStats);
         }
     }, [url, range]);

@@ -1,10 +1,12 @@
-"use strict";
-
 const mongoSingle = require("@core/mongo-single");
 const configGet = require("@core/config-get");
 const { createClient } = require("xen-api");
 
 module.exports = async (uuid, newName) => {
+    if (typeof newName !== "string") {
+        throw new Error("newName is required");
+    }
+
     const config = await configGet();
     if (!config) {
         throw new Error();

@@ -30,12 +30,15 @@ export default function InterfaceList({ panelId, stackId = null }) {
         interval: 5000,
     });
 
+    const getInterfaceLocation = (interfaceId, tab) =>
+        `/panel/${panelId}/interface/${tab}?${new URLSearchParams({ interfaceId })}`;
+
     const handleRenameClicked = async (event, item) => {
         event.stopPropagation();
-        let result = await renameDialog({
+        const result = await renameDialog({
             title: "Edit interface name",
-            defaultValue: item["description"] === "." ? "" : item["description"],
-            placeholder: item["interfaceId"],
+            defaultValue: item.description === "." ? "" : item.description,
+            placeholder: item.interfaceId,
             confirmButtonText: "Rename",
             allowBlank: true,
         });
@@ -43,11 +46,10 @@ export default function InterfaceList({ panelId, stackId = null }) {
             return;
         }
         if (
-            await AxiosCommand(
-                `/container/${panelId}/interface/rename/${encodeURIComponent(item.interfaceId)}/${encodeURIComponent(
-                    result
-                )}`
-            )
+            await AxiosCommand(`/container/${panelId}/interface/rename`, {
+                interfaceId: item.interfaceId,
+                interfaceName: result,
+            })
         ) {
             sendAlert(result ? `Renamed interface to ${result}` : "Reset interface name", {
                 broadcast: "true",
@@ -61,18 +63,18 @@ export default function InterfaceList({ panelId, stackId = null }) {
         }
     };
 
-    const handleDetailsClicked = (event, item) => {
-        navigate(`/panel/${panelId}/interface/${encodeURIComponent(item.interfaceId)}`);
+    const handleDetailsClicked = (_event, item) => {
+        navigate(getInterfaceLocation(item.interfaceId, "details"));
     };
 
     const handleNeighborLinkClicked = (event, item) => {
         event.stopPropagation();
-        navigate(`/panel/${panelId}/interface/${encodeURIComponent(item.interfaceId)}/neighbor`);
+        navigate(getInterfaceLocation(item.interfaceId, "neighbor"));
     };
 
     const handleDevicesLinkClicked = (event, item) => {
         event.stopPropagation();
-        navigate(`/panel/${panelId}/interface/${encodeURIComponent(item.interfaceId)}/devices`);
+        navigate(getInterfaceLocation(item.interfaceId, "devices"));
     };
 
     const getVlanChangedMessage = (interfaceId, oldValues, newValues) => {
@@ -143,13 +145,11 @@ export default function InterfaceList({ panelId, stackId = null }) {
             // trunk selected
             sendAlert(messages.start, { variant: "info" });
             if (
-                await AxiosPost(
-                    `/container/${panelId}/interface/setvlantrunk/${encodeURIComponent(item.interfaceId)}`,
-                    {
-                        untaggedVlan: value.untaggedVlan,
-                        taggedVlans: value.taggedVlans,
-                    }
-                )
+                await AxiosPost(`/container/${panelId}/interface/setvlantrunk`, {
+                    interfaceId: item.interfaceId,
+                    untaggedVlan: value.untaggedVlan,
+                    taggedVlans: value.taggedVlans,
+                })
             ) {
                 doForceRefresh();
                 sendAlert(messages.success, { variant: "success" });
@@ -160,11 +160,10 @@ export default function InterfaceList({ panelId, stackId = null }) {
             // access selected
             sendAlert(messages.start, { variant: "info" });
             if (
-                await AxiosCommand(
-                    `/container/${panelId}/interface/setvlanaccess/${encodeURIComponent(item.interfaceId)}/${
-                        value.untaggedVlan
-                    }`
-                )
+                await AxiosCommand(`/container/${panelId}/interface/setvlanaccess`, {
+                    interfaceId: item.interfaceId,
+                    untaggedVlan: value.untaggedVlan,
+                })
             ) {
                 doForceRefresh();
                 sendAlert(messages.success, { variant: "success" });
@@ -176,11 +175,9 @@ export default function InterfaceList({ panelId, stackId = null }) {
 
     const interfaceToggle = async (checked, item) => {
         if (
-            await AxiosCommand(
-                `/container/${panelId}/interface/${checked ? `enable` : `disable`}/${encodeURIComponent(
-                    item.interfaceId
-                )}`
-            )
+            await AxiosCommand(`/container/${panelId}/interface/${checked ? "enable" : "disable"}`, {
+                interfaceId: item.interfaceId,
+            })
         ) {
             sendAlert(`${checked ? `Enabled` : `Disabled`} interface: ${item.shortId}`, { variant: "success" });
             doForceRefresh();
@@ -205,11 +202,9 @@ export default function InterfaceList({ panelId, stackId = null }) {
 
     const handleProtectClicked = async (event, item) => {
         if (
-            await AxiosCommand(
-                `/container/${panelId}/interface/${item._protected ? "unprotect" : "protect"}/${encodeURIComponent(
-                    item.interfaceId
-                )}`
-            )
+            await AxiosCommand(`/container/${panelId}/interface/${item._protected ? "unprotect" : "protect"}`, {
+                interfaceId: item.interfaceId,
+            })
         ) {
             doForceRefresh();
             sendAlert(`${item._protected ? "Unprotected" : "Protected"} interface: ${item.shortId}`, {

@@ -1,10 +1,13 @@
-"use strict";
 const ultrixWebApi = require("@utils/ultrix-webapi");
 const configGet = require("@core/config-get");
 const logger = require("@core/logger")(module);
 const mongoSingle = require("@core/mongo-single");
 
-module.exports = async (sourceIndex, description = "") => {
+module.exports = async (sourceIndex, description) => {
+    if (typeof description !== "string") {
+        throw new Error("description must be a string");
+    }
+
     const config = await configGet();
     if (!config) {
         throw new Error();

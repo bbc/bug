@@ -25,7 +25,7 @@ export default function PeerList({ panelId }) {
     const [forceRefresh, doForceRefresh] = useForceRefresh();
     const navigate = useNavigate();
 
-    const handleEditClicked = async (event, item) => {
+    const handleEditClicked = async (_event, item) => {
         navigate(`/panel/${panelId}/connection/${item.id}`);
     };
 
@@ -36,16 +36,16 @@ export default function PeerList({ panelId }) {
             connectionToggle(true, item);
             return;
         }
-        let result = await renameDialog({
+        const result = await renameDialog({
             title: "Rename connection",
-            defaultValue: item["name"],
+            defaultValue: item.name,
             confirmButtonText: "Rename",
             allowBlank: false,
         });
         if (result === false) {
             return;
         }
-        if (await AxiosCommand(`/container/${panelId}/peer/rename/${item.id}/${encodeURIComponent(result)}`)) {
+        if (await AxiosCommand(`/container/${panelId}/peer/rename/${item.id}`, { peerName: result })) {
             sendAlert(`Renamed connection to ${result}`, {
                 broadcast: "true",
                 variant: "success",
@@ -58,7 +58,7 @@ export default function PeerList({ panelId }) {
         }
     };
 
-    const handleAutoConnectClicked = async (event, item) => {
+    const handleAutoConnectClicked = async (_event, item) => {
         const autoConnectId = item._autoConnectEnabled ? 0 : item.id;
         if (await AxiosCommand(`/container/${panelId}/peer/autoconnect/${autoConnectId}`)) {
             sendAlert(
@@ -77,7 +77,7 @@ export default function PeerList({ panelId }) {
         }
     };
 
-    const handleDeleteClicked = async (event, item) => {
+    const handleDeleteClicked = async (_event, item) => {
         if (await AxiosDelete(`/container/${panelId}/peer/${item.id}`)) {
             sendAlert(`Deleted connection ${item.name}`, {
                 variant: "success",
@@ -111,11 +111,11 @@ export default function PeerList({ panelId }) {
         connectionToggle(checked, item);
     };
 
-    const handleConnectClicked = async (event, item) => {
+    const handleConnectClicked = async (_event, item) => {
         return connectionToggle(true, item);
     };
 
-    const handleDisconnectClicked = async (event, item) => {
+    const handleDisconnectClicked = async (_event, item) => {
         return connectionToggle(false, item);
     };
 

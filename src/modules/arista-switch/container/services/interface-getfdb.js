@@ -1,11 +1,13 @@
-"use strict";
-
 const mongoCollection = require("@core/mongo-collection");
 const sortHandlers = require("@core/sort-handlers");
 const logger = require("@core/logger")(module);
 
 module.exports = async (sortField = null, sortDirection = "asc", filters = {}, interfaceId) => {
     try {
+        if (!interfaceId) {
+            throw new Error("interfaceId is required");
+        }
+
         const dbInterfaces = await mongoCollection("interfaces");
         const iface = await dbInterfaces.findOne({ interfaceId });
 
@@ -27,7 +29,7 @@ module.exports = async (sortField = null, sortDirection = "asc", filters = {}, i
             fdbArray = fdbArray.filter(item => {
                 const hostname = item.hostname?.toLowerCase();
                 const comment = item.comment?.toLowerCase();
-                return (comment && comment.includes(searchName)) || (hostname && hostname.includes(searchName));
+                return (comment?.includes(searchName)) || (hostname?.includes(searchName));
             });
         }
 

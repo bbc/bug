@@ -1,9 +1,11 @@
-"use strict";
-
 const mongoSingle = require("@core/mongo-single");
 const mpegEncoderServiceUpdate = require("@utils/mpegencoderservice-update");
 
-module.exports = async (serviceId, serviceLabel = "") => {
+module.exports = async (serviceId, serviceLabel) => {
+    if (typeof serviceLabel !== "string") {
+        throw new Error("serviceLabel must be a string");
+    }
+
     // fetch existing data
     const mpegEncoderServices = await mongoSingle.get("mpegEncoderServices");
     if (!mpegEncoderServices) {

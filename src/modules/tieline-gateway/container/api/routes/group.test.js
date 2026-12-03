@@ -10,10 +10,17 @@ const router = require("./group");
 
 describe("group routes", () => {
     const app = express();
+    app.use(express.json());
     app.use("/", router);
 
-    test("GET /connect/:groupId returns success", async () => { expect((await request(app).get("/connect/1")).statusCode).toBe(200); });
-    test("GET /disconnect/:groupId returns success", async () => { expect((await request(app).get("/disconnect/1")).statusCode).toBe(200); });
+    test("POST /connect returns success", async () => {
+        expect((await request(app).post("/connect").send({ groupId: "1" })).statusCode).toBe(200);
+    });
+    test("POST /disconnect returns success", async () => {
+        expect((await request(app).post("/disconnect").send({ groupId: "1" })).statusCode).toBe(200);
+    });
     test("GET /statistics/ returns success", async () => { expect((await request(app).get("/statistics/")).statusCode).toBe(200); });
-    test("GET /statistics/:groupId returns success", async () => { expect((await request(app).get("/statistics/1")).statusCode).toBe(200); });
+    test("GET /statistics/group returns success", async () => {
+        expect((await request(app).get("/statistics/group?groupId=1")).statusCode).toBe(200);
+    });
 });

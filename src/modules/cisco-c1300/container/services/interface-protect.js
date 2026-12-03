@@ -27,7 +27,11 @@ module.exports = async (interfaceId) => {
         config.protectedInterfaces.push(interfaceId);
 
         // persist the updated config
-        return await configPutViaCore(config);
+        const updated = await configPutViaCore(config);
+        if (!updated) {
+            throw new Error("failed to persist protected interfaces");
+        }
+        return updated;
     } catch (err) {
         err.message = `failed to protect interface ${interfaceId}: ${err.stack || err.message}`;
         logger.error(err.message);

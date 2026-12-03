@@ -8,9 +8,10 @@ import AxiosCommand from "@utils/AxiosCommand";
 import { useAlert } from "@utils/Snackbar";
 import React from "react";
 import { useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import DeviceButtons from "./DeviceButtons";
 import RouterButtons from "./RouterButtons";
+
 const SectionHeader = styled("div")(({ theme }) => ({
     fontSize: "0.875rem",
     fontWeight: 500,
@@ -26,23 +27,23 @@ const SectionHeader = styled("div")(({ theme }) => ({
 
 export default function Router({ panelId, editMode = false, sourceGroup = "-", destinationGroup = "-" }) {
     const sendAlert = useAlert();
-    const navigate = useNavigate();
+    const [, setSearchParams] = useSearchParams();
     const [selectedDestinationIndex, setSelectedDestinationIndex] = React.useState(null);
     const [sourceForceRefresh, setSourceForceRefresh] = useForceRefresh();
     const [destinationForceRefresh, setDestinationForceRefresh] = useForceRefresh();
     const panelConfig = useSelector((state) => state.panelConfig);
-    const useDoubleClick = panelConfig && panelConfig.data.useTake;
+    const useDoubleClick = panelConfig?.data.useTake;
     const normalizedDestinationGroup = destinationGroup || "-";
     const normalizedSourceGroup = sourceGroup || "-";
 
     const destinationButtons = useApiPoller({
-        url: `/container/${panelId}/destinations/${normalizedDestinationGroup}`,
+        url: `/container/${panelId}/destinations?destinationDevice=${encodeURIComponent(normalizedDestinationGroup)}`,
         interval: 2000,
         forceRefresh: destinationForceRefresh,
     });
 
     const firstDestinationGroup = destinationButtons?.data?.devices?.[0]?.label;
-    // Use a concrete destination group ASAP so route requests never include an empty segment.
+    // Resolve a concrete destination group before submitting a route.
     const effectiveDestinationGroup = destinationGroup || firstDestinationGroup || "-";
 
     const sourceButtons = useApiPoller({
@@ -75,15 +76,14 @@ export default function Router({ panelId, editMode = false, sourceGroup = "-", d
 
         const targetDestinationGroup = destinationMissing ? firstDestinationGroup : destinationGroup;
 
-        const actionText = editMode ? "edit" : "route";
-        const groupsPath = targetDestinationGroup
-            ? `${encodeURIComponent(targetSourceGroup)}/${encodeURIComponent(targetDestinationGroup)}`
-            : `${encodeURIComponent(targetSourceGroup)}`;
+        const searchParams = new URLSearchParams();
+        searchParams.set("sourceGroup", targetSourceGroup);
+        if (targetDestinationGroup) {
+            searchParams.set("destinationGroup", targetDestinationGroup);
+        }
 
-        navigate(`/panel/${panelId}/${actionText}/${groupsPath}`, {
-            replace: true,
-        });
-    }, [destinationGroup, editMode, firstDestinationGroup, firstSourceGroup, navigate, panelId, sourceGroup]);
+        setSearchParams(searchParams, { replace: true });
+    }, [destinationGroup, firstDestinationGroup, firstSourceGroup, setSearchParams, sourceGroup]);
 
     const handleDestinationButtonClicked = (destinationIndex) => {
         if (editMode) {
@@ -104,10 +104,12 @@ export default function Router({ panelId, editMode = false, sourceGroup = "-", d
             return;
         }
 
-        const url = `/container/${panelId}/route/${encodeURIComponent(effectiveDestinationGroup)}/${encodeURIComponent(
-            destination.index
-        )}/${encodeURIComponent(effectiveSourceGroup)}/${source.index}`;
-        if (await AxiosCommand(url)) {
+        const url = `/container/${panelId}/route/${destination.index}/${source.index}`;
+        const route = {
+            destinationDevice: effectiveDestinationGroup,
+            sourceDevice: effectiveSourceGroup,
+        };
+        if (await AxiosCommand(url, route)) {
             sendAlert(`Successfully routed '${source.label}' to '${destination.label}'`, {
                 broadcast: "true",
                 variant: "success",
@@ -261,38 +263,36 @@ export default function Router({ panelId, editMode = false, sourceGroup = "-", d
     };
 
     return (
-        <>
+        <Box
+            sx={{
+                position: "relative",
+                height: "100%",
+            }}
+        >
             <Box
                 sx={{
-                    position: "relative",
-                    height: "100%",
+                    position: "absolute",
+                    top: "0px",
+                    left: "0px",
+                    right: "0px",
+                    bottom: "50%",
+                    marginBottom: "2px",
                 }}
             >
-                <Box
-                    sx={{
-                        position: "absolute",
-                        top: "0px",
-                        left: "0px",
-                        right: "0px",
-                        bottom: "50%",
-                        marginBottom: "2px",
-                    }}
-                >
-                    {renderSources()}
-                </Box>
-                <Box
-                    sx={{
-                        position: "absolute",
-                        bottom: 0,
-                        left: 0,
-                        right: 0,
-                        top: "50%",
-                        marginTop: "2px",
-                    }}
-                >
-                    {renderDestinations()}
-                </Box>
+                {renderSources()}
             </Box>
-        </>
+            <Box
+                sx={{
+                    position: "absolute",
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    top: "50%",
+                    marginTop: "2px",
+                }}
+            >
+                {renderDestinations()}
+            </Box>
+        </Box>
     );
 }

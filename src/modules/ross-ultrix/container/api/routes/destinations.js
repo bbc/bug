@@ -85,6 +85,36 @@ route.post("/seticon/:index", async function (req, res, next) {
     }
 });
 
+route.post("/setname/:buttonIndex", async function (req, res, next) {
+    try {
+        res.json({
+            status: "success",
+            data: await destinationRename(parseInt(req.params?.buttonIndex), req.body?.label),
+        });
+    } catch (error) {
+        console.log(error);
+        res.json({
+            status: "error",
+            message: "Failed to set label",
+        });
+    }
+});
+
+route.post("/setdescription/:buttonIndex", async function (req, res, next) {
+    try {
+        res.json({
+            status: "success",
+            data: await destinationSetDescription(parseInt(req.params?.buttonIndex), req.body?.description),
+        });
+    } catch (error) {
+        console.log(error);
+        res.json({
+            status: "error",
+            message: "Failed to set description",
+        });
+    }
+});
+
 route.get("/:groupIndex", async function (req, res, next) {
     try {
         res.json({
@@ -115,41 +145,11 @@ route.post("/:groupIndex", async function (req, res, next) {
     }
 });
 
-route.get("/setname/:buttonIndex/:label?", async function (req, res, next) {
+route.delete("/:groupId", async function (req, res, next) {
     try {
         res.json({
             status: "success",
-            data: await destinationRename(parseInt(req.params?.buttonIndex), req.params?.label),
-        });
-    } catch (error) {
-        console.log(error);
-        res.json({
-            status: "error",
-            message: "Failed to set label",
-        });
-    }
-});
-
-route.get("/setdescription/:buttonIndex/:description?", async function (req, res, next) {
-    try {
-        res.json({
-            status: "success",
-            data: await destinationSetDescription(parseInt(req.params?.buttonIndex), req.params?.description),
-        });
-    } catch (error) {
-        console.log(error);
-        res.json({
-            status: "error",
-            message: "Failed to set description",
-        });
-    }
-});
-
-route.delete("/:groupId/:name", async function (req, res, next) {
-    try {
-        res.json({
-            status: "success",
-            data: await buttonRemove("destination", parseInt(req.params?.groupId), req.params?.name),
+            data: await buttonRemove("destination", parseInt(req.params?.groupId), req.body?.name),
         });
     } catch (error) {
         console.log(error);

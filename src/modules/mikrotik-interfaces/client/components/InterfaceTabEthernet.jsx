@@ -4,9 +4,9 @@ import BugNoData from "@core/BugNoData";
 import { useApiPoller } from "@hooks/ApiPoller";
 import { Grid } from "@mui/material";
 
-export default function InterfaceTabEthernet({ panelId, interfaceName }) {
+export default function InterfaceTabEthernet({ panelId, interfaceId }) {
     const iface = useApiPoller({
-        url: `/container/${panelId}/interface/${interfaceName}`,
+        url: `/container/${panelId}/interface/${encodeURIComponent(interfaceId)}`,
         interval: 5000,
     });
 
@@ -18,31 +18,27 @@ export default function InterfaceTabEthernet({ panelId, interfaceName }) {
     }
 
     return (
-        <>
-            <Grid size={{ xs: 12 }}>
-                <BugDetailsTable
-                    items={[
-                        { name: "Status", value: iface.data?.linkstats?.status },
-                        { name: "Auto Negotiation", value: iface.data?.linkstats?.["auto-negotiation"] },
-                        { name: "Negotiated Rate", value: iface.data?.linkstats?.rate },
-                        { name: "Full Duplex?", value: iface.data?.linkstats?.["full-duplex"] ? "yes" : "no" },
-                        { name: "TX Flow Control?", value: iface.data?.linkstats?.["tx-flow-control"] ? "yes" : "no" },
-                        { name: "RX Flow Control?", value: iface.data?.linkstats?.["rx-flow-control"] ? "yes" : "no" },
-                        {
-                            name: "Advertised Rates",
-                            value: iface.data?.linkstats?.advertising
-                                ? iface.data.linkstats.advertising.join(", ")
-                                : "",
-                        },
-                        {
-                            name: "Link Partner Rates",
-                            value: iface.data?.linkstats?.["link-partner-advertising"]
-                                ? iface.data.linkstats["link-partner-advertising"].join(", ")
-                                : "",
-                        },
-                    ]}
-                />
-            </Grid>
-        </>
+        <Grid size={{ xs: 12 }}>
+            <BugDetailsTable
+                items={[
+                    { name: "Status", value: iface.data?.linkstats?.status },
+                    { name: "Auto Negotiation", value: iface.data?.linkstats?.["auto-negotiation"] },
+                    { name: "Negotiated Rate", value: iface.data?.linkstats?.rate },
+                    { name: "Full Duplex?", value: iface.data?.linkstats?.["full-duplex"] ? "yes" : "no" },
+                    { name: "TX Flow Control?", value: iface.data?.linkstats?.["tx-flow-control"] ? "yes" : "no" },
+                    { name: "RX Flow Control?", value: iface.data?.linkstats?.["rx-flow-control"] ? "yes" : "no" },
+                    {
+                        name: "Advertised Rates",
+                        value: iface.data?.linkstats?.advertising ? iface.data.linkstats.advertising.join(", ") : "",
+                    },
+                    {
+                        name: "Link Partner Rates",
+                        value: iface.data?.linkstats?.["link-partner-advertising"]
+                            ? iface.data.linkstats["link-partner-advertising"].join(", ")
+                            : "",
+                    },
+                ]}
+            />
+        </Grid>
     );
 }

@@ -6,7 +6,7 @@ import { Grid } from "@mui/material";
 
 export default function InterfaceTabDetails({ panelId, interfaceId }) {
     const iface = useApiPoller({
-        url: `/container/${panelId}/interface/${interfaceId}`,
+        url: `/container/${panelId}/interface/details?interfaceId=${encodeURIComponent(interfaceId)}`,
         interval: 5000,
     });
 
@@ -18,17 +18,15 @@ export default function InterfaceTabDetails({ panelId, interfaceId }) {
     }
 
     return (
-        <>
-            <Grid size={{ xs: 12 }}>
-                <BugDetailsTable
-                    items={[
-                        { name: "Name", value: iface.data?.lldp?.name },
-                        { name: "Port ID", value: iface.data?.lldp?.id },
-                        { name: "MAC Address", value: iface.data?.lldp?.mac },
-                        { name: "IP Address", value: iface.data?.lldp?.address },
-                    ]}
-                />
-            </Grid>
-        </>
+        <Grid size={{ xs: 12 }}>
+            <BugDetailsTable
+                items={[
+                    { name: "Name", value: iface.data?.lldp?.name },
+                    { name: "Port ID", value: iface.data?.lldp?.id },
+                    { name: "MAC Address", value: iface.data?.lldp?.mac },
+                    { name: "IP Address", value: iface.data?.lldp?.address },
+                ]}
+            />
+        </Grid>
     );
 }

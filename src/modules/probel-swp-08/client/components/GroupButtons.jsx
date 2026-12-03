@@ -1,14 +1,6 @@
 import { useBugCustomDialog } from "@core/BugCustomDialog";
 import BugLoading from "@core/BugLoading";
 import { useBugRenameDialog } from "@core/BugRenameDialog";
-import { Box } from "@mui/material";
-import AxiosPost from "@utils/AxiosPost";
-import { useAlert } from "@utils/Snackbar";
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import AddGroupButton from "./AddGroupButton";
-import EditButtonsDialog from "./EditButtonsDialog";
-import GroupButton from "./GroupButton";
 import {
     closestCenter,
     DndContext,
@@ -24,6 +16,14 @@ import {
     SortableContext,
     sortableKeyboardCoordinates,
 } from "@dnd-kit/sortable";
+import { Box } from "@mui/material";
+import AxiosPost from "@utils/AxiosPost";
+import { useAlert } from "@utils/Snackbar";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import AddGroupButton from "./AddGroupButton";
+import EditButtonsDialog from "./EditButtonsDialog";
+import GroupButton from "./GroupButton";
 
 export default function GroupButtons({
     panelId,
@@ -65,14 +65,14 @@ export default function GroupButtons({
         }
     };
 
-    const handleAddGroupClicked = async (event) => {
+    const handleAddGroupClicked = async (_event) => {
         const result = await renameDialog({
             title: "Add group",
             defaultValue: "",
             confirmButtonText: "Add",
         });
         if (result !== false) {
-            if (await AxiosPost(`/container/${panelId}/groups/${groupType}/${result}`)) {
+            if (await AxiosPost(`/container/${panelId}/groups/${groupType}`, { groupName: result })) {
                 sendAlert(`Added group: ${result}`, { variant: "success" });
                 onChange();
             } else {
@@ -107,7 +107,7 @@ export default function GroupButtons({
         }
     };
 
-    const handleEditButtonsClicked = async (event, item) => {
+    const handleEditButtonsClicked = async (_event, item) => {
         const result = await customDialog({
             dialog: <EditButtonsDialog panelId={panelId} groupType={groupType} groupIndex={item.index} />,
         });

@@ -82,7 +82,9 @@ export default function Group({
         setCommandPending(true);
         sendAlert(`Requested ${action === "connect" ? "connection" : "disconnection"}`, { variant: "info" });
         try {
-            const result = await AxiosCommand(`/container/${panelId}/${target}/${action}/${encodeURIComponent(id)}`);
+            const url = `/container/${panelId}/${target}/${action}`;
+            const body = target === "group" ? { groupId: id } : { connectionId: id };
+            const result = await AxiosCommand(url, body);
             if (!result) {
                 sendAlert(`Failed to request ${action === "connect" ? "connection" : "disconnection"}`, {
                     variant: "error",

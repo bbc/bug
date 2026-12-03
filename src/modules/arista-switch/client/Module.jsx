@@ -12,11 +12,12 @@ export default function Module(props) {
         <BugModuleWrapper {...props}>
             <Routes>
                 <Route index element={<MainPanel {...props} />} />
-                <Route path="/interface/:interfaceId" element={<InterfacePanel />} />
-                <Route path="/interface/:interfaceId/:tab" element={<InterfacePanel />} />
+                <Route path="/interface" element={<InterfacePanel />} />
+                <Route path="/interface/:tab" element={<InterfacePanel />} />
                 <Route
                     path="config"
                     element={
+                        // biome-ignore lint/a11y/useValidAriaRole: custom prop
                         <BugRestrictTo role="admin">
                             <ConfigPanel {...props} />
                         </BugRestrictTo>

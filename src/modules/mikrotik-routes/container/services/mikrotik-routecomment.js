@@ -1,11 +1,13 @@
-"use strict";
-
 const mongoSingle = require("@core/mongo-single");
 const RouterOSApi = require("@core/routeros-api");
 const configGet = require("@core/config-get");
 const logger = require("@core/logger")(module);
 
 module.exports = async (routeId, routeComment) => {
+    if (typeof routeComment !== "string") {
+        throw new Error("routeComment must be a string");
+    }
+
     try {
         const config = await configGet();
         if (!config) {

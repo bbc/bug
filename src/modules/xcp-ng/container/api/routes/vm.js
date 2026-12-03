@@ -147,11 +147,11 @@ router.get("/disableautopower/:uuid", async function (req, res, next) {
     }
 });
 
-router.get("/rename/:uuid/:newName", async function (req, res, next) {
+router.post("/rename/:uuid", async function (req, res, next) {
     try {
         res.json({
             status: "success",
-            data: await vmRename(req.params.uuid, req.params.newName),
+            data: await vmRename(req.params.uuid, req.body?.newName),
         });
     } catch (error) {
         console.log(error);
@@ -162,11 +162,11 @@ router.get("/rename/:uuid/:newName", async function (req, res, next) {
     }
 });
 
-router.get("/setdescription/:uuid/:newDescription", async function (req, res, next) {
+router.post("/setdescription/:uuid", async function (req, res, next) {
     try {
         res.json({
             status: "success",
-            data: await vmSetDescription(req.params.uuid, req.params.newDescription),
+            data: await vmSetDescription(req.params.uuid, req.body?.newDescription),
         });
     } catch (error) {
         console.log(error);

@@ -1,4 +1,3 @@
-import React from "react";
 import BugDetailsTable from "@core/BugDetailsTable";
 import { useApiPoller } from "@hooks/ApiPoller";
 import formatBps from "@utils/format-bps";
@@ -6,10 +5,10 @@ import { useSelector } from "react-redux";
 
 export default function GroupStats({ group, panelId }) {
     const panelConfig = useSelector((state) => state.panelConfig);
-    const showAdvanced = panelConfig && panelConfig.data.showAdvanced;
+    const showAdvanced = panelConfig?.data.showAdvanced;
 
     const stats = useApiPoller({
-        url: `/container/${panelId}/group/statistics/${encodeURIComponent(group.id)}`,
+        url: `/container/${panelId}/group/statistics/group?groupId=${encodeURIComponent(group.id)}`,
         interval: 1000,
     });
 
@@ -41,23 +40,23 @@ export default function GroupStats({ group, panelId }) {
                     name: "TX bitrate",
                     value:
                         stats?.data?.["tx-bitrate"] !== undefined
-                            ? formatBps(parseInt(stats?.data?.["tx-bitrate"]))
+                            ? formatBps(parseInt(stats?.data?.["tx-bitrate"], 10))
                             : "",
                 },
                 {
                     name: "RX bitrate",
                     value:
                         stats?.data?.["rx-bitrate"] !== undefined
-                            ? formatBps(parseInt(stats?.data?.["rx-bitrate"]))
+                            ? formatBps(parseInt(stats?.data?.["rx-bitrate"], 10))
                             : "",
                 },
                 {
                     name: "Connected",
-                    value: stats?.data?.["_time"],
+                    value: stats?.data?._time,
                 },
                 showAdvanced && {
                     name: "Total lost packets",
-                    value: stats?.data?.["total-aggregate"]?.["loss"],
+                    value: stats?.data?.["total-aggregate"]?.loss,
                 },
             ]}
         />

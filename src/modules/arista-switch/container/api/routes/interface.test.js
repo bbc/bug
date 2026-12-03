@@ -27,63 +27,73 @@ describe("interface routes", () => {
         expect(response.body).toHaveProperty("status", "success");
     });
 
-    test("GET /:interfaceId returns success", async () => {
-        const response = await request(app).get("/1");
+    test("GET /details?interfaceId returns success", async () => {
+        const response = await request(app).get("/details?interfaceId=Ethernet1%2F1");
         expect(response.statusCode).toBe(200);
     });
 
-    test("ALL /fdb/:interfaceId returns success", async () => {
-        const response = await request(app).post("/fdb/1").send({});
+    test("ALL /fdb?interfaceId returns success", async () => {
+        const response = await request(app).post("/fdb?interfaceId=Ethernet1%2F1").send({});
         expect(response.statusCode).toBe(200);
     });
 
-    test("GET /history/:interfaceId returns success", async () => {
-        const response = await request(app).get("/history/1");
+    test("GET /history/:start/:end?interfaceId returns success", async () => {
+        const response = await request(app).get("/history/1000/2000?interfaceId=Ethernet1%2F1");
         expect(response.statusCode).toBe(200);
     });
 
-    test("GET /rename/:interfaceId/:interfaceName returns success", async () => {
-        const response = await request(app).get("/rename/1/name");
+    test("POST /rename with interfaceId and interfaceName returns success", async () => {
+        const response = await request(app).post("/rename").send({
+            interfaceId: "Ethernet1/1",
+            interfaceName: "name",
+        });
         expect(response.statusCode).toBe(200);
     });
 
-    test("POST /setvlantrunk/:interfaceId returns success", async () => {
-        const response = await request(app).post("/setvlantrunk/1").send({ untaggedVlan: 1, taggedVlans: [2, 3] });
+    test("POST /setvlantrunk with interfaceId returns success", async () => {
+        const response = await request(app).post("/setvlantrunk").send({
+            interfaceId: "Ethernet1/1",
+            untaggedVlan: 1,
+            taggedVlans: [2, 3],
+        });
         expect(response.statusCode).toBe(200);
     });
 
-    test("GET /setvlanaccess/:interfaceId/:untaggedVlan returns success", async () => {
-        const response = await request(app).get("/setvlanaccess/1/10");
+    test("POST /setvlanaccess with interfaceId returns success", async () => {
+        const response = await request(app).post("/setvlanaccess").send({
+            interfaceId: "Ethernet1/1",
+            untaggedVlan: 10,
+        });
         expect(response.statusCode).toBe(200);
     });
 
-    test("GET /enablepoe/:interfaceId returns success", async () => {
-        const response = await request(app).get("/enablepoe/1");
+    test("POST /enablepoe with interfaceId returns success", async () => {
+        const response = await request(app).post("/enablepoe").send({ interfaceId: "Ethernet1/1" });
         expect(response.statusCode).toBe(200);
     });
 
-    test("GET /disablepoe/:interfaceId returns success", async () => {
-        const response = await request(app).get("/disablepoe/1");
+    test("POST /disablepoe with interfaceId returns success", async () => {
+        const response = await request(app).post("/disablepoe").send({ interfaceId: "Ethernet1/1" });
         expect(response.statusCode).toBe(200);
     });
 
-    test("GET /enable/:interfaceId returns success", async () => {
-        const response = await request(app).get("/enable/1");
+    test("POST /enable with interfaceId returns success", async () => {
+        const response = await request(app).post("/enable").send({ interfaceId: "Ethernet1/1" });
         expect(response.statusCode).toBe(200);
     });
 
-    test("GET /disable/:interfaceId returns success", async () => {
-        const response = await request(app).get("/disable/1");
+    test("POST /disable with interfaceId returns success", async () => {
+        const response = await request(app).post("/disable").send({ interfaceId: "Ethernet1/1" });
         expect(response.statusCode).toBe(200);
     });
 
-    test("GET /protect/:interfaceId returns success", async () => {
-        const response = await request(app).get("/protect/1");
+    test("POST /protect with interfaceId returns success", async () => {
+        const response = await request(app).post("/protect").send({ interfaceId: "Ethernet1/1" });
         expect(response.statusCode).toBe(200);
     });
 
-    test("GET /unprotect/:interfaceId returns success", async () => {
-        const response = await request(app).get("/unprotect/1");
+    test("POST /unprotect with interfaceId returns success", async () => {
+        const response = await request(app).post("/unprotect").send({ interfaceId: "Ethernet1/1" });
         expect(response.statusCode).toBe(200);
     });
 });

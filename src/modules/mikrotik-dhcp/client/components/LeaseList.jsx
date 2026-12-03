@@ -38,7 +38,11 @@ export default function LeaseList({ panelId }) {
         });
 
         if (result !== false) {
-            if (await AxiosCommand(`/container/${panelId}/lease/comment/${item.id}/${result}`)) {
+            if (
+                await AxiosCommand(`/container/${panelId}/lease/comment/${item.id}`, {
+                    leaseComment: result,
+                })
+            ) {
                 sendAlert(`Set comment on lease to '${result}'`, {
                     variant: "success",
                 });

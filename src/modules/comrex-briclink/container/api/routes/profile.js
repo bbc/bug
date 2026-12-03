@@ -8,7 +8,7 @@ const asyncHandler = require("express-async-handler");
 
 router.get(
     "/labels",
-    asyncHandler(async (req, res) => {
+    asyncHandler(async (_req, res) => {
         const result = await profileLabels();
         res.json({
             status: result ? "success" : "failure",
@@ -17,10 +17,10 @@ router.get(
     })
 );
 
-router.get(
-    "/rename/:profileId/:profileName",
+router.post(
+    "/rename/:profileId",
     asyncHandler(async (req, res) => {
-        const result = await profileRename(req.params.profileId, req.params.profileName);
+        const result = await profileRename(req.params.profileId, req.body?.profileName);
         res.json({
             status: result ? "success" : "failure",
             data: result,
@@ -41,7 +41,7 @@ router.get(
 
 router.all(
     "/",
-    asyncHandler(async (req, res) => {
+    asyncHandler(async (_req, res) => {
         const result = await profileList();
         res.json({
             status: result ? "success" : "failure",

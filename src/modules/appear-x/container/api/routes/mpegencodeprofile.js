@@ -53,11 +53,11 @@ router.all("/color", async function (req, res, next) {
     }
 });
 
-router.get(
-    "/video/setcolor/:profileId/:bitDepth/:chromaSampling",
+router.post(
+    "/video/setcolor/:bitDepth/:chromaSampling",
     asyncHandler(async (req, res) => {
         const result = await mpegEncodeVideoProfileSetColor(
-            req.params.profileId,
+            req.body?.profileId,
             req.params.bitDepth,
             req.params.chromaSampling
         );
@@ -68,10 +68,10 @@ router.get(
     })
 );
 
-router.get(
-    "/video/setbitrate/:profileId/:bitrate",
+router.post(
+    "/video/setbitrate/:bitrate",
     asyncHandler(async (req, res) => {
-        const result = await mpegEncodeVideoProfileSetBitrate(req.params.profileId, req.params.bitrate);
+        const result = await mpegEncodeVideoProfileSetBitrate(req.body?.profileId, req.params.bitrate);
         res.json({
             status: result ? "success" : "failure",
             data: result,
@@ -79,10 +79,10 @@ router.get(
     })
 );
 
-router.get(
-    "/video/setlatency/:profileId/:latency",
+router.post(
+    "/video/setlatency/:latency",
     asyncHandler(async (req, res) => {
-        const result = await mpegEncodeVideoProfileSetLatency(req.params.profileId, req.params.latency);
+        const result = await mpegEncodeVideoProfileSetLatency(req.body?.profileId, req.params.latency);
         res.json({
             status: result ? "success" : "failure",
             data: result,

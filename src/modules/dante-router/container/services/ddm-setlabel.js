@@ -1,8 +1,10 @@
-"use strict";
-
 const configGet = require("@core/config-get");
 
-module.exports = async (index, type, label) => {
+module.exports = async (_index, type, label) => {
+    if (typeof label !== "string") {
+        return false;
+    }
+
     if (type === "source") {
         type = "input";
     }
@@ -16,7 +18,7 @@ module.exports = async (index, type, label) => {
         return false;
     }
 
-    if (label === "" || label === undefined || label === null) {
+    if (label === "") {
         label = "-";
     }
 
@@ -26,7 +28,7 @@ module.exports = async (index, type, label) => {
         if (!config) {
             throw new Error();
         }
-    } catch (error) {
+    } catch (_error) {
         console.log(`ddm-setlabel: failed to fetch config`);
         return false;
     }

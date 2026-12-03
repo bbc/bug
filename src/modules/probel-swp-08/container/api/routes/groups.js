@@ -37,11 +37,12 @@ route.post("/set/:groupType/:groupIndex", async function (req, res, next) {
     }
 });
 
-route.post("/:groupType/:groupName", async function (req, res, next) {
+route.post("/:groupType", async function (req, res, next) {
     try {
+        const result = await groupAdd(req.params?.groupType, req.body?.groupName);
         res.json({
-            status: "success",
-            data: await groupAdd(req.params?.groupType, req.params?.groupName),
+            status: result ? "success" : "failure",
+            data: result,
         });
     } catch (error) {
         console.log(error);
@@ -52,11 +53,12 @@ route.post("/:groupType/:groupName", async function (req, res, next) {
     }
 });
 
-route.delete("/:type/:groupName", async function (req, res, next) {
+route.delete("/:type", async function (req, res, next) {
     try {
+        const result = await groupDelete(req.params?.type, req.body?.groupName);
         res.json({
-            status: "success",
-            data: await groupDelete(req.params?.type, req.params?.groupName),
+            status: result ? "success" : "failure",
+            data: result,
         });
     } catch (error) {
         console.log(error);
@@ -67,17 +69,18 @@ route.delete("/:type/:groupName", async function (req, res, next) {
     }
 });
 
-route.get("/rename/:type/:groupName/:newGroupName", async function (req, res, next) {
+route.post("/rename/:type", async function (req, res, next) {
     try {
+        const result = await groupRename(req.params?.type, req.body?.groupName, req.body?.newGroupName);
         res.json({
-            status: "success",
-            data: await groupRename(req.params?.type, req.params?.groupName, req.params?.newGroupName),
+            status: result ? "success" : "failure",
+            data: result,
         });
     } catch (error) {
         console.log(error);
         res.json({
             status: "error",
-            message: "Failed to delete group",
+            message: "Failed to rename group",
         });
     }
 });

@@ -8,16 +8,20 @@ const router = require("./route");
 
 describe("route routes", () => {
     const app = express();
+    app.use(express.json());
     app.use("/", router);
 
     beforeEach(() => {
         mockDeviceRoute.mockClear();
     });
 
-    test("GET /:destinationDevice/:destinationIndex/:sourceDevice/:sourceIndex returns success", async () => {
-        const response = await request(app).get("/dest-a/3/source-a/8");
+    test("POST /:destinationIndex/:sourceIndex returns success", async () => {
+        const response = await request(app).post("/3/8").send({
+            destinationDevice: "dest/a",
+            sourceDevice: "source/a",
+        });
         expect(response.statusCode).toBe(200);
         expect(response.body).toHaveProperty("status", "success");
-        expect(mockDeviceRoute).toHaveBeenCalledWith("dest-a", 3, "source-a", 8);
+        expect(mockDeviceRoute).toHaveBeenCalledWith("dest/a", 3, "source/a", 8);
     });
 });

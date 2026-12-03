@@ -1,5 +1,3 @@
-"use strict";
-
 const configGet = require("@core/config-get");
 const videohub = require("@utils/videohub-promise");
 const logger = require("@core/logger")(module);
@@ -9,6 +7,10 @@ const delay = require("delay");
 module.exports = async (index, type, label) => {
     let router = null;
     try {
+        if (typeof label !== "string") {
+            throw new Error("label must be a string");
+        }
+
         // normalize type
         if (type === "source") type = "input";
         if (type === "destination") type = "output";
@@ -19,7 +21,7 @@ module.exports = async (index, type, label) => {
         }
 
         // default empty label
-        if (label === "" || label === undefined || label === null) {
+        if (label === "") {
             label = "-";
         }
 
@@ -28,7 +30,7 @@ module.exports = async (index, type, label) => {
         if (!config) throw new Error("failed to load config");
 
         // validate index
-        if (index === undefined || index === null || isNaN(index)) {
+        if (index === undefined || index === null || Number.isNaN(index)) {
             throw new Error("invalid index provided");
         }
 
@@ -48,7 +50,7 @@ module.exports = async (index, type, label) => {
 
         // Verify the label was set by querying back
         const response = await router.query(field);
-        if (!response || !response.data[index]) {
+        if (!response?.data[index]) {
             throw new Error("Failed to verify label setting");
         }
 

@@ -4,21 +4,10 @@ const mikrotikFilterUpdate = require("@services/mikrotik-filterupdate");
 const mikrotikOspfFilterUpdate = require("@services/mikrotik-ospffilterupdate");
 const asyncHandler = require("express-async-handler");
 
-router.get(
-    "/update/:distance/:routeComment",
-    asyncHandler(async (req, res) => {
-        const result = await mikrotikFilterUpdate(req.params.distance, req.params.routeComment);
-        res.json({
-            status: result ? "success" : "failure",
-            data: result,
-        });
-    })
-);
-
-router.get(
+router.post(
     "/update/:distance",
     asyncHandler(async (req, res) => {
-        const result = await mikrotikFilterUpdate(req.params.distance, "");
+        const result = await mikrotikFilterUpdate(req.params.distance, req.body?.routeComment);
         res.json({
             status: result ? "success" : "failure",
             data: result,
@@ -26,21 +15,10 @@ router.get(
     })
 );
 
-router.get(
-    "/ospfupdate/:routeComment",
-    asyncHandler(async (req, res) => {
-        const result = await mikrotikOspfFilterUpdate(req.params.routeComment);
-        res.json({
-            status: result ? "success" : "failure",
-            data: result,
-        });
-    })
-);
-
-router.get(
+router.post(
     "/ospfupdate",
     asyncHandler(async (req, res) => {
-        const result = await mikrotikOspfFilterUpdate("");
+        const result = await mikrotikOspfFilterUpdate(req.body?.routeComment);
         res.json({
             status: result ? "success" : "failure",
             data: result,

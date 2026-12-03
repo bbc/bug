@@ -7,12 +7,13 @@ jest.mock("@services/videohub-getlabels", () => jest.fn(async () => true));
 jest.mock("@services/videohub-getinputlabel", () => jest.fn(async () => true));
 jest.mock("@services/videohub-getoutputlabel", () => jest.fn(async () => true));
 
+const videohubSetLabel = require("@services/videohub-setlabel");
 const router = require("./label");
 
 describe("label routes", () => {
     const app = express();
     app.use(express.json());
-    app.use((req, res, next) => {
+    app.use((req, _res, next) => {
         req.workers = {};
         next();
     });
@@ -36,10 +37,11 @@ describe("label routes", () => {
         expect(response.body).toHaveProperty("status", "success");
     });
 
-    test("GET /setlabel/:index/:type/:label? returns success", async () => {
-        const response = await request(app).get("/setlabel/1/1/1");
+    test("POST /setlabel/:index/:type sends label in request body", async () => {
+        const response = await request(app).post("/setlabel/1/output").send({ label: "Cam/West" });
         expect(response.statusCode).toBe(200);
         expect(response.body).toHaveProperty("status", "success");
+        expect(videohubSetLabel).toHaveBeenCalledWith("1", "output", "Cam/West");
     });
 
     test("POST /setmultiplelabels returns success", async () => {

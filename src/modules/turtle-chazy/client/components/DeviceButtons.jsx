@@ -1,7 +1,5 @@
 import BugLoading from "@core/BugLoading";
-import { useBugRenameDialog } from "@core/BugRenameDialog";
 import { Box } from "@mui/material";
-import { useAlert } from "@utils/Snackbar";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import DeviceButton from "./DeviceButton";
@@ -14,10 +12,8 @@ export default function DeviceButtons({
     destinationGroup = "",
     sourceGroup = "",
 }) {
-    const sendAlert = useAlert();
     const navigate = useNavigate();
     const [localButtons, setLocalButtons] = useState(null);
-    const { renameDialog } = useBugRenameDialog();
 
     useEffect(() => {
         setLocalButtons(buttons.data.devices);
@@ -25,18 +21,17 @@ export default function DeviceButtons({
 
     const handleDeviceButtonClicked = (groupName) => {
         const actionText = editMode ? "edit" : "route";
+        const searchParams = new URLSearchParams();
 
         if (groupType === "source") {
-            navigate(
-                `/panel/${panelId}/${actionText}/${encodeURIComponent(groupName)}/${encodeURIComponent(destinationGroup)}`
-            );
+            searchParams.set("sourceGroup", groupName);
+            searchParams.set("destinationGroup", destinationGroup);
         } else {
-            navigate(
-                `/panel/${panelId}/${actionText}/${encodeURIComponent(sourceGroup ? sourceGroup : "-")}/${encodeURIComponent(
-                    groupName
-                )}`
-            );
+            searchParams.set("sourceGroup", sourceGroup || "-");
+            searchParams.set("destinationGroup", groupName);
         }
+
+        navigate(`/panel/${panelId}/${actionText}?${searchParams.toString()}`);
     };
 
     const DeviceButtons = () => (

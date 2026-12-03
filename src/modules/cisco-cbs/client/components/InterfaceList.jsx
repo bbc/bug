@@ -44,11 +44,10 @@ export default function InterfaceList({ panelId, stackId = null }) {
             return;
         }
         if (
-            await AxiosCommand(
-                `/container/${panelId}/interface/rename/${encodeURIComponent(item.interfaceId)}/${encodeURIComponent(
-                    result
-                )}`
-            )
+            await AxiosCommand(`/container/${panelId}/interface/rename`, {
+                interfaceId: item.interfaceId,
+                interfaceName: result,
+            })
         ) {
             sendAlert(result ? `Renamed interface to ${result}` : "Reset interface name", {
                 broadcast: "true",
@@ -211,11 +210,9 @@ export default function InterfaceList({ panelId, stackId = null }) {
 
     const handleProtectClicked = async (event, item) => {
         if (
-            await AxiosCommand(
-                `/container/${panelId}/interface/${item._protected ? "unprotect" : "protect"}/${encodeURIComponent(
-                    item.longId
-                )}`
-            )
+            await AxiosCommand(`/container/${panelId}/interface/${item._protected ? "unprotect" : "protect"}`, {
+                interfaceId: item.longId,
+            })
         ) {
             doForceRefresh();
             sendAlert(`${item._protected ? "Unprotected" : "Protected"} interface: ${item.shortId}`, {
