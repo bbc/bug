@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.0.3
+
+- 2026-12-03: Broadcon 2255 (#410) ([356185c](https://github.com/bbc/bug/commit/356185c0a4fe45c9a7b886099164b0a0c1f8bea0))
+
 ### version 1.0.2
 
 - 2026-11-10: filter routes to include only static and default routes [copilot] ([3f75493](https://github.com/bbc/bug/commit/3f754931b10ad1687fa4c289b1187da1186df1f3))

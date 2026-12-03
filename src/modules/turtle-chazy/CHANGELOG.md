@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.0.5
+
+- 2026-12-03: Broadcon 2255 (#410) ([356185c](https://github.com/bbc/bug/commit/356185c0a4fe45c9a7b886099164b0a0c1f8bea0))
+
 ### version 1.0.4
 
 - 2026-07-14: add launch button to open device webpage ([45768e1](https://github.com/bbc/bug/commit/45768e1afb07bc75916775ec43e1bb53fd075527))

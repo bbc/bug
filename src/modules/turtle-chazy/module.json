@@ -4,7 +4,7 @@
     "description": "Turtle Chazy Dante Controller",
     "capabilities": [],
     "notes": "",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "icon": "mdi-turtle",
     "author": "Geoff House",
     "license": "Apache-2.0",

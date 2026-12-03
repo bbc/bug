@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.1.31
+
+- 2026-12-03: Broadcon 2255 (#410) ([356185c](https://github.com/bbc/bug/commit/356185c0a4fe45c9a7b886099164b0a0c1f8bea0))
+
 ### version 1.1.30
 
 - 2026-12-02: fix dhcp pool ranges [copilot] (#398) ([849b757](https://github.com/bbc/bug/commit/849b7578de97ca550e174048720d361924e448b4))
