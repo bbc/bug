@@ -1,20 +1,24 @@
-import React from "react";
 import BugApiSwitch from "@core/BugApiSwitch";
-import AxiosCommand from "@utils/AxiosCommand";
-import { useAlert } from "@utils/Snackbar";
 import BugApiTable from "@core/BugApiTable";
 import BugNoData from "@core/BugNoData";
-import { useForceRefresh } from "@hooks/ForceRefresh";
 import BugPowerIcon from "@core/BugPowerIcon";
-import PowerOffIcon from "@mui/icons-material/PowerOff";
+import { useForceRefresh } from "@hooks/ForceRefresh";
 import PowerIcon from "@mui/icons-material/Power";
+import PowerOffIcon from "@mui/icons-material/PowerOff";
+import AxiosCommand from "@utils/AxiosCommand";
+import { useAlert } from "@utils/Snackbar";
 
 export default function ProgramList({ panelId }) {
     const sendAlert = useAlert(panelId);
     const [forceRefresh, doForceRefresh] = useForceRefresh();
 
     const programToggle = async (checked, item) => {
-        if (await AxiosCommand(`/container/${panelId}/program/${checked ? `load` : `unload`}/${item.handle}`)) {
+        if (
+            await AxiosCommand(
+                `/container/${panelId}/program/${checked ? "load" : "unload"}`,
+                checked ? { programHandle: item.handle } : {}
+            )
+        ) {
             sendAlert(`${checked ? `Loading` : `Unloading`} program ${item.name}`, {
                 variant: "success",
             });
@@ -30,11 +34,11 @@ export default function ProgramList({ panelId }) {
         return programToggle(checked, item);
     };
 
-    const handleLoadClicked = async (event, item) => {
+    const handleLoadClicked = async (_event, item) => {
         return programToggle(true, item);
     };
 
-    const handleUnloadClicked = async (event, item) => {
+    const handleUnloadClicked = async (_event, item) => {
         return programToggle(false, item);
     };
 

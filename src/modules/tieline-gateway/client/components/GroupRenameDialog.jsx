@@ -37,8 +37,8 @@ export default function GroupRenameDialog({
         setPending(true);
         try {
             const result = await AxiosPut(
-                `/container/${panelId}/group/${encodeURIComponent(programHandle)}/${encodeURIComponent(group.id)}/name`,
-                { name }
+                `/container/${panelId}/group/name`,
+                { programHandle, groupId: group.id, name }
             );
             if (!result) {
                 sendAlert("Failed to update stream name", { variant: "error" });

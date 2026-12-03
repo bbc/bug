@@ -9,36 +9,36 @@ const connectionList = require("@services/connection-list");
 const connectionGet = require("@services/connection-get");
 
 router.put(
-    "/:programHandle/:groupId/:connectionId/auto-reconnect",
+    "/auto-reconnect",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
             data: await connectionAutoReconnect(
-                req.params.programHandle,
-                req.params.groupId,
-                req.params.connectionId,
+                req.body?.programHandle,
+                req.body?.groupId,
+                req.body?.connectionId,
                 req.body?.enabled
             ),
         });
     })
 );
 
-router.get(
-    "/connect/:connectionId",
+router.post(
+    "/connect",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await connectionConnect(req.params.connectionId),
+            data: await connectionConnect(req.body?.connectionId),
         });
     })
 );
 
-router.get(
-    "/disconnect/:connectionId",
+router.post(
+    "/disconnect",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await connectionDisconnect(req.params.connectionId),
+            data: await connectionDisconnect(req.body?.connectionId),
         });
     })
 );
@@ -64,11 +64,11 @@ router.all(
 );
 
 router.get(
-    "/:connectionId",
+    "/by-id",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await connectionGet(req.params.connectionId),
+            data: await connectionGet(req.query.connectionId),
         });
     })
 );

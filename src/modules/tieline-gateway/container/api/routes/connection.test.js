@@ -11,11 +11,18 @@ const router = require("./connection");
 
 describe("connection routes", () => {
     const app = express();
+    app.use(express.json());
     app.use("/", router);
 
-    test("GET /connect/:connectionId returns success", async () => { expect((await request(app).get("/connect/1")).statusCode).toBe(200); });
-    test("GET /disconnect/:connectionId returns success", async () => { expect((await request(app).get("/disconnect/1")).statusCode).toBe(200); });
+    test("POST /connect returns success", async () => {
+        expect((await request(app).post("/connect").send({ connectionId: "1" })).statusCode).toBe(200);
+    });
+    test("POST /disconnect returns success", async () => {
+        expect((await request(app).post("/disconnect").send({ connectionId: "1" })).statusCode).toBe(200);
+    });
     test("ALL /statistics/ returns success", async () => { expect((await request(app).post("/statistics/")).statusCode).toBe(200); });
     test("ALL / returns success", async () => { expect((await request(app).post("/")).statusCode).toBe(200); });
-    test("GET /:connectionId returns success", async () => { expect((await request(app).get("/1")).statusCode).toBe(200); });
+    test("GET /by-id returns success", async () => {
+        expect((await request(app).get("/by-id?connectionId=1")).statusCode).toBe(200);
+    });
 });

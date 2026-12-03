@@ -9,9 +9,9 @@ export default function GroupRx({ connection, panelId, showAdvanced, protectedGr
     const sendAlert = useAlert();
 
     const handleDisconnect = async (connection) => {
-        const url = `/container/${panelId}/connection/disconnect/${encodeURIComponent(connection.id)}`;
+        const url = `/container/${panelId}/connection/disconnect`;
         sendAlert(`Requested disconnection`, { variant: "info" });
-        await AxiosCommand(url);
+        await AxiosCommand(url, { connectionId: connection.id });
     };
 
     return (
@@ -90,7 +90,7 @@ export default function GroupRx({ connection, panelId, showAdvanced, protectedGr
                     sx={{
                         marginLeft: "0.5rem",
                     }}
-                    onClick={(e) => handleDisconnect(connection)}
+                    onClick={() => handleDisconnect(connection)}
                     variant="contained"
                     color="primary"
                     disabled={protectedGroup || (!connection._connected && !connection._connecting)}

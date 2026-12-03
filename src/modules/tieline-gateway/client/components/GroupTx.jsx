@@ -57,15 +57,15 @@ export default function GroupTx({
     const [selectedCodec, setSelectedCodec] = React.useState(null);
 
     const handleConnect = async (connection) => {
-        const url = `/container/${panelId}/connection/connect/${encodeURIComponent(connection.id)}`;
+        const url = `/container/${panelId}/connection/connect`;
         sendAlert(`Requested connection`, { variant: "info" });
-        await AxiosCommand(url);
+        await AxiosCommand(url, { connectionId: connection.id });
     };
 
     const handleDisconnect = async (connection) => {
-        const url = `/container/${panelId}/connection/disconnect/${encodeURIComponent(connection.id)}`;
+        const url = `/container/${panelId}/connection/disconnect`;
         sendAlert(`Requested disconnection`, { variant: "info" });
-        await AxiosCommand(url);
+        await AxiosCommand(url, { connectionId: connection.id });
     };
 
     const handleCalculateCodecValue = ({ options, addressValue, portValue }) => {
@@ -97,7 +97,7 @@ export default function GroupTx({
         audioPort <= selectedSessionRange.maxPort &&
         audioPort !== selectedSessionRange.basePort;
 
-    const handleCodecAutocompleteChange = (e, codec) => {
+    const handleCodecAutocompleteChange = (_e, codec) => {
         const localConnectionIndex = connectionIndex > 0 ? connectionIndex - 1 : 0;
         onChange(group.id, connection.id, {
             destination: codec.address,
@@ -256,7 +256,7 @@ export default function GroupTx({
                 }}
             >
                 <BugApiButton
-                    onClick={(e) => handleConnect(connection)}
+                    onClick={() => handleConnect(connection)}
                     variant="contained"
                     color="success"
                     disabled={protectedGroup || connection._connected || connection._connecting}
@@ -267,7 +267,7 @@ export default function GroupTx({
                     sx={{
                         marginLeft: "0.5rem",
                     }}
-                    onClick={(e) => handleDisconnect(connection)}
+                    onClick={() => handleDisconnect(connection)}
                     variant="contained"
                     color="error"
                     disabled={protectedGroup || (!connection._connected && !connection._connecting)}

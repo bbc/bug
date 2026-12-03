@@ -7,7 +7,7 @@ const asyncHandler = require("express-async-handler");
 
 router.all(
     "/",
-    asyncHandler(async (req, res) => {
+    asyncHandler(async (_req, res) => {
         res.json({
             status: "success",
             data: await programList(),
@@ -17,7 +17,7 @@ router.all(
 
 router.get(
     "/loaded",
-    asyncHandler(async (req, res) => {
+    asyncHandler(async (_req, res) => {
         res.json({
             status: "success",
             data: await programGetLoaded(),
@@ -25,29 +25,19 @@ router.get(
     })
 );
 
-router.get(
-    "/load/:programHandle",
+router.post(
+    "/load",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await programLoad(req.params.programHandle),
+            data: await programLoad(req.body?.programHandle),
         });
     })
 );
 
-router.get(
-    "/unload/",
-    asyncHandler(async (req, res) => {
-        res.json({
-            status: "success",
-            data: await programLoad("prg-00001"),
-        });
-    })
-);
-
-router.get(
-    "/unload/:programHandle",
-    asyncHandler(async (req, res) => {
+router.post(
+    "/unload",
+    asyncHandler(async (_req, res) => {
         res.json({
             status: "success",
             data: await programLoad("prg-00001"),
