@@ -52,7 +52,18 @@ const NavDesktop = (props) => {
                 position="fixed"
                 sx={{
                     backgroundColor: "menu.main",
+                    color: (theme) => theme.palette.getContrastText(theme.palette.menu.main),
                     zIndex: 1201,
+                    "& .MuiToolbar-root .MuiButton-outlinedPrimary": {
+                        color: "inherit",
+                        borderColor: "currentColor",
+                    },
+                    "& .MuiToolbar-root .MuiButton-containedPrimary": {
+                        color: "inherit",
+                    },
+                    "& .MuiToolbar-root .MuiIconButton-root": {
+                        color: "inherit",
+                    },
                 }}
                 elevation={1}
             >
@@ -78,7 +89,6 @@ const NavDesktop = (props) => {
                                 sx={{
                                     display: "flex",
                                     alignItems: "center",
-                                    color: "text.primary",
                                     fontSize: "1.4rem",
                                     padding: "2px",
                                     marginRight: "4px",
@@ -90,7 +100,6 @@ const NavDesktop = (props) => {
                                 variant="h6"
                                 noWrap
                                 sx={{
-                                    color: "text.primary",
                                     lineHeight: 1,
                                 }}
                             >
