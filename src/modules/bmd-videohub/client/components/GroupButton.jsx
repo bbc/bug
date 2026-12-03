@@ -1,29 +1,27 @@
-import React from "react";
-import AxiosCommand from "@utils/AxiosCommand";
-import { useAlert } from "@utils/Snackbar";
 import { useBugRenameDialog } from "@core/BugRenameDialog";
 import BugRouterGroupButton from "@core/BugRouterGroupButton";
-import DeleteIcon from "@mui/icons-material/Delete";
 import BallotIcon from "@mui/icons-material/Ballot";
+import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
+import AxiosCommand from "@utils/AxiosCommand";
 import AxiosDelete from "@utils/AxiosDelete";
+import { useAlert } from "@utils/Snackbar";
 
 export default function GroupButton({ panelId, group, onClick, groupType, editMode = false, onChange, onEditButtons }) {
     const sendAlert = useAlert();
     const { renameDialog } = useBugRenameDialog();
 
-    const handleRenameClicked = async (event, item) => {
+    const handleRenameClicked = async (_event, _item) => {
         const result = await renameDialog({
             title: "Rename group",
             defaultValue: group.label,
         });
         if (result !== false) {
             if (
-                await AxiosCommand(
-                    `/container/${panelId}/groups/rename/${encodeURIComponent(groupType)}/${encodeURIComponent(
-                        group.label
-                    )}/${encodeURIComponent(result)}`
-                )
+                await AxiosCommand(`/container/${panelId}/groups/rename/${encodeURIComponent(groupType)}`, {
+                    groupName: group.label,
+                    newGroupName: result,
+                })
             ) {
                 sendAlert(`Renamed group: ${group.label} -> ${result}`, { variant: "success" });
             } else {
@@ -33,8 +31,8 @@ export default function GroupButton({ panelId, group, onClick, groupType, editMo
         }
     };
 
-    const handleDeleteClicked = async (event, item) => {
-        if (await AxiosDelete(`/container/${panelId}/groups/${groupType}/${group.label}`)) {
+    const handleDeleteClicked = async (_event, _item) => {
+        if (await AxiosDelete(`/container/${panelId}/groups/${groupType}`, { groupName: group.label })) {
             sendAlert(`Deleted group: ${group.label}`, { variant: "success" });
         } else {
             sendAlert(`Failed to delete group: ${group.label}`, { variant: "error" });
