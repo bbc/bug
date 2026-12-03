@@ -3,12 +3,17 @@ const deviceRoute = require("@services/device-route");
 const asyncHandler = require("express-async-handler");
 const route = express.Router();
 
-route.get(
-    "/:destinationDevice/:destinationIndex/:sourceDevice/:sourceIndex",
+route.post(
+    "/:destinationIndex/:sourceIndex",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await deviceRoute(req.params?.destinationDevice, parseInt(req.params?.destinationIndex), req.params?.sourceDevice, parseInt(req.params?.sourceIndex)),
+            data: await deviceRoute(
+                req.body?.destinationDevice,
+                parseInt(req.params?.destinationIndex, 10),
+                req.body?.sourceDevice,
+                parseInt(req.params?.sourceIndex, 10)
+            ),
         });
     })
 );

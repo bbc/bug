@@ -1,4 +1,3 @@
-import { useBugConfirmDialog } from "@core/BugConfirmDialog";
 import { useBugRenameDialog } from "@core/BugRenameDialog";
 import BugRouterButton from "@core/BugRouterButton";
 import BackspaceIcon from "@mui/icons-material/Backspace";
@@ -18,27 +17,22 @@ export default function RouterButton({
     disabled = false,
     onChange,
     onEditIcon,
-    groups,
     useDoubleClick = false,
-    selectedGroup = "",
 }) {
-    const { confirmDialog } = useBugConfirmDialog();
     const sendAlert = useAlert();
     const { renameDialog } = useBugRenameDialog();
 
-    const handleRenameClicked = async (event, item) => {
+    const handleRenameClicked = async (_event, _item) => {
         const result = await renameDialog({
             title: `Rename ${buttonType}`,
             defaultValue: button.label,
         });
         if (result !== false) {
             if (
-                await AxiosPost(
-                    `/container/${panelId}/button/rename/${buttonType}/${button.deviceName}/${button.index}`,
-                    {
-                        name: result,
-                    }
-                )
+                await AxiosPost(`/container/${panelId}/button/rename/${buttonType}/${button.index}`, {
+                    deviceName: button.deviceName,
+                    name: result,
+                })
             ) {
                 sendAlert(`Renamed ${buttonType}: ${button.label} -> ${result}`, { variant: "success" });
             } else {
@@ -48,9 +42,10 @@ export default function RouterButton({
         }
     };
 
-    const handleClearClicked = async (event, item) => {
+    const handleClearClicked = async (_event, _item) => {
         if (
-            await AxiosPost(`/container/${panelId}/button/rename/${buttonType}/${button.deviceName}/${button.index}`, {
+            await AxiosPost(`/container/${panelId}/button/rename/${buttonType}/${button.index}`, {
+                deviceName: button.deviceName,
                 name: "",
             })
         ) {

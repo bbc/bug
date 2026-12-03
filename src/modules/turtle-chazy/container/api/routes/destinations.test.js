@@ -14,10 +14,10 @@ describe("destinations routes", () => {
         mockDestinationsList.mockClear();
     });
 
-    test("GET /:destinationDevice returns success", async () => {
-        const response = await request(app).get("/dest-a");
+    test("GET / with destinationDevice query returns success", async () => {
+        const response = await request(app).get("/?destinationDevice=dest%2Fa");
         expect(response.statusCode).toBe(200);
         expect(response.body).toHaveProperty("status", "success");
-        expect(mockDestinationsList).toHaveBeenCalledWith("dest-a");
+        expect(mockDestinationsList).toHaveBeenCalledWith("dest/a");
     });
 });

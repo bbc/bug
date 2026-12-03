@@ -22,35 +22,35 @@ describe("button routes", () => {
         mockButtonSetIcon.mockClear();
     });
 
-    test("POST /rename/:buttonType/:device/:index calls buttonRename when name is provided", async () => {
+    test("POST /rename/:buttonType/:index calls buttonRename when name is provided", async () => {
         const response = await request(app)
-            .post("/rename/source/dev-a/3")
-            .send({ name: "My Source" });
+            .post("/rename/source/3")
+            .send({ deviceName: "dev/a", name: "My Source" });
 
         expect(response.statusCode).toBe(200);
         expect(response.body).toHaveProperty("status", "success");
-        expect(mockButtonRename).toHaveBeenCalledWith("source", "dev-a", 3, "My Source");
+        expect(mockButtonRename).toHaveBeenCalledWith("source", "dev/a", 3, "My Source");
         expect(mockButtonClearLabel).not.toHaveBeenCalled();
     });
 
-    test("POST /rename/:buttonType/:device/:index calls buttonClearLabel when name is empty", async () => {
+    test("POST /rename/:buttonType/:index calls buttonClearLabel when name is empty", async () => {
         const response = await request(app)
-            .post("/rename/destination/dev-b/5")
-            .send({ name: "  " });
+            .post("/rename/destination/5")
+            .send({ deviceName: "dev/b", name: "  " });
 
         expect(response.statusCode).toBe(200);
         expect(response.body).toHaveProperty("status", "success");
-        expect(mockButtonClearLabel).toHaveBeenCalledWith("destination", "dev-b", 5);
+        expect(mockButtonClearLabel).toHaveBeenCalledWith("destination", "dev/b", 5);
         expect(mockButtonRename).not.toHaveBeenCalled();
     });
 
-    test("POST /seticon/:buttonType/:device/:index calls buttonSetIcon", async () => {
+    test("POST /seticon/:buttonType/:index calls buttonSetIcon", async () => {
         const response = await request(app)
-            .post("/seticon/source/dev-a/2")
-            .send({ icon: "star", color: "red" });
+            .post("/seticon/source/2")
+            .send({ deviceName: "dev/a", icon: "star", color: "red" });
 
         expect(response.statusCode).toBe(200);
         expect(response.body).toHaveProperty("status", "success");
-        expect(mockButtonSetIcon).toHaveBeenCalledWith("source", "dev-a", 2, "star", "red");
+        expect(mockButtonSetIcon).toHaveBeenCalledWith("source", "dev/a", 2, "star", "red");
     });
 });

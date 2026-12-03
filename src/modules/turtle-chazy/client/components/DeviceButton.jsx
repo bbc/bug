@@ -27,7 +27,8 @@ export default function DeviceButton({ panelId, group, onClick, groupType, editM
             }
 
             if (
-                await AxiosPost(`/container/${panelId}/device/rename/${encodeURIComponent(group.label)}`, {
+                await AxiosPost(`/container/${panelId}/device/rename`, {
+                    device: group.label,
                     name: result,
                 })
             ) {

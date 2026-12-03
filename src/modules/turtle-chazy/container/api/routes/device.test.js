@@ -15,13 +15,13 @@ describe("device routes", () => {
         mockDeviceRename.mockClear();
     });
 
-    test("POST /rename/:device returns success and trims name", async () => {
+    test("POST /rename returns success and trims name", async () => {
         const response = await request(app)
-            .post("/rename/dev-a")
-            .send({ name: "  new-name  " });
+            .post("/rename")
+            .send({ device: "dev/a", name: "  new-name  " });
 
         expect(response.statusCode).toBe(200);
         expect(response.body).toHaveProperty("status", "success");
-        expect(mockDeviceRename).toHaveBeenCalledWith("dev-a", "new-name");
+        expect(mockDeviceRename).toHaveBeenCalledWith("dev/a", "new-name");
     });
 });

@@ -4,11 +4,11 @@ const asyncHandler = require("express-async-handler");
 const route = express.Router();
 
 route.get(
-    "/:destinationDevice?",
+    "/",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await destinationsList(req.params?.destinationDevice),
+            data: await destinationsList(req.query.destinationDevice),
         });
     })
 );

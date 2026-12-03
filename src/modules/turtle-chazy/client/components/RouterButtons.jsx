@@ -4,7 +4,7 @@ import { Box } from "@mui/material";
 import AxiosPost from "@utils/AxiosPost";
 import { useAlert } from "@utils/Snackbar";
 import React, { useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import RouterButton from "./RouterButton";
 
 export default function Router({
@@ -19,15 +19,15 @@ export default function Router({
     useDoubleClick = false,
 }) {
     const sendAlert = useAlert();
-    const params = useParams();
-    const sourceGroup = params.sourceGroup ?? "";
-    const destinationGroup = params.destinationGroup ?? "";
+    const [searchParams] = useSearchParams();
+    const sourceGroup = searchParams.get("sourceGroup") ?? "";
+    const destinationGroup = searchParams.get("destinationGroup") ?? "";
     const [localButtons, setLocalButtons] = React.useState(null);
     const [editIconDialogButton, setEditIconDialogButton] = React.useState(null);
 
     useEffect(() => {
         setLocalButtons(buttons.data[`${buttonType}s`]);
-    }, [buttons]);
+    }, [buttons, buttonType]);
 
     const handleEditIcon = (button) => {
         setEditIconDialogButton(button);
@@ -39,8 +39,9 @@ export default function Router({
         const postData = {
             color: color,
             icon: icon,
+            deviceName: button.deviceName,
         };
-        const url = `/container/${panelId}/button/seticon/${buttonType}/${encodeURIComponent(button.deviceName)}/${button.index}`;
+        const url = `/container/${panelId}/button/seticon/${buttonType}/${button.index}`;
         if (await AxiosPost(url, postData)) {
             onChange();
         } else {
@@ -103,18 +104,16 @@ export default function Router({
     }
 
     return (
-        <>
-            <Box
-                sx={{
-                    padding: "0px 8px",
-                    marginBottom: "8px",
-                    ["@media (max-width:800px)"]: {
-                        padding: "0px 4px",
-                    },
-                }}
-            >
-                <Buttons />
-            </Box>
-        </>
+        <Box
+            sx={{
+                padding: "0px 8px",
+                marginBottom: "8px",
+                "@media (max-width:800px)": {
+                    padding: "0px 4px",
+                },
+            }}
+        >
+            <Buttons />
+        </Box>
     );
 }
