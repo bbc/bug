@@ -2,6 +2,7 @@ import CancelIcon from "@mui/icons-material/Cancel";
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, InputAdornment } from "@mui/material";
 import React from "react";
 import BugTextField from "./BugTextField";
+
 /*
 USAGE:
 =================
@@ -54,6 +55,7 @@ const BugRenameDialog = ({
                         inputRef={inputRef}
                         sx={{
                             width: "26rem",
+                            maxWidth: "100%",
                             "& .MuiInput-root": {
                                 padding: "4px",
                             },
