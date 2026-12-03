@@ -84,29 +84,27 @@ export default function InterfaceTabDevices({ panelId, interfaceId }) {
                     filterType: "text",
                     content: (item) => {
                         return (
-                            <>
-                                <Box
-                                    sx={{
-                                        whiteSpace: "nowrap",
-                                        textOverflow: "ellipsis",
-                                        overflow: "hidden",
-                                        color: "#ffffff",
-                                        fontFamily: "fontFamily",
-                                        fontSize: "0.875rem",
-                                        lineHeight: 1.43,
-                                        display: "block",
-                                        maxWidth: "100%",
-                                        textAlign: "left",
-                                    }}
-                                >
-                                    {item.comment ? item.comment : item.hostname}
-                                </Box>
-                            </>
+                            <Box
+                                sx={{
+                                    whiteSpace: "nowrap",
+                                    textOverflow: "ellipsis",
+                                    overflow: "hidden",
+                                    color: "#ffffff",
+                                    fontFamily: "fontFamily",
+                                    fontSize: "0.875rem",
+                                    lineHeight: 1.43,
+                                    display: "block",
+                                    maxWidth: "100%",
+                                    textAlign: "left",
+                                }}
+                            >
+                                {item.comment ? item.comment : item.hostname}
+                            </Box>
                         );
                     },
                 },
             ]}
-            apiUrl={`/container/${panelId}/interface/fdb/${interfaceId}`}
+            apiUrl={`/container/${panelId}/interface/fdb?interfaceId=${encodeURIComponent(interfaceId)}`}
             panelId={panelId}
             defaultSortDirection="asc"
             defaultSortIndex={3}

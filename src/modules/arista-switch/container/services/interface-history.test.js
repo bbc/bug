@@ -23,6 +23,6 @@ describe("interface-history", () => {
 
     test("handles dependency exceptions", async () => {
         mockCollection.mockRejectedValue(new Error("boom"));
-        await expect(service()).resolves.toBeDefined();
+        await expect(service("Ethernet1")).resolves.toBeDefined();
     });
 });

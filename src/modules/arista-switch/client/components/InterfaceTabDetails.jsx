@@ -6,7 +6,7 @@ import { Grid } from "@mui/material";
 
 export default function InterfaceTabDetails({ panelId, interfaceId }) {
     const iface = useApiPoller({
-        url: `/container/${panelId}/interface/${interfaceId}`,
+        url: `/container/${panelId}/interface/details?interfaceId=${encodeURIComponent(interfaceId)}`,
         interval: 5000,
     });
 
@@ -18,36 +18,34 @@ export default function InterfaceTabDetails({ panelId, interfaceId }) {
     }
 
     return (
-        <>
-            <Grid size={{ xs: 12 }}>
-                <BugDetailsTable
-                    items={[
-                        { name: "Interface ID", value: iface.data?.longId },
-                        { name: "Description", value: iface.data?.description },
-                        { name: "TX Rate", value: iface.data?.["tx-rate-text"] },
-                        { name: "RX Rate", value: iface.data?.["rx-rate-text"] },
+        <Grid size={{ xs: 12 }}>
+            <BugDetailsTable
+                items={[
+                    { name: "Interface ID", value: iface.data?.longId },
+                    { name: "Description", value: iface.data?.description },
+                    { name: "TX Rate", value: iface.data?.["tx-rate-text"] },
+                    { name: "RX Rate", value: iface.data?.["rx-rate-text"] },
 
-                        { name: "Auto Negotiation", value: iface.data?.["autoNegotiateActive"] ? "yes" : "no" },
-                        { name: "Link Status", value: iface.data?.linkStatus },
-                        { name: "Interface Type", value: iface.data?.interfaceType },
-                        { name: "Port Bandwidth", value: iface.data?.["bandwidthText"] },
+                    { name: "Auto Negotiation", value: iface.data?.autoNegotiateActive ? "yes" : "no" },
+                    { name: "Link Status", value: iface.data?.linkStatus },
+                    { name: "Interface Type", value: iface.data?.interfaceType },
+                    { name: "Port Bandwidth", value: iface.data?.bandwidthText },
 
-                        { name: "Untagged VLAN", value: iface.data?.["accessVlanId"] },
-                        {
-                            name: "Tagged VLANs",
-                            value: iface.data?.["trunkAllowedVlans"],
-                        },
-                        {
-                            name: "Native VLAN",
-                            value: iface.data?.["trunkingNativeVlanId"],
-                        },
-                        { name: "POE available", value: iface.data?.poe?.present ? "yes" : "no" },
-                        { name: "POE enabled", value: iface.data?.poe?.enabled ? "yes" : "no" },
-                        { name: "POE state", value: iface.data?.poe?.state },
-                        { name: "POE power", value: iface.data?.poe?.power },
-                    ]}
-                />
-            </Grid>
-        </>
+                    { name: "Untagged VLAN", value: iface.data?.accessVlanId },
+                    {
+                        name: "Tagged VLANs",
+                        value: iface.data?.trunkAllowedVlans,
+                    },
+                    {
+                        name: "Native VLAN",
+                        value: iface.data?.trunkingNativeVlanId,
+                    },
+                    { name: "POE available", value: iface.data?.poe?.present ? "yes" : "no" },
+                    { name: "POE enabled", value: iface.data?.poe?.enabled ? "yes" : "no" },
+                    { name: "POE state", value: iface.data?.poe?.state },
+                    { name: "POE power", value: iface.data?.poe?.power },
+                ]}
+            />
+        </Grid>
     );
 }

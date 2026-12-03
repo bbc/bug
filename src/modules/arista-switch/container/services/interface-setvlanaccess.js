@@ -1,5 +1,3 @@
-"use strict";
-
 const configGet = require("@core/config-get");
 const mongoCollection = require("@core/mongo-collection");
 const aristaApi = require("@utils/arista-api");
@@ -8,6 +6,10 @@ const logger = require("@core/logger")(module);
 
 module.exports = async (interfaceId, untaggedVlan = "1") => {
     try {
+        if (!interfaceId) {
+            throw new Error("interfaceId is required");
+        }
+
         const config = await configGet();
         if (!config) {
             throw new Error("failed to load config");
@@ -48,14 +50,14 @@ module.exports = async (interfaceId, untaggedVlan = "1") => {
         // update db
         const dbResult = await interfaceCollection.updateOne(
             { interfaceId: interfaceId },
-            { $set: { mode: "access", accessVlanId: parseInt(untaggedVlan) } }
+            { $set: { mode: "access", accessVlanId: parseInt(untaggedVlan, 10) } }
         );
         logger.info(`${JSON.stringify(dbResult.result)}`);
         await deviceSetPending(false);
         return true;
     } catch (error) {
-        err.message = `interface-setvlanaccess(${interfaceId}): ${err.stack || err.message}`;
-        logger.error(err.message);
-        throw err;
+        error.message = `interface-setvlanaccess(${interfaceId}): ${error.stack || error.message}`;
+        logger.error(error.message);
+        throw error;
     }
 };

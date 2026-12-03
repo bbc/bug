@@ -32,6 +32,9 @@ export default function InterfaceList({ panelId }) {
         interval: 5000,
     });
 
+    const getInterfaceLocation = (interfaceId, tab) =>
+        `/panel/${panelId}/interface/${tab}?${new URLSearchParams({ interfaceId })}`;
+
     const handleRenameClicked = async (event, item) => {
         event.stopPropagation();
         let result = await renameDialog({
@@ -45,11 +48,10 @@ export default function InterfaceList({ panelId }) {
             return;
         }
         if (
-            await AxiosCommand(
-                `/container/${panelId}/interface/rename/${encodeURIComponent(item.interfaceId)}/${encodeURIComponent(
-                    result
-                )}`
-            )
+            await AxiosCommand(`/container/${panelId}/interface/rename`, {
+                interfaceId: item.interfaceId,
+                interfaceName: result,
+            })
         ) {
             sendAlert(result ? `Renamed interface to ${result}` : "Reset interface name", {
                 broadcast: "true",
@@ -63,18 +65,18 @@ export default function InterfaceList({ panelId }) {
         }
     };
 
-    const handleDetailsClicked = (event, item) => {
-        navigate(`/panel/${panelId}/interface/${item.interfaceId}`);
+    const handleDetailsClicked = (_event, item) => {
+        navigate(getInterfaceLocation(item.interfaceId, "details"));
     };
 
     const handleNeighborLinkClicked = (event, item) => {
         event.stopPropagation();
-        navigate(`/panel/${panelId}/interface/${item.interfaceId}/neighbor`);
+        navigate(getInterfaceLocation(item.interfaceId, "neighbor"));
     };
 
     const handleDevicesLinkClicked = (event, item) => {
         event.stopPropagation();
-        navigate(`/panel/${panelId}/interface/${item.interfaceId}/devices`);
+        navigate(getInterfaceLocation(item.interfaceId, "devices"));
     };
 
     const getVlanChangedMessage = (interfaceId, oldValues, newValues) => {
@@ -134,7 +136,7 @@ export default function InterfaceList({ panelId }) {
         };
     };
 
-    const handleVlanChanged = async (event, value, item) => {
+    const handleVlanChanged = async (_event, value, item) => {
         const messages = getVlanChangedMessage(
             item.shortId,
             { untaggedVlan: item["_untaggedVlan"], taggedVlans: item["_taggedVlans"] },
@@ -145,7 +147,8 @@ export default function InterfaceList({ panelId }) {
             // trunk selected
             sendAlert(messages.start, { variant: "info" });
             if (
-                await AxiosPost(`/container/${panelId}/interface/setvlantrunk/${item.interfaceId}`, {
+                await AxiosPost(`/container/${panelId}/interface/setvlantrunk`, {
+                    interfaceId: item.interfaceId,
                     untaggedVlan: value.untaggedVlan,
                     taggedVlans: value.taggedVlans,
                 })
@@ -159,9 +162,10 @@ export default function InterfaceList({ panelId }) {
             // access selected
             sendAlert(messages.start, { variant: "info" });
             if (
-                await AxiosCommand(
-                    `/container/${panelId}/interface/setvlanaccess/${item.interfaceId}/${value.untaggedVlan}`
-                )
+                await AxiosCommand(`/container/${panelId}/interface/setvlanaccess`, {
+                    interfaceId: item.interfaceId,
+                    untaggedVlan: value.untaggedVlan,
+                })
             ) {
                 doForceRefresh();
                 sendAlert(messages.success, { variant: "success" });
@@ -174,7 +178,9 @@ export default function InterfaceList({ panelId }) {
     const interfaceToggle = async (checked, item) => {
         const description = item.description ? item.description : item.longId;
         if (
-            await AxiosCommand(`/container/${panelId}/interface/${checked ? `enable` : `disable`}/${item.interfaceId}`)
+            await AxiosCommand(`/container/${panelId}/interface/${checked ? "enable" : "disable"}`, {
+                interfaceId: item.interfaceId,
+            })
         ) {
             sendAlert(`${checked ? `Enabled` : `Disabled`} interface: ${description}`, { variant: "success" });
             doForceRefresh();
@@ -189,17 +195,17 @@ export default function InterfaceList({ panelId }) {
         interfaceToggle(checked, item);
     };
 
-    const handleEnableClicked = async (event, item) => {
+    const handleEnableClicked = async (_event, item) => {
         return interfaceToggle(true, item);
     };
 
-    const handleDisableClicked = async (event, item) => {
+    const handleDisableClicked = async (_event, item) => {
         return interfaceToggle(false, item);
     };
 
-    const handlePoeClicked = async (event, item) => {
+    const handlePoeClicked = async (_event, item) => {
         const action = item?.poe?.enabled ? "disable" : "enable";
-        if (await AxiosCommand(`/container/${panelId}/interface/${action}poe/${item.interfaceId}`)) {
+        if (await AxiosCommand(`/container/${panelId}/interface/${action}poe`, { interfaceId: item.interfaceId })) {
             doForceRefresh();
             sendAlert(`${action === "disable" ? "Disabled" : "Enabled"} POE for interface: ${item.shortId}`, {
                 variant: "success",
@@ -211,14 +217,12 @@ export default function InterfaceList({ panelId }) {
         }
     };
 
-    const handleProtectClicked = async (event, item) => {
+    const handleProtectClicked = async (_event, item) => {
         const description = item.description ? item.description : item.longId;
         if (
-            await AxiosCommand(
-                `/container/${panelId}/interface/${item._protected ? "unprotect" : "protect"}/${encodeURIComponent(
-                    item.longId
-                )}`
-            )
+            await AxiosCommand(`/container/${panelId}/interface/${item._protected ? "unprotect" : "protect"}`, {
+                interfaceId: item.longId,
+            })
         ) {
             doForceRefresh();
             sendAlert(`${item._protected ? "Unprotected" : "Protected"} interface: ${description}`, {

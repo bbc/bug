@@ -25,17 +25,17 @@ router.all(
 );
 
 router.get(
-    "/:interfaceId",
+    "/details",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await interfaceGet(req.params.interfaceId),
+            data: await interfaceGet(req.query.interfaceId),
         });
     })
 );
 
 router.all(
-    "/fdb/:interfaceId",
+    "/fdb",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
@@ -43,132 +43,133 @@ router.all(
                 req.body.sortField,
                 req.body.sortDirection,
                 req.body.filters,
-                req.params.interfaceId
+                req.query.interfaceId
             ),
         });
     })
 );
 
 router.get(
-    "/history/:interfaceId",
+    "/history/:start/:end",
     asyncHandler(async (req, res) => {
+        const result = await interfaceHistory(
+            req.query.interfaceId,
+            parseInt(req.params.start, 10),
+            parseInt(req.params.end, 10)
+        );
         res.json({
             status: "success",
-            data: await interfaceHistory(req.params.interfaceId),
-        });
-    })
-);
-
-router.get(
-    "/rename/:interfaceId/:interfaceName",
-    asyncHandler(async (req, res) => {
-        res.json({
-            status: "success",
-            data: await interfaceRename(req.params.interfaceId, req.params.interfaceName),
-        });
-    })
-);
-
-router.get(
-    "/rename/:interfaceId/",
-    asyncHandler(async (req, res) => {
-        res.json({
-            status: "success",
-            data: await interfaceRename(req.params.interfaceId, ""),
+            data: result,
         });
     })
 );
 
 router.post(
-    "/setvlantrunk/:interfaceId/",
+    "/rename",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await interfaceSetVlanTrunk(req.params.interfaceId, req.body.untaggedVlan, req.body.taggedVlans),
+            data: await interfaceRename(
+                req.body.interfaceId,
+                req.body.interfaceName
+            ),
         });
     })
 );
 
-router.get(
-    "/setvlanaccess/:interfaceId/:untaggedVlan",
+router.post(
+    "/setvlantrunk",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await interfaceSetVlanAccess(req.params.interfaceId, req.params.untaggedVlan),
+            data: await interfaceSetVlanTrunk(
+                req.body.interfaceId,
+                req.body.untaggedVlan,
+                req.body.taggedVlans
+            ),
         });
     })
 );
 
-router.get(
-    "/history/:interfaceId/:start/:end",
+router.post(
+    "/setvlanaccess",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await interfaceHistory(
-                req.params.interfaceId,
-                parseInt(req.params.start),
-                parseInt(req.params.end)
+            data: await interfaceSetVlanAccess(
+                req.body.interfaceId,
+                req.body.untaggedVlan
             ),
         });
     })
 );
 
 router.get(
-    "/enablepoe/:interfaceId/",
+    "/history",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await interfacePoe(req.params.interfaceId, "enable"),
+            data: await interfaceHistory(req.query.interfaceId),
         });
     })
 );
 
-router.get(
-    "/disablepoe/:interfaceId/",
+router.post(
+    "/enablepoe",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await interfacePoe(req.params.interfaceId, "disable"),
+            data: await interfacePoe(req.body.interfaceId, "enable"),
         });
     })
 );
 
-router.get(
-    "/enable/:interfaceId",
+router.post(
+    "/disablepoe",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await interfaceEnable(req.params.interfaceId),
+            data: await interfacePoe(req.body.interfaceId, "disable"),
         });
     })
 );
 
-router.get(
-    "/disable/:interfaceId",
+router.post(
+    "/enable",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await interfaceDisable(req.params.interfaceId),
+            data: await interfaceEnable(req.body.interfaceId),
         });
     })
 );
 
-router.get(
-    "/protect/:interfaceId",
+router.post(
+    "/disable",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await interfaceProtect(req.params.interfaceId),
+            data: await interfaceDisable(req.body.interfaceId),
         });
     })
 );
 
-router.get(
-    "/unprotect/:interfaceId",
+router.post(
+    "/protect",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await interfaceUnprotect(req.params.interfaceId),
+            data: await interfaceProtect(req.body.interfaceId),
+        });
+    })
+);
+
+router.post(
+    "/unprotect",
+    asyncHandler(async (req, res) => {
+        res.json({
+            status: "success",
+            data: await interfaceUnprotect(req.body.interfaceId),
         });
     })
 );
