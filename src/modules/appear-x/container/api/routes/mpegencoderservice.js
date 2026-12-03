@@ -62,10 +62,10 @@ router.get(
     })
 );
 
-router.get(
-    "/rename/:serviceId/:serviceName?",
+router.post(
+    "/rename/:serviceId",
     asyncHandler(async (req, res) => {
-        const result = await mpegEncoderServiceRename(req?.params?.serviceId, req?.params?.serviceName);
+        const result = await mpegEncoderServiceRename(req.params.serviceId, req.body?.serviceLabel);
         res.json({
             status: result ? "success" : "failure",
             data: result,
@@ -73,10 +73,10 @@ router.get(
     })
 );
 
-router.get(
-    "/setvideoprofile/:serviceId/:profileId",
+router.post(
+    "/setvideoprofile/:serviceId",
     asyncHandler(async (req, res) => {
-        const result = await mpegEncoderServiceSetVideoProfile(req?.params?.serviceId, req?.params?.profileId);
+        const result = await mpegEncoderServiceSetVideoProfile(req.params.serviceId, req.body?.profileId);
         res.json({
             status: result ? "success" : "failure",
             data: result,

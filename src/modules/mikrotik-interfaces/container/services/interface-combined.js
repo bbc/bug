@@ -4,7 +4,7 @@ const logger = require("@core/logger")(module);
 module.exports = async (interfaceId) => {
     try {
         const dbInterfaces = await mongoCollection("interfaces");
-        let iface = await dbInterfaces.findOne({ id: interfaceId });
+        const iface = await dbInterfaces.findOne({ id: interfaceId });
 
         if (!iface) {
             return null;
