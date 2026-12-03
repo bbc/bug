@@ -1,10 +1,15 @@
-"use strict";
-
 const configGet = require("@core/config-get");
 const mongoCollection = require("@core/mongo-collection");
 const netgearApi = require("@utils/netgear-api");
 
 module.exports = async (port, newName) => {
+    if (port === undefined || port === null || port === "") {
+        throw new Error("port is required");
+    }
+    if (typeof newName !== "string") {
+        throw new Error("interfaceName is required");
+    }
+
     const config = await configGet();
     if (!config) {
         return false;
@@ -34,7 +39,7 @@ module.exports = async (port, newName) => {
         try {
             const interfacesCollection = await mongoCollection("interfaces");
             const dbResult = await interfacesCollection.updateOne(
-                { port: parseInt(port) },
+                { port: parseInt(port, 10) },
                 { $set: { description: newName } }
             );
             console.log(`interface-rename: ${JSON.stringify(dbResult.result)}`);

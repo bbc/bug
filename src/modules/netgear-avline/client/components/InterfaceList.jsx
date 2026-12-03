@@ -43,9 +43,10 @@ export default function InterfaceList({ panelId, stackId = null }) {
             return;
         }
         if (
-            await AxiosCommand(
-                `/container/${panelId}/interface/rename/${encodeURIComponent(item.port)}/${encodeURIComponent(result)}`
-            )
+            await AxiosCommand(`/container/${panelId}/interface/rename`, {
+                port: item.port,
+                interfaceName: result,
+            })
         ) {
             sendAlert(result ? `Renamed interface to ${result}` : "Reset interface name", {
                 broadcast: true,
@@ -59,7 +60,7 @@ export default function InterfaceList({ panelId, stackId = null }) {
         }
     };
 
-    const handleDetailsClicked = (event, item) => {
+    const handleDetailsClicked = (_event, item) => {
         navigate(`/panel/${panelId}/interface/${item.port}`);
     };
 
@@ -130,7 +131,7 @@ export default function InterfaceList({ panelId, stackId = null }) {
         };
     };
 
-    const handleVlanChanged = async (event, value, item) => {
+    const handleVlanChanged = async (_event, value, item) => {
         const messages = getVlanChangedMessage(
             item.longId,
             { untaggedVlan: item["untagged-vlan"], taggedVlans: item["tagged-vlans"] },
@@ -181,15 +182,15 @@ export default function InterfaceList({ panelId, stackId = null }) {
         interfaceToggle(checked, item);
     };
 
-    const handleEnableClicked = async (event, item) => {
+    const handleEnableClicked = async (_event, item) => {
         return interfaceToggle(true, item);
     };
 
-    const handleDisableClicked = async (event, item) => {
+    const handleDisableClicked = async (_event, item) => {
         return interfaceToggle(false, item);
     };
 
-    const handleProtectClicked = async (event, item) => {
+    const handleProtectClicked = async (_event, item) => {
         const description = item.description ? item.description : item.longId;
         if (
             await AxiosCommand(

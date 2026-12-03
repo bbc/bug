@@ -60,21 +60,10 @@ router.get(
     })
 );
 
-router.get(
-    "/rename/:interfaceId/:interfaceName",
+router.post(
+    "/rename",
     asyncHandler(async (req, res) => {
-        const result = await interfaceRename(req.params.interfaceId, req.params.interfaceName);
-        res.json({
-            status: result ? "success" : "failure",
-            data: result,
-        });
-    })
-);
-
-router.get(
-    "/rename/:interfaceId/",
-    asyncHandler(async (req, res) => {
-        const result = await interfaceRename(req.params.interfaceId, "");
+        const result = await interfaceRename(req.body.port, req.body.interfaceName);
         res.json({
             status: result ? "success" : "failure",
             data: result,
@@ -109,8 +98,8 @@ router.get(
     asyncHandler(async (req, res) => {
         const result = await interfaceHistory(
             req.params.interfaceId,
-            parseInt(req.params.start),
-            parseInt(req.params.end)
+            parseInt(req.params.start, 10),
+            parseInt(req.params.end, 10)
         );
         res.json({
             status: result ? "success" : "failure",
