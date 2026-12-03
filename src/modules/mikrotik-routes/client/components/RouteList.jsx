@@ -54,7 +54,7 @@ export default function RouteList({ panelId }) {
         }
     };
 
-    const editRouteFilter = async (event, item) => {
+    const editRouteFilter = async (_event, item) => {
         let result = false;
         if (item.ospf === true) {
             result = await customDialog({
@@ -70,10 +70,10 @@ export default function RouteList({ panelId }) {
         }
         const url =
             item.ospf === true
-                ? `/container/${panelId}/filter/ospfupdate/${result}`
-                : `/container/${panelId}/filter/update/${item.distance}/${result}`;
+                ? `/container/${panelId}/filter/ospfupdate`
+                : `/container/${panelId}/filter/update/${item.distance}`;
 
-        if (await AxiosCommand(url)) {
+        if (await AxiosCommand(url, { routeComment: result })) {
             sendAlert(`Set comment on route to '${result}'`, {
                 broadcast: "true",
                 variant: "success",
@@ -84,17 +84,17 @@ export default function RouteList({ panelId }) {
         }
     };
 
-    const editStaticRouteComment = async (event, item) => {
-        let result = await renameDialog({
+    const editStaticRouteComment = async (_event, item) => {
+        const result = await renameDialog({
             title: "Edit route comment",
-            defaultValue: item["comment"],
+            defaultValue: item.comment,
             confirmButtonText: "Change",
             allowBlank: true,
         });
         if (result === false) {
             return;
         }
-        if (await AxiosCommand(`/container/${panelId}/route/comment/${item.id}/${result}`)) {
+        if (await AxiosCommand(`/container/${panelId}/route/comment/${item.id}`, { routeComment: result })) {
             sendAlert(`Set comment on route to '${result}'`, {
                 broadcast: "true",
                 variant: "success",
@@ -116,11 +116,11 @@ export default function RouteList({ panelId }) {
         }
     };
 
-    const handleEnabledClicked = (event, item) => {
+    const handleEnabledClicked = (_event, item) => {
         handleEnabledChanged(true, item.id);
     };
 
-    const handleDisabledClicked = (event, item) => {
+    const handleDisabledClicked = (_event, item) => {
         handleEnabledChanged(false, item.id);
     };
 
@@ -211,7 +211,7 @@ export default function RouteList({ panelId }) {
                     title: "Distance",
                     width: "8rem",
                     // hideWidth: 2000,
-                    content: (item) => item["distance"],
+                    content: (item) => item.distance,
                 },
             ]}
             menuItems={[

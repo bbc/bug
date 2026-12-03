@@ -26,21 +26,10 @@ router.all(
     })
 );
 
-router.get(
-    "/comment/:routeId/:routeComment",
-    asyncHandler(async (req, res) => {
-        const result = await mikrotikRouteComment(req.params.routeId, req.params.routeComment);
-        res.json({
-            status: result ? "success" : "failure",
-            data: result,
-        });
-    })
-);
-
-router.get(
+router.post(
     "/comment/:routeId",
     asyncHandler(async (req, res) => {
-        const result = await mikrotikRouteComment(req.params.routeId, "");
+        const result = await mikrotikRouteComment(req.params.routeId, req.body?.routeComment);
         res.json({
             status: result ? "success" : "failure",
             data: result,
