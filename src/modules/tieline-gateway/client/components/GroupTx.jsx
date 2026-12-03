@@ -1,5 +1,6 @@
 import BugApiButton from "@core/BugApiButton";
 import BugApiSelect from "@core/BugApiSelect";
+import BugApiSwitch from "@core/BugApiSwitch";
 import BugCodecAutocomplete from "@core/BugCodecAutocomplete";
 import BugDetailsTable from "@core/BugDetailsTable";
 import BugTextField from "@core/BugTextField";
@@ -47,6 +48,7 @@ export default function GroupTx({
     group,
     panelId,
     onChange,
+    onAutoReconnect,
     showAdvanced,
     connectionIndex,
     protectedGroup,
@@ -227,6 +229,20 @@ export default function GroupTx({
                                 variant="outlined"
                                 onChange={(e) => onChange(group.id, connection.id, { via: e.target.value })}
                                 disabled={protectedGroup || connection._connected || connection._connecting}
+                            />
+                        ),
+                    },
+                    showAdvanced && {
+                        name: "Auto reconnect",
+                        value: (
+                            <BugApiSwitch
+                                key={connection.id}
+                                checked={connection.autoReconnect}
+                                onChange={(enabled) => onAutoReconnect(group.id, connection.id, enabled)}
+                                disabled={
+                                    protectedGroup || !connection.id || connection._connected || connection._connecting
+                                }
+                                slotProps={{ input: { "aria-label": "Auto reconnect" } }}
                             />
                         ),
                     },
