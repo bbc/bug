@@ -1,5 +1,17 @@
 ## Changelog
 
+### version 3.1.107
+
+- 2026-12-02: [tieline-gateway] fix connection uptime incorrectly parses uptime >24h [copilot] (#407) ([9da1899](https://github.com/bbc/bug/commit/9da18993a912578d22091b2b357ae44ed21d46eb))
+- 2026-12-02: Bump proxy-addr from 2.0.7 to 2.0.8 in /src/modules/xcp-ng/container (#405) ([beca6a5](https://github.com/bbc/bug/commit/beca6a5043f92d69a14da394d5690f49d2cdfadc))
+- 2026-12-02: Bump cross-spawn from 7.0.6 to 7.1.2 in /src/modules/xcp-ng/container (#404) ([3e250f0](https://github.com/bbc/bug/commit/3e250f08ac52e05573b32b1b5fd634dbb54290f0))
+- 2026-12-02: Bump shell-quote from 1.8.4 to 1.12.0 (#403) ([004b7f4](https://github.com/bbc/bug/commit/004b7f4b8d0287f967294eb1dcf33c8444c771a6))
+- 2026-12-02: Bump ws from 8.21.0 to 8.23.1 in /src/modules/unifi-controller/container (#400) ([3440565](https://github.com/bbc/bug/commit/34405652390a33d3c6e6ac801ed6c219596f6add))
+
+### version 3.1.106
+
+- 2026-12-02: [mikrotik-dhcp] fix dhcp pool ranges [copilot] (#398) ([849b757](https://github.com/bbc/bug/commit/849b7578de97ca550e174048720d361924e448b4))
+
 ### version 3.1.105
 
 - 2026-12-02: fix - unauthenticated user able to view setting change/error alerts (#396) ([aed73ea](https://github.com/bbc/bug/commit/aed73ea385be9f80497885775a8eb7b6ed59049b))

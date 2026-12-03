@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.0.10
+
+- 2026-12-02: fix connection uptime incorrectly parses uptime >24h [copilot] (#407) ([9da1899](https://github.com/bbc/bug/commit/9da18993a912578d22091b2b357ae44ed21d46eb))
+
 ### version 1.0.9
 
 - 2026-12-01: Tieline gateway (#384) ([ee0bd39](https://github.com/bbc/bug/commit/ee0bd396263cd373d4406dee949ec1c72234b9b2))
