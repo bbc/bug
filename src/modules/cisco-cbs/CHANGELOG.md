@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.2.6
+
+- 2026-12-03: Broadcon 2255 (#410) ([356185c](https://github.com/bbc/bug/commit/356185c0a4fe45c9a7b886099164b0a0c1f8bea0))
+
 ### version 1.2.5
 
 - 2026-07-21: fix db updating race conditions when updating labels ([44e3915](https://github.com/bbc/bug/commit/44e39153fcc7a5c898700ff6660f2f28aa1ba39d))

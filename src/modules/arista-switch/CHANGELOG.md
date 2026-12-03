@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.2.14
+
+- 2026-12-03: Broadcon 2255 (#410) ([356185c](https://github.com/bbc/bug/commit/356185c0a4fe45c9a7b886099164b0a0c1f8bea0))
+
 ### version 1.2.13
 
 - 2026-06-06: fix stale lldp ([6f67b1b](https://github.com/bbc/bug/commit/6f67b1b262f2b5bd3c757bef162a258ff410a477))

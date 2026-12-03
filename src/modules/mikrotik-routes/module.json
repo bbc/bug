@@ -1,7 +1,7 @@
 {
     "name": "mikrotik-routes",
     "longname": "Mikrotik Routes",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "description": "Allows selection of default route on Mikrotik routers",
     "capabilities": [],
     "notes": "",

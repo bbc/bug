@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.2.32
+
+- 2026-12-03: Broadcon 2255 (#410) ([356185c](https://github.com/bbc/bug/commit/356185c0a4fe45c9a7b886099164b0a0c1f8bea0))
+
 ### version 1.2.31
 
 - 2026-07-21: improve routes and add tests ([4c631d8](https://github.com/bbc/bug/commit/4c631d80929024b2095ec04766e0722b969ee996))

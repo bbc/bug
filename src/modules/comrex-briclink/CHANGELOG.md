@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.0.12
+
+- 2026-12-03: Broadcon 2255 (#410) ([356185c](https://github.com/bbc/bug/commit/356185c0a4fe45c9a7b886099164b0a0c1f8bea0))
+
 ### version 1.0.11
 
 - 2026-07-21: add heartbeat and status check ([417b022](https://github.com/bbc/bug/commit/417b022932dee7a2751d525e8a9a9c9d99a9a055))
