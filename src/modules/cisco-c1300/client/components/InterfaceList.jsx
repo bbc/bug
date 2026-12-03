@@ -34,10 +34,10 @@ export default function InterfaceList({ panelId, stackId = null }) {
 
     const handleRenameClicked = async (event, item) => {
         event.stopPropagation();
-        let result = await renameDialog({
+        const result = await renameDialog({
             title: "Edit interface name",
-            defaultValue: item["alias"],
-            placeholder: item["description"],
+            defaultValue: item.alias,
+            placeholder: item.description,
             confirmButtonText: "Rename",
             allowBlank: true,
         });
@@ -45,11 +45,10 @@ export default function InterfaceList({ panelId, stackId = null }) {
             return;
         }
         if (
-            await AxiosCommand(
-                `/container/${panelId}/interface/rename/${encodeURIComponent(item.interfaceId)}/${encodeURIComponent(
-                    result
-                )}`
-            )
+            await AxiosCommand(`/container/${panelId}/interface/rename`, {
+                interfaceId: item.interfaceId,
+                interfaceName: result,
+            })
         ) {
             sendAlert(result ? `Renamed interface to ${result}` : "Reset interface name", {
                 broadcast: "true",
@@ -63,7 +62,7 @@ export default function InterfaceList({ panelId, stackId = null }) {
         }
     };
 
-    const handleDetailsClicked = (event, item) => {
+    const handleDetailsClicked = (_event, item) => {
         navigate(`/panel/${panelId}/interface/${item.interfaceId}`);
     };
 
@@ -134,7 +133,7 @@ export default function InterfaceList({ panelId, stackId = null }) {
         };
     };
 
-    const handleVlanChanged = async (event, value, item) => {
+    const handleVlanChanged = async (_event, value, item) => {
         const messages = getVlanChangedMessage(
             item.shortId,
             { untaggedVlan: item["untagged-vlan"], taggedVlans: item["tagged-vlans"] },
@@ -188,15 +187,15 @@ export default function InterfaceList({ panelId, stackId = null }) {
         interfaceToggle(checked, item);
     };
 
-    const handleEnableClicked = async (event, item) => {
+    const handleEnableClicked = async (_event, item) => {
         return interfaceToggle(true, item);
     };
 
-    const handleDisableClicked = async (event, item) => {
+    const handleDisableClicked = async (_event, item) => {
         return interfaceToggle(false, item);
     };
 
-    const handlePoeClicked = async (event, item) => {
+    const handlePoeClicked = async (_event, item) => {
         const action = item?.["poe-admin-enable"] ? "disable" : "enable";
         if (await AxiosCommand(`/container/${panelId}/interface/${action}poe/${item.interfaceId}`)) {
             doForceRefresh();
@@ -210,13 +209,11 @@ export default function InterfaceList({ panelId, stackId = null }) {
         }
     };
 
-    const handleProtectClicked = async (event, item) => {
+    const handleProtectClicked = async (_event, item) => {
         if (
-            await AxiosCommand(
-                `/container/${panelId}/interface/${item._protected ? "unprotect" : "protect"}/${encodeURIComponent(
-                    item.longId
-                )}`
-            )
+            await AxiosCommand(`/container/${panelId}/interface/${item._protected ? "unprotect" : "protect"}`, {
+                interfaceId: item.longId,
+            })
         ) {
             doForceRefresh();
             sendAlert(`${item._protected ? "Unprotected" : "Protected"} interface: ${item.shortId}`, {
@@ -268,7 +265,6 @@ export default function InterfaceList({ panelId, stackId = null }) {
                     noPadding: true,
                     width: 44,
                     content: (item) => {
-                        console.log(item);
                         if (!item?.["poe-available"]) {
                             return null;
                         }

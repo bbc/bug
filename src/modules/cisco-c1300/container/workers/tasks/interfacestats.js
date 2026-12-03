@@ -37,7 +37,6 @@ module.exports = async ({ snmpAwait, interfacesCollection, historyCollection }) 
         raw: true
     });
     const ifInOctets32Bit = convert32BitCounters(ifInOctets);
-
     // get subtree of interface output stats
     const ifOutOctets = await snmpAwait.subtree({
         maxRepetitions: 1000,
