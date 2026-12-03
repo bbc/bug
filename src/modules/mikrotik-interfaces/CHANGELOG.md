@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.0.33
+
+- 2026-12-03: Broadcon 2255 (#410) ([356185c](https://github.com/bbc/bug/commit/356185c0a4fe45c9a7b886099164b0a0c1f8bea0))
+
 ### version 1.0.32
 
 - 2026-07-21: add heartbeat status check and worker task [copilot] ([b52f6d8](https://github.com/bbc/bug/commit/b52f6d824c578b5525b7c4a27b884bc52ebcb22b))
