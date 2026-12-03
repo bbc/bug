@@ -52,11 +52,12 @@ route.get("/label/getdestination/:index", async function (req, res, next) {
     }
 });
 
-route.get("/setlabel/:index/:type/:label?", async function (req, res, next) {
+route.post("/setlabel/:index/:type", async function (req, res, next) {
     try {
+        const result = await matrixSetLabel(req.params?.index, req.params?.type, req.body?.label);
         res.json({
-            status: "success",
-            data: await matrixSetLabel(req.params?.index, req.params?.type, req.params?.label),
+            status: result ? "success" : "failure",
+            data: result,
         });
     } catch (error) {
         console.log(error);

@@ -1,9 +1,11 @@
-"use strict";
-
 const configGet = require("@core/config-get");
 const configPutViaCore = require("@core/config-putviacore");
 
 module.exports = async (type, groupName) => {
+    if (typeof groupName !== "string" || groupName.length === 0) {
+        throw new Error("group name is required");
+    }
+
     const config = await configGet();
     if (!config) {
         return false;

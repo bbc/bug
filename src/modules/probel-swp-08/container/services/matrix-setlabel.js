@@ -1,10 +1,12 @@
-"use strict";
-
 const configGet = require("@core/config-get");
 const configPutViaCore = require("@core/config-putviacore");
 const logger = require("@core/logger")(module);
 
 module.exports = async (index, type, label) => {
+    if (typeof label !== "string") {
+        return false;
+    }
+
     let config;
     try {
         config = await configGet();
