@@ -1,6 +1,6 @@
 ---
 title: Live Validation
-parent: Development
+parent: Module Authoring
 nav_order: 2
 layout: page
 ---

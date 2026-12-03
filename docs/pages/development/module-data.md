@@ -1,7 +1,7 @@
 ---
 title: Module Data Management
-parent: Development
-nav_order: 2
+parent: Module Authoring
+nav_order: 3
 layout: page
 ---
 
@@ -26,7 +26,8 @@ If a service can also update the same database records as a worker, guard agains
 When designing workers:
 
 - Consider how often you poll each device. Polling too frequently wastes resources; polling too infrequently may make the UI feel stale.
-- Multiple fetch handlers can be combined into a single worker. Each worker spawns a new JavaScript engine, so combining handlers can reduce memory usage.
+- Keep workers separate by connection method and capability responsibility. Within a worker, use `@core/worker-taskmanager` to schedule related polling tasks that share the connection and context.
+- Put scheduled handlers in `workers/tasks/`; use one focused task per polling responsibility and keep its interval aligned with device and data freshness needs.
 
 ---
 
@@ -38,7 +39,7 @@ Each module has several options for storing data:
 - NodeCache for short-term caching of regularly polled data.
 - BUG MongoDB instance for any other data (not that this not designed to be persistent).
 
-Modules should **not access other panels’ databases or the core BUG database directly**. All cross-panel interactions should use the API.
+Modules should **not access other panels' databases or the core BUG database directly**. All cross-panel interactions should use the provider's API or capability endpoint. See [Connecting Panels]({{ site.baseurl }}/pages/development/connecting-panels.html).
 
 ---
 
