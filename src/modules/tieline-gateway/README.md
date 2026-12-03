@@ -16,6 +16,8 @@ Before a BUG-initiated connection, the module sets each stream's caller ID to th
 if no hostname is set), followed by ` - ` and the stream name. This also updates protected streams. If a connection
 is already active or the update fails, BUG logs a warning and continues the connection without updating caller IDs.
 Renaming a stream also updates its caller ID. The configured caller ID is shown read-only on TX tabs in advanced mode.
+Advanced mode also provides an Auto reconnect switch for each TX connection. Disconnect the connection before
+changing it; the codec ignores this setting for connections in a failover set.
 
 ![Screenshot](./assets/screenshot1.png)
 ![Screenshot](./assets/screenshot2.png)

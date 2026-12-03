@@ -66,6 +66,28 @@ export default function GroupList({ panelId }) {
         }
     };
 
+    const handleAutoReconnect = async (groupId, connectionId, enabled) => {
+        if (
+            panelConfig.status !== "success" ||
+            savingProtection ||
+            pendingProtection !== null ||
+            protectedGroups.some((item) => item.programHandle === loadedProgram.data.handle && item.groupId === groupId)
+        ) {
+            return;
+        }
+        const url = `/container/${panelId}/connection/${[
+            encodeURIComponent(loadedProgram.data.handle),
+            encodeURIComponent(groupId),
+            encodeURIComponent(connectionId),
+        ].join("/")}/auto-reconnect`;
+        const result = await AxiosPut(url, { enabled });
+        if (!result) {
+            sendAlert("Failed to update auto-reconnect", { variant: "error" });
+            return;
+        }
+        doForceRefresh();
+    };
+
     const handleProtection = async (programHandle, groupId, protect) => {
         const remaining = protectedGroups.filter(
             (item) => item.programHandle !== programHandle || item.groupId !== groupId
@@ -124,6 +146,7 @@ export default function GroupList({ panelId }) {
                     protectionBusy={savingProtection || pendingProtection !== null}
                     onProtect={handleProtection}
                     onChange={handleChange}
+                    onAutoReconnect={handleAutoReconnect}
                     onRefresh={doForceRefresh}
                 />
             ))}

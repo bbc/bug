@@ -40,6 +40,7 @@ export default function Group({
     protectionBusy,
     onProtect,
     onChange,
+    onAutoReconnect,
     onRefresh,
 }) {
     const [tabIndex, setTabIndex] = React.useState(0);
@@ -133,6 +134,7 @@ export default function Group({
                 <GroupTx
                     group={group}
                     onChange={onChange}
+                    onAutoReconnect={onAutoReconnect}
                     connection={connection}
                     panelId={panelId}
                     showAdvanced={showAdvanced}
