@@ -13,6 +13,13 @@ const interfaceSetVlanAccess = require("@services/interface-setvlanaccess");
 const interfaceRename = require("@services/interface-rename");
 const asyncHandler = require("express-async-handler");
 
+const requireInterfaceId = (interfaceId) => {
+    if (typeof interfaceId !== "string" || !interfaceId) {
+        throw new Error("interfaceId is required");
+    }
+    return interfaceId;
+};
+
 router.all(
     "/",
     asyncHandler(async (req, res) => {
@@ -34,9 +41,9 @@ router.all(
 );
 
 router.get(
-    "/:interfaceId",
+    "/details",
     asyncHandler(async (req, res) => {
-        const result = await interfaceGet(req.params.interfaceId);
+        const result = await interfaceGet(requireInterfaceId(req.query.interfaceId));
         res.json({
             status: result ? "success" : "failure",
             data: result,
@@ -45,7 +52,7 @@ router.get(
 );
 
 router.all(
-    "/fdb/:interfaceId",
+    "/fdb",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
@@ -53,72 +60,17 @@ router.all(
                 req.body.sortField,
                 req.body.sortDirection,
                 req.body.filters,
-                req.params.interfaceId
+                requireInterfaceId(req.query.interfaceId)
             ),
         });
     })
 );
 
 router.get(
-    "/history/:interfaceId",
-    asyncHandler(async (req, res) => {
-        const result = await interfaceHistory(req.params.interfaceId);
-        res.json({
-            status: result ? "success" : "failure",
-            data: result,
-        });
-    })
-);
-
-router.get(
-    "/rename/:interfaceId/:interfaceName",
-    asyncHandler(async (req, res) => {
-        const result = await interfaceRename(req.params.interfaceId, req.params.interfaceName);
-        res.json({
-            status: result ? "success" : "failure",
-            data: result,
-        });
-    })
-);
-
-router.get(
-    "/rename/:interfaceId/",
-    asyncHandler(async (req, res) => {
-        const result = await interfaceRename(req.params.interfaceId, "");
-        res.json({
-            status: result ? "success" : "failure",
-            data: result,
-        });
-    })
-);
-
-router.post(
-    "/setvlantrunk/:interfaceId/",
-    asyncHandler(async (req, res) => {
-        const result = await interfaceSetVlanTrunk(req.params.interfaceId, req.body.untaggedVlan, req.body.taggedVlans);
-        res.json({
-            status: result ? "success" : "failure",
-            data: result,
-        });
-    })
-);
-
-router.get(
-    "/setvlanaccess/:interfaceId/:untaggedVlan",
-    asyncHandler(async (req, res) => {
-        const result = await interfaceSetVlanAccess(req.params.interfaceId, req.params.untaggedVlan);
-        res.json({
-            status: result ? "success" : "failure",
-            data: result,
-        });
-    })
-);
-
-router.get(
-    "/history/:interfaceId/:start/:end",
+    "/history/:start/:end",
     asyncHandler(async (req, res) => {
         const result = await interfaceHistory(
-            req.params.interfaceId,
+            requireInterfaceId(req.query.interfaceId),
             parseInt(req.params.start),
             parseInt(req.params.end)
         );
@@ -129,10 +81,53 @@ router.get(
     })
 );
 
-router.get(
-    "/enable/:interfaceId",
+router.post(
+    "/rename",
     asyncHandler(async (req, res) => {
-        const result = await interfaceEnable(req.params.interfaceId);
+        const result = await interfaceRename(
+            requireInterfaceId(req.body.interfaceId),
+            req.body.interfaceName
+        );
+        res.json({
+            status: result ? "success" : "failure",
+            data: result,
+        });
+    })
+);
+
+router.post(
+    "/setvlantrunk",
+    asyncHandler(async (req, res) => {
+        const result = await interfaceSetVlanTrunk(
+            requireInterfaceId(req.body.interfaceId),
+            req.body.untaggedVlan,
+            req.body.taggedVlans
+        );
+        res.json({
+            status: result ? "success" : "failure",
+            data: result,
+        });
+    })
+);
+
+router.post(
+    "/setvlanaccess",
+    asyncHandler(async (req, res) => {
+        const result = await interfaceSetVlanAccess(
+            requireInterfaceId(req.body.interfaceId),
+            req.body.untaggedVlan
+        );
+        res.json({
+            status: result ? "success" : "failure",
+            data: result,
+        });
+    })
+);
+
+router.post(
+    "/enable",
+    asyncHandler(async (req, res) => {
+        const result = await interfaceEnable(requireInterfaceId(req.body.interfaceId));
         res.json({
             status: result ? "success" : "failure",
             data: null,
@@ -140,10 +135,10 @@ router.get(
     })
 );
 
-router.get(
-    "/disable/:interfaceId",
+router.post(
+    "/disable",
     asyncHandler(async (req, res) => {
-        const result = await interfaceDisable(req.params.interfaceId);
+        const result = await interfaceDisable(requireInterfaceId(req.body.interfaceId));
         res.json({
             status: result ? "success" : "failure",
             data: null,
@@ -151,10 +146,10 @@ router.get(
     })
 );
 
-router.get(
-    "/protect/:interfaceId",
+router.post(
+    "/protect",
     asyncHandler(async (req, res) => {
-        const result = await interfaceProtect(req.params.interfaceId);
+        const result = await interfaceProtect(requireInterfaceId(req.body.interfaceId));
         res.json({
             status: result ? "success" : "failure",
             data: null,
@@ -162,10 +157,10 @@ router.get(
     })
 );
 
-router.get(
-    "/unprotect/:interfaceId",
+router.post(
+    "/unprotect",
     asyncHandler(async (req, res) => {
-        const result = await interfaceUnprotect(req.params.interfaceId);
+        const result = await interfaceUnprotect(requireInterfaceId(req.body.interfaceId));
         res.json({
             status: result ? "success" : "failure",
             data: null,

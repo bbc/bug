@@ -6,7 +6,7 @@ import { Grid } from "@mui/material";
 
 export default function InterfaceTabDetails({ panelId, interfaceId }) {
     const iface = useApiPoller({
-        url: `/container/${panelId}/interface/${interfaceId}`,
+        url: `/container/${panelId}/interface/details?interfaceId=${encodeURIComponent(interfaceId)}`,
         interval: 5000,
     });
 
@@ -18,18 +18,16 @@ export default function InterfaceTabDetails({ panelId, interfaceId }) {
     }
 
     return (
-        <>
-            <Grid size={{ xs: 12 }}>
-                <BugDetailsTable
-                    items={[
-                        { name: "Name", value: iface.data?.lldp?.system_name },
-                        { name: "Description", value: iface.data?.lldp?.system_description },
-                        { name: "Port ID", value: iface.data?.lldp?.port_id },
-                        { name: "Port Description", value: iface.data?.lldp?.port_description },
-                        { name: "Remote MAC Address", value: iface.data?.lldp?.chassis_id },
-                    ]}
-                />
-            </Grid>
-        </>
+        <Grid size={{ xs: 12 }}>
+            <BugDetailsTable
+                items={[
+                    { name: "Name", value: iface.data?.lldp?.system_name },
+                    { name: "Description", value: iface.data?.lldp?.system_description },
+                    { name: "Port ID", value: iface.data?.lldp?.port_id },
+                    { name: "Port Description", value: iface.data?.lldp?.port_description },
+                    { name: "Remote MAC Address", value: iface.data?.lldp?.chassis_id },
+                ]}
+            />
+        </Grid>
     );
 }

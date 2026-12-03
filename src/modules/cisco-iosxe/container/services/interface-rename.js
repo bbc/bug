@@ -1,10 +1,12 @@
-"use strict";
-
 const configGet = require("@core/config-get");
 const mongoCollection = require("@core/mongo-collection");
 const ciscoIOSXEApi = require("@utils/ciscoiosxe-api");
 
 module.exports = async (interfaceId, newName) => {
+    if (typeof newName !== "string") {
+        throw new Error("interfaceName is required");
+    }
+
     const config = await configGet();
 
     // fetch interface details
@@ -19,7 +21,7 @@ module.exports = async (interfaceId, newName) => {
     const nonEmptyNewName = newName.trim() ? newName.trim() : ".";
 
     const result = await ciscoIOSXEApi.update({
-        host: config["address"],
+        host: config.address,
         path: `/restconf/data/Cisco-IOS-XE-native:native/interface/${dbInterface.type}=${encodeURIComponent(
             dbInterface.portIndex
         )}`,
@@ -28,9 +30,9 @@ module.exports = async (interfaceId, newName) => {
                 description: nonEmptyNewName,
             },
         },
-        timeout: config["timeout"],
-        username: config["username"],
-        password: config["password"],
+        timeout: config.timeout,
+        username: config.username,
+        password: config.password,
         debug: true,
     });
     if (result) {
