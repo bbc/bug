@@ -36,7 +36,7 @@ router.get(
 
 router.get(
     "/disconnect",
-    asyncHandler(async (req, res) => {
+    asyncHandler(async (_req, res) => {
         const result = await peerDisconnect();
         res.json({
             status: result ? "success" : "failure",
@@ -45,10 +45,10 @@ router.get(
     })
 );
 
-router.get(
-    "/rename/:peerId/:peerName",
+router.post(
+    "/rename/:peerId",
     asyncHandler(async (req, res) => {
-        const result = await peerRename(req.params.peerId, req.params.peerName);
+        const result = await peerRename(req.params.peerId, req.body?.peerName);
         res.json({
             status: result ? "success" : "failure",
             data: result,
@@ -124,7 +124,7 @@ router.delete(
 
 router.all(
     "/",
-    asyncHandler(async (req, res) => {
+    asyncHandler(async (_req, res) => {
         const result = await peerList();
         res.json({
             status: result ? "success" : "failure",
