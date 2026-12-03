@@ -1,5 +1,11 @@
 name: Checks
 
+run-name: >-
+    ${{ github.event_name == 'pull_request' && format('Test PR #{0}: {1}', github.event.pull_request.number, github.event.pull_request.title)
+        || github.event_name == 'push' && format('Test main: {0}', github.event.head_commit.message || github.sha)
+        || github.event_name == 'merge_group' && format('Test merge queue: {0}', github.sha)
+        || format('Test manual: {0}', github.ref_name) }}
+
 on:
     push:
         branches:
