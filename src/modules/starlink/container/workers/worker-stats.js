@@ -11,10 +11,11 @@ const starlink = require("./../utils/starlink");
 const { InfluxDB, Point } = require("@influxdata/influxdb-client");
 
 parentPort.postMessage({
-    restartDelay: 10000,
+    restartDelay: 20000,
     restartOn: [
         "address",
         "port",
+        "interval",
         "telemetry",
         "telemetryUrl",
         "telemetryToken",
