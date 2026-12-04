@@ -1,26 +1,17 @@
 "use strict";
 
 const configGet = require("@core/config-get");
-const deviceSetPending = require("@services/device-setpending");
 const logger = require("@core/logger")(module);
+const starlink = require("@utils/starlink");
 
 module.exports = async (id) => {
     try {
         const config = await configGet();
-
-        logger.info(`enabling item ${id} ...`);
-
-        logger.info("success - updating DB");
-
-        // update the DB to reflect enabled interface
-        const itemCollection = await mongoCollection("items");
-        const dbResult = await itemCollection.updateOne({ id }, { $set: { enabled: true } });
-
-        logger.info(`${JSON.stringify(dbResult.result)}`);
-        await deviceSetPending(true);
+        const starlinkClient = new starlink(config.address, config.port);
+        logger.info(`rebooting dish ${config.address}:${config.port}`);
         return true;
     } catch (err) {
-        err.message = `example-enable(${id}): ${err.stack || err.message || err}`;
+        err.message = `dish-reboot(${id}): ${err.stack || err.message || err}`;
         throw err;
     }
 };

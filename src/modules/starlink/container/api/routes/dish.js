@@ -5,7 +5,7 @@ const dishReboot = require("@services/dish-reboot");
 const dishStow = require("@services/dish-stow");
 const dishUnstow = require("@services/dish-unstow");
 
-router.post(
+router.get(
     "/reboot",
     asyncHandler(async (req, res) => {
         res.json({
@@ -15,7 +15,7 @@ router.post(
     })
 );
 
-router.post(
+router.get(
     "/stow",
     asyncHandler(async (req, res) => {
         res.json({
@@ -25,7 +25,7 @@ router.post(
     })
 );
 
-router.post(
+router.get(
     "/unstow",
     asyncHandler(async (req, res) => {
         res.json({
