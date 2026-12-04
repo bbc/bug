@@ -88,7 +88,7 @@ export default function ConfigPanel() {
                     <BugConfigFormSwitch
                         name="telemetry"
                         label="Enable Telemetry"
-                        helperText="Enable telemetry to send data to an InfluxDB or Prometheus endpoint."
+                        helperText="Enable telemetry to send data to an InfluxDB."
                         control={control}
                         defaultValue={panelConfig.data.telemetry}
                         fullWidth
@@ -117,7 +117,7 @@ export default function ConfigPanel() {
                                 error={errors.telemetryToken}
                                 defaultValue={panelConfig.data.telemetryToken}
                                 label="Telemetry Token"
-                                helperText="InfluxDB token for authenticating."
+                                helperText="InfluxDB token, optional."
                             />
                         </Grid>
 
