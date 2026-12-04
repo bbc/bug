@@ -1,7 +1,7 @@
-import * as grpc from "@grpc/grpc-js";
-import * as protoLoader from "@grpc/proto-loader";
+const grpc = require('@grpc/grpc-js');
+const protoLoader = require('@grpc/proto-loader');
 
-export class StarlinkClient {
+module.exports = class StarlinkClient {
     connected = false;
 
     constructor(host = "192.168.100.1", port = 9200) {
@@ -13,9 +13,7 @@ export class StarlinkClient {
         if (this.connected) return;
 
         try {
-            // Note: In a real implementation, you would need the actual Starlink protobuf definitions
-            // This is a simplified version for demonstration
-            const protoPath = "./proto/starlink.proto";
+            const protoPath = "../proto/starlink.proto";
             const packageDefinition = protoLoader.loadSync(protoPath, {
                 keepCase: true,
                 longs: String,

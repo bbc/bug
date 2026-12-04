@@ -1,5 +1,6 @@
 import BugConfigFormPanelGroup from "@core/BugConfigFormPanelGroup";
 import BugConfigFormTextField from "@core/BugConfigFormTextField";
+import BugConfigFormSwitch from "@core/BugConfigFormSwitch";
 import BugConfigWrapper from "@core/BugConfigWrapper";
 import BugLoading from "@core/BugLoading";
 import { useConfigFormHandler } from "@hooks/ConfigFormHandler";
@@ -17,9 +18,11 @@ export default function ConfigPanel() {
         return null;
     }
 
-    const { register, handleSubmit, control, errors, validateServer, messages } = useConfigFormHandler({
+    const { register, handleSubmit, control, errors, validateServer, messages, watch } = useConfigFormHandler({
         panelId: panelConfig.data.id,
     });
+
+    const telemetryEnabled = watch("telemetry");
 
     return (
         <>
@@ -51,6 +54,7 @@ export default function ConfigPanel() {
                         control={control}
                         fullWidth
                         error={errors.address}
+                        rules={{ required: true }}
                         defaultValue={panelConfig.data.address}
                         label="Address"
                     />
@@ -62,21 +66,89 @@ export default function ConfigPanel() {
                         fullWidth
                         type="number"
                         error={errors.port}
+                        rules={{ required: true }}
                         defaultValue={panelConfig.data.port}
                         label="Port"
                     />
                 </Grid>
                 <Grid size={{ xs: 12 }}>
                     <BugConfigFormTextField
-                        name="telemetry"
+                        name="interval"
                         control={control}
                         fullWidth
-                        error={errors.telemetry}
-                        defaultValue={panelConfig.data.telemetry}
-                        label="Telemetry Address"
-                        description="Optional address to send telemetry data to. Should be a valid InfluxDB or Prometheus endpoint."
+                        type="number"
+                        error={errors.interval}
+                        defaultValue={panelConfig.data.interval}
+                        label="Interval"
+                        helperText="Interval in seconds to poll the Starlink dishy."
                     />
                 </Grid>
+
+                <Grid size={{ xs: 12 }}>
+                    <BugConfigFormSwitch
+                        name="telemetry"
+                        label="Enable Telemetry"
+                        helperText="Enable telemetry to send data to an InfluxDB or Prometheus endpoint."
+                        control={control}
+                        defaultValue={panelConfig.data.telemetry}
+                        fullWidth
+                    />
+                </Grid>
+
+                { telemetryEnabled ? (
+                    <>
+                <Grid size={{ xs: 12 }}>
+                    <BugConfigFormTextField
+                        name="telemetryUrl"
+                        control={control}
+                        fullWidth
+                        error={errors.telemetryUrl}
+                        rules={{ required: telemetryEnabled }}
+                        defaultValue={panelConfig.data.telemetryUrl}
+                        label="Telemetry Address"
+                    />
+                </Grid>
+
+                <Grid size={{ xs: 12 }}>
+                    <BugConfigFormTextField
+                        name="telemetryToken"
+                        control={control}
+                        fullWidth
+                        error={errors.telemetryToken}
+                        defaultValue={panelConfig.data.telemetryToken}
+                        label="Telemetry Token"
+                        helperText="InfluxDB token for authenticating."
+                    />
+                </Grid>
+
+                <Grid size={{ xs: 12 }}>
+                    <BugConfigFormTextField
+                        name="telemetryOrganization"
+                        control={control}
+                        fullWidth
+                        error={errors.telemetryOrganization}
+                        defaultValue={panelConfig.data.telemetryOrganization}
+                        rules={{ required: telemetryEnabled }}
+                        label="Telemetry Organization"
+                        helperText="InfluxDB organization to send telemetry data to."
+                    />
+                </Grid>
+
+                <Grid size={{ xs: 12 }}>
+                    <BugConfigFormTextField
+                        name="telemetryBucket"
+                        control={control}
+                        fullWidth
+                        error={errors.telemetryBucket}
+                        defaultValue={panelConfig.data.telemetryBucket}
+                        label="Telemetry Bucket"
+                        helperText="InfluxDB bucket to send telemetry data to."
+                        rules={{ required: telemetryEnabled }}
+                    />
+                </Grid>
+                </>
+
+                ) : null }
                 <Grid size={{ xs: 12 }}>
                     <BugConfigFormPanelGroup name="group" control={control} defaultValue={panelConfig.data.group} />
                 </Grid>
