@@ -11,21 +11,26 @@ const { InfluxDB, Point } = require("@influxdata/influxdb-client");
 
 parentPort.postMessage({
     restartDelay: 10000,
-    restartOn: ["address", "port", "telemetry", "telemetryUrl", "telemetryToken", "telemetryOrganization", "telemetryBucket"],
+    restartOn: [
+        "address",
+        "port",
+        "telemetry",
+        "telemetryUrl",
+        "telemetryToken",
+        "telemetryOrganization",
+        "telemetryBucket",
+    ],
 });
 
 const main = async () => {
     try {
-        // Connect to the db
         await mongoDb.connect(workerData.id);
 
         const starlinkClient = new starlink(workerData.address, workerData.port);
+        await starlinkClient.connect();
+
         let writeApi;
-
-        console.log(workerData)
         if (workerData.telemetry) {
-            logger.debug("Connecting to InfluxDB to send telemetry...");
-
             const writeApi = new InfluxDB({
                 url: workerData.telemetryUrl,
                 token: workerData.telemetryToken,
@@ -39,16 +44,26 @@ const main = async () => {
                 panelId: workerData?.id,
                 panelName: workerData?.name,
             });
+
+            logger.info("Connected to InfluxDB to send telemetry");
         }
 
         while (true) {
+            logger.info("Collecting Starlink stats...");
+
+            const starlinkStatus = await starlinkClient.getStatus();
+            const starlinkStats = await starlinkClient.getStats();
+            const starlinkHistory = await starlinkClient.getHistory();
+            const starlinkLocation = await starlinkClient.getLocation();
+
+            console.log(starlinkStatus);
 
             if (writeApi) {
-                const starlinkStats = new Point("stats").intField("duration", 100)
+                const starlinkStats = new Point("stats").intField("duration", 100);
                 writeApi.writePoint(starlinkStats);
             }
 
-            await delay(300000);
+            await delay(parseInt(workerData.interval) * 1000);
         }
     } catch (err) {
         logger.error("fatal error");

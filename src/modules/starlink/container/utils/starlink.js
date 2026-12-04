@@ -1,5 +1,6 @@
-const grpc = require('@grpc/grpc-js');
-const protoLoader = require('@grpc/proto-loader');
+const grpc = require("@grpc/grpc-js");
+const protoLoader = require("@grpc/proto-loader");
+const path = require("path");
 
 module.exports = class StarlinkClient {
     connected = false;
@@ -13,7 +14,7 @@ module.exports = class StarlinkClient {
         if (this.connected) return;
 
         try {
-            const protoPath = "../proto/starlink.proto";
+            const protoPath = path.resolve("./proto/starlink.proto");
             const packageDefinition = protoLoader.loadSync(protoPath, {
                 keepCase: true,
                 longs: String,
@@ -250,4 +251,4 @@ module.exports = class StarlinkClient {
         error.details = grpcError.details;
         return error;
     }
-}
+};

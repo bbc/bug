@@ -14,8 +14,6 @@ router.get(
     })
 );
 
-// this is the endpoint used to update the config in the container
-// it shouldn't be used by the module client itself
 router.put(
     "/",
     asyncHandler(async (req, res) => {

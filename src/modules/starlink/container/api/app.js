@@ -7,8 +7,7 @@ const logger = require("@core/logger")(module);
 const configRouter = require("@routes/config");
 const defaultRouter = require("@routes/default");
 const statusRouter = require("@routes/status");
-// add your own routers here:
-// const exampleRouter = require("@routes/example");
+const dishRouter = require("@routes/dish");
 
 const heapInfo = require("@core/heap-info");
 
@@ -30,8 +29,7 @@ app.use(express.json());
 
 app.use("/api/config", configRouter);
 app.use("/api/status", statusRouter);
-// add your own url routes, using your router:
-// app.use("/api/example", exampleRouter);
+app.use("/api/dish", dishRouter);
 
 app.use("*", defaultRouter);
 

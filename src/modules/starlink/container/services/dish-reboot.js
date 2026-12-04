@@ -1,7 +1,6 @@
 "use strict";
 
 const configGet = require("@core/config-get");
-const yourApi = require("@utils/your-api");
 const deviceSetPending = require("@services/device-setpending");
 const logger = require("@core/logger")(module);
 
@@ -10,16 +9,6 @@ module.exports = async (id) => {
         const config = await configGet();
 
         logger.info(`enabling item ${id} ...`);
-
-        // enable the item on the device
-        await yourApi({
-            host: config.address,
-            protocol: "https",
-            port: 443,
-            username: config.username,
-            password: config.password,
-            commands: ["enable"],
-        });
 
         logger.info("success - updating DB");
 

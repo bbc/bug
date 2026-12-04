@@ -26,7 +26,7 @@ Run BUG on any server in your network. From one page, operators can add **panels
 
 ## Features
 
-- **44+ ready-made modules** covering switches, codecs, matrices, clocks, and more
+- **45+ ready-made modules** covering switches, codecs, matrices, clocks, and more
 - **Panel-based UI** — add, arrange, and configure devices without writing code
 - **Docker-native** — each module runs in its own isolated container
 - **Swagger API** — every action and status is accessible via a documented REST API
@@ -88,6 +88,7 @@ Development and beta modules may be unstable.
 | `ross-ultrix` | Control Ross Ultrix matrices using the Probel SWP-08 protocol | beta |
 | `rss-feed` | Show the latest posts from an RSS feed | stable |
 | `speedtest-net` | Speedtest.net test from your server to determine upload and download speed | stable |
+| `starlink` | Monitor and control SpaceX Starlink dishes | development |
 | `tieline-gateway` | Control and monitor Tieline Gateway codecs | stable |
 | `tsl-mdu` | Monitoring and control of TSL MDUs | stable |
 | `turtle-chazy` | Turtle Chazy Dante Controller | stable |
