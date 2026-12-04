@@ -8,7 +8,7 @@
     "icon": "satellite-uplink",
     "author": "Ryan McCartney",
     "license": "Apache-2.0",
-    "status": "development",
+    "status": "beta",
     "needsContainer": true,
     "devmounts": ["api", "services", "workers", "utils"],
     "memory": 200,
