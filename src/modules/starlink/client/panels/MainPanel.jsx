@@ -1,10 +1,10 @@
 import React from "react";
-import ExampleList from "../components/ExampleList";
+import StarlinkInfo from "../components/StarlinkInfo";
 
 export default function MainPanel({ panelId }) {
     return (
         <>
-            <ExampleList panelId={panelId} />
+            <StarlinkInfo panelId={panelId} />
         </>
     );
 }
