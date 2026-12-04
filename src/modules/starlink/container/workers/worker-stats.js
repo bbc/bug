@@ -68,7 +68,31 @@ const main = async () => {
             console.log(starlinkStatus);
 
             if (writeApi) {
-                writeApi.writePoint(new Point("stats").intField("duration", 100));
+                writeApi.writePoint(
+                    new Point("starlink-status")
+                        .tag("hardwareVersion", starlinkStatus?.hardware?.version || "unknown")
+                        .tag("hardwareDishId", starlinkStatus?.hardware?.dishId || "unknown")
+                        .tag("hardwareVersion", starlinkStatus?.hardware?.version || "unknown")
+                        .intField("uptime", starlinkStatus.uptime)
+                        .intField("popPingLatencyMs", starlinkStatus.popPingLatencyMs)
+                        .intField("downlinkThroughputBps", starlinkStatus.downlinkThroughputBps)
+                        .intField("uplinkThroughputBps", starlinkStatus.uplinkThroughputBps)
+                        .intField("popPingDropRate", starlinkStatus.popPingDropRate)
+                        .intField("fractionObstructed", starlinkStatus.fractionObstructed)
+                        .stringField("state", starlinkStatus.state)
+                );
+
+                writeApi.writePoint(
+                    new Point("starlink-stats")
+                        .tag("hardwareVersion", starlinkStatus?.hardware?.version || "unknown")
+                        .tag("hardwareDishId", starlinkStatus?.hardware?.dishId || "unknown")
+                        .tag("hardwareVersion", starlinkStatus?.hardware?.version || "unknown")
+                        .intField("pingLatencyMs", starlinkStats?.pingStats?.latencyMs)
+                        .intField("pingDropRate", starlinkStats?.pingStats?.dropRate)
+                        .intField("pingJitterMs", starlinkStats?.pingStats?.jitterMs)
+                        .intField("throughputDownloadBps", starlinkStats?.throughputStats?.downloadBps)
+                        .intField("throughputUploadBps", starlinkStats?.throughputStats?.uploadBps)
+                );
             }
 
             await mongoSingle.set("location", starlinkLocation);
