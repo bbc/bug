@@ -88,7 +88,7 @@ Development and beta modules may be unstable.
 | `ross-ultrix` | Control Ross Ultrix matrices using the Probel SWP-08 protocol | beta |
 | `rss-feed` | Show the latest posts from an RSS feed | stable |
 | `speedtest-net` | Speedtest.net test from your server to determine upload and download speed | stable |
-| `starlink` | Monitor and control SpaceX Starlink dishes | development |
+| `starlink` | Monitor and control SpaceX Starlink dishes | beta |
 | `tieline-gateway` | Control and monitor Tieline Gateway codecs | stable |
 | `tsl-mdu` | Monitoring and control of TSL MDUs | stable |
 | `turtle-chazy` | Turtle Chazy Dante Controller | stable |
