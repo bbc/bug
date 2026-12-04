@@ -1,14 +1,8 @@
 import BugCard from "@core/BugCard";
-import { useApiPoller } from "@hooks/ApiPoller";
-import { CardContent, CardHeader, Grid } from "@mui/material";
+import { CardContent, CardHeader } from "@mui/material";
+import BugTrafficChart from "@core/BugTrafficChart";
 
 export default function StatsChart({ panelId }) {
-    const stats = useApiPoller({
-        polling: true,
-        url: "test",
-        interval: 20,
-    });
-
     return (
         <BugCard>
             <CardHeader title={"Performance History"} />
@@ -19,7 +13,9 @@ export default function StatsChart({ panelId }) {
                         paddingBottom: 0,
                     },
                 }}
-            ></CardContent>
+            >
+                <BugTrafficChart url={`/container/${panelId}/dish/stats`} />
+            </CardContent>
         </BugCard>
     );
 }

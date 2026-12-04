@@ -20,7 +20,7 @@ export default function MapCard({ panelId }) {
         interval: 20,
     });
 
-    const [location, setLocation] = useState({ lon: 1, lat: 0 });
+    const [location, setLocation] = useState({ lon: -0.213643, lat: 51.288425 });
 
     return (
         <BugCard>
@@ -31,10 +31,13 @@ export default function MapCard({ panelId }) {
                     "&.MuiCardContent-root:last-child": {
                         paddingBottom: 0,
                     },
-                    height: "15rem",
+                    height: "19.25rem",
                 }}
             >
-                <div id="map-wrapper" style={{ height: "100%", width: "100%", position: "relative" }}>
+                <div
+                    id="map-wrapper"
+                    style={{ paddingBottom: "0.75em", height: "100%", width: "100%", position: "relative" }}
+                >
                     <MapContainer
                         key={panelId}
                         style={{ height: "100%", width: "100%" }}
