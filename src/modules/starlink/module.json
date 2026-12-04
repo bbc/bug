@@ -1,0 +1,28 @@
+{
+    "name": "starlink",
+    "longname": "Starlink",
+    "description": "Monitor and control SpaceX Starlink dishes",
+    "capabilities": [],
+    "notes": "",
+    "version": "1.0.0",
+    "icon": "satellite-uplink",
+    "author": "Ryan McCartney",
+    "license": "Apache-2.0",
+    "status": "development",
+    "needsContainer": true,
+    "devmounts": ["api", "services", "workers", "utils"],
+    "memory": 200,
+    "protectedRoutes": ["config"],
+    "defaultconfig": {
+        "id": "",
+        "needsConfigured": true,
+        "title": "",
+        "module": "starlink",
+        "description": "",
+        "notes": "",
+        "address": "192.168.100.1",
+        "telemetry": "",
+        "port": 9200,
+        "enabled": false
+    }
+}
