@@ -4,6 +4,7 @@ const { parentPort, workerData } = require("worker_threads");
 const delay = require("delay");
 const register = require("module-alias/register");
 const mongoDb = require("@core/mongo-db");
+const mongoCollection = require("@core/mongo-collection");
 const mongoSingle = require("@core/mongo-single");
 const logger = require("@core/logger")(module);
 const starlink = require("./../utils/starlink");
@@ -25,6 +26,14 @@ parentPort.postMessage({
 const main = async () => {
     try {
         await mongoDb.connect(workerData.id);
+
+        const starlinkStats = await mongoCollection("stats");
+        const starlinkHistory = await mongoCollection("history");
+
+        await starlinkStats.deleteMany({});
+        await starlinkHistory.deleteMany({});
+        await mongoSingle.clear("location");
+        await mongoSingle.clear("status");
 
         const starlinkClient = new starlink(workerData.address, workerData.port);
         await starlinkClient.connect();
@@ -59,9 +68,21 @@ const main = async () => {
             console.log(starlinkStatus);
 
             if (writeApi) {
-                const starlinkStats = new Point("stats").intField("duration", 100);
-                writeApi.writePoint(starlinkStats);
+                writeApi.writePoint(new Point("stats").intField("duration", 100));
             }
+
+            await mongoSingle.set("location", starlinkLocation);
+            await mongoSingle.set("status", starlinkStatus);
+
+            await starlinkStats.insertOne({
+                timestamp: new Date(),
+                ...starlinkStats,
+            });
+
+            await starlinkHistory.insertOne({
+                timestamp: new Date(),
+                ...starlinkHistory,
+            });
 
             await delay(parseInt(workerData.interval) * 1000);
         }
