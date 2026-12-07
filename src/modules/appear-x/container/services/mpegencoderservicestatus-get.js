@@ -4,6 +4,7 @@ const mongoSingle = require("@core/mongo-single");
 const formatBps = require("@core/format-bps");
 const mpegEncoderServiceGet = require("@services/mpegencoderservice-get");
 const getConnectorIndex = require("@utils/connectorindex-get");
+const logger = require("@core/logger")(module);
 
 module.exports = async (panelId, serviceId) => {
     const statusBlocks = [];
@@ -43,7 +44,13 @@ module.exports = async (panelId, serviceId) => {
     const mpegEncoderService = await mpegEncoderServiceGet(serviceId, false);
 
     // then we just need the service status
-    const serviceStatuses = await mongoSingle.get("mpegEncoderServiceStatus");
+    let serviceStatuses;
+    try {
+        serviceStatuses = await mongoSingle.get("mpegEncoderServiceStatus");
+    } catch (error) {
+        logger.error(`Failed to get status for encoder service ${serviceId}: ${error?.stack || error?.message || error}`);
+        throw error;
+    }
     const serviceStatus = serviceStatuses && serviceStatuses.find((s) => s.key === serviceId);
 
     if (!mpegEncoderService) {
@@ -62,9 +69,8 @@ module.exports = async (panelId, serviceId) => {
 
     const connectorIndex = getConnectorIndex(mpegEncoderService?.encoderService);
     statusBlocks.push({
-        image: `/container/${panelId}/thumb/${
-            mpegEncoderService?.encoderService?.value?.slot
-        }/${connectorIndex}?${new Date().getTime()}`,
+        image: `/container/${panelId}/thumb/${mpegEncoderService?.encoderService?.value?.slot
+            }/${connectorIndex}?${new Date().getTime()}`,
     });
 
     //TODO make this work for Quad-link
@@ -97,7 +103,7 @@ module.exports = async (panelId, serviceId) => {
         items: [audioCount, audioCount === 1 ? "CHANNEL" : "CHANNELS"],
     });
 
-    for (const eachOutput of mpegEncoderService?.outputs) {
+    for (const eachOutput of mpegEncoderService.outputs) {
         if (eachOutput.value.transportSettings.udp.output.hasOwnProperty("cloned")) {
             statusBlocks.push({
                 label: "Output",

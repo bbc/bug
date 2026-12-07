@@ -1,13 +1,18 @@
-"use strict";
-
 const mongoSingle = require("@core/mongo-single");
 const formatBitrate = require("@utils/format-bitrate");
 const mpegEncodeVideoProfileList = require("@services/mpegencodevideoprofile-list");
 const configGet = require("@core/config-get");
 const getConnectorIndex = require("@utils/connectorindex-get");
+const logger = require("@core/logger")(module);
 
-module.exports = async (sortField = null, sortDirection = "asc", filters = {}) => {
-    const config = await configGet();
+module.exports = async () => {
+    let config;
+    try {
+        config = await configGet();
+    } catch (error) {
+        logger.error(`Failed to get config for encoder service list: ${error?.stack || error?.message || error}`);
+        throw error;
+    }
     if (!config) {
         return null;
     }
@@ -16,23 +21,34 @@ module.exports = async (sortField = null, sortDirection = "asc", filters = {}) =
     const mpegEncodeVideoProfiles = await mpegEncodeVideoProfileList();
 
     // fetch ip outputs
-    const mpegIpOutputs = await mongoSingle.get("mpegIpOutputs");
+    let mpegIpOutputs;
+    try {
+        mpegIpOutputs = await mongoSingle.get("mpegIpOutputs");
+    } catch (error) {
+        logger.error(`Failed to get IP outputs for encoder service list: ${error?.stack || error?.message || error}`);
+        throw error;
+    }
 
     // fetch ip input services
-    const mpegInputServices = await mongoSingle.get("mpegInputServices");
+    let mpegInputServices;
+    try {
+        mpegInputServices = await mongoSingle.get("mpegInputServices");
+    } catch (error) {
+        logger.error(`Failed to get input services for encoder service list: ${error?.stack || error?.message || error}`);
+        throw error;
+    }
 
     const getChromaSampling = (value) => {
         try {
             const chars = value.split("_")[1].split("");
             return chars.join(":");
-        } catch (error) {
+        } catch {
             return null;
         }
     };
 
     const filterVideoProfile = (videoProfileId) => {
-        const profile =
-            mpegEncodeVideoProfiles && mpegEncodeVideoProfiles.find((profile) => profile.id === videoProfileId);
+        const profile = mpegEncodeVideoProfiles?.find((profile) => profile.id === videoProfileId);
         if (profile) {
             return {
                 label: profile?.label,
@@ -49,10 +65,17 @@ module.exports = async (sortField = null, sortDirection = "asc", filters = {}) =
         return null;
     };
 
-    const mpegEncoderServices = await mongoSingle.get("mpegEncoderServices");
-    return (
-        mpegEncoderServices &&
-        mpegEncoderServices
+    let mpegEncoderServices;
+    try {
+        mpegEncoderServices = await mongoSingle.get("mpegEncoderServices");
+    } catch (error) {
+        logger.error(`Failed to get encoder services: ${error?.stack || error?.message || error}`);
+        throw error;
+    }
+    if (!mpegEncoderServices) {
+        return mpegEncoderServices;
+    }
+    return mpegEncoderServices
             .map((es) => {
                 const connectorIndex = getConnectorIndex(es);
 
@@ -60,15 +83,14 @@ module.exports = async (sortField = null, sortDirection = "asc", filters = {}) =
                 const inputServiceKey = `${es?.value?.slot}:${connectorIndex}`;
 
                 // check input services
-                const matchingInputService =
-                    mpegInputServices && mpegInputServices.find((is) => is.value.name === inputServiceKey);
+                const matchingInputService = mpegInputServices?.find((is) => is.value.name === inputServiceKey);
 
                 // check outputs
                 let outputs = [];
                 if (matchingInputService && mpegIpOutputs) {
-                    for (let eachService of matchingInputService.value.sources) {
+                    for (const eachService of matchingInputService.value.sources) {
                         // find any IP outputs which have been created from this DVB service
-                        let matchingOutputs = mpegIpOutputs.filter((ipo) => {
+                        const matchingOutputs = mpegIpOutputs.filter((ipo) => {
                             return (
                                 ipo.value.outputSettings.tsWhitelistMode.dvbMode.source.multiplex[0].service.source ===
                                 eachService.key
@@ -91,7 +113,6 @@ module.exports = async (sortField = null, sortDirection = "asc", filters = {}) =
                     videoProfileId: es?.value?.video?.profile?.id,
                     videoProfile: filterVideoProfile(es?.value?.video?.profile?.id),
                     audios:
-                        es?.value?.audios &&
                         es?.value?.audios?.map((audio) => {
                             return {
                                 codec: audio?.main?.source?.embedded?.codec,
@@ -99,15 +120,14 @@ module.exports = async (sortField = null, sortDirection = "asc", filters = {}) =
                                 passthrough: audio?.main?.passthrough,
                                 audioProfile: audio?.main?.profile?.id?.value,
                             };
-                        }),
+                        }) ?? es?.value?.audios,
                     serviceName: es?.value?.output?.ts?.serviceName,
                     serviceProvider: es?.value?.output?.ts?.serviceProvider,
                     colorProfileId: es?.value?.color?.value?.profile?.id,
                     vancs:
-                        es?.value?.vancs &&
-                        es?.value?.vancs.map((vanc) => {
+                        es?.value?.vancs?.map((vanc) => {
                             return vanc?.profile?.id;
-                        }),
+                        }) ?? es?.value?.vancs,
                     signalLoss: es?.value?.signalLoss,
                     lock: es?.value?.lock?.source === true,
                     additionalLatency: es?.value?.additionalLatency?.value,
@@ -149,7 +169,5 @@ module.exports = async (sortField = null, sortDirection = "asc", filters = {}) =
                     _protected: config?.protectedServices?.includes(es?.key),
                 };
             })
-            .sort((a, b) => a.slotPort.localeCompare(b.slotPort, "en", { sensitivity: "base" }))
-    );
-    return [];
+            .sort((a, b) => a.slotPort.localeCompare(b.slotPort, "en", { sensitivity: "base" }));
 };

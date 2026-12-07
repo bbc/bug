@@ -4,17 +4,30 @@ const mongoSingle = require("@core/mongo-single");
 const localdataGet = require("@services/localdata-get");
 const inputServiceKeysGet = require("./inputservicekeys-get");
 const ipOutputsFilter = require("./ipoutputs-filter");
+const logger = require("@core/logger")(module);
 
 module.exports = async (serviceId, useLocalData = true) => {
     if (useLocalData) {
         // check localdata first (because we may have unsaved changes)
-        const localdata = await localdataGet(serviceId);
+        let localdata;
+        try {
+            localdata = await localdataGet(serviceId);
+        } catch (error) {
+            logger.error(`Failed to get local changes for service ${serviceId}: ${error?.stack || error?.message || error}`);
+            throw error;
+        }
         if (localdata) {
             return localdata;
         }
     }
     // get cards which do ip outputs (for when we want to add an output)
-    const chassisInfo = await mongoSingle.get("chassisInfo");
+    let chassisInfo;
+    try {
+        chassisInfo = await mongoSingle.get("chassisInfo");
+    } catch (error) {
+        logger.error(`Failed to get chassis info for service ${serviceId}: ${error?.stack || error?.message || error}`);
+        throw error;
+    }
     const ipOutputCards =
         chassisInfo &&
         chassisInfo.cards
@@ -31,13 +44,26 @@ module.exports = async (serviceId, useLocalData = true) => {
     };
 
     // get the matching encoder service
-    const allEncoderServices = await mongoSingle.get("mpegEncoderServices");
+    let allEncoderServices;
+    try {
+        allEncoderServices = await mongoSingle.get("mpegEncoderServices");
+    } catch (error) {
+        logger.error(`Failed to get encoder service ${serviceId}: ${error?.stack || error?.message || error}`);
+        throw error;
+    }
     returnObject.encoderService = allEncoderServices && allEncoderServices.find((e) => e.key === serviceId);
 
     if (returnObject.encoderService) {
         // fetch stuff from the database
-        const mpegEncodeVideoProfiles = await mongoSingle.get("mpegEncodeVideoProfiles");
-        const mpegEncodeTestGeneratorProfiles = await mongoSingle.get("mpegEncodeTestGeneratorProfiles");
+        let mpegEncodeVideoProfiles;
+        let mpegEncodeTestGeneratorProfiles;
+        try {
+            mpegEncodeVideoProfiles = await mongoSingle.get("mpegEncodeVideoProfiles");
+            mpegEncodeTestGeneratorProfiles = await mongoSingle.get("mpegEncodeTestGeneratorProfiles");
+        } catch (error) {
+            logger.error(`Failed to get profiles for encoder service ${serviceId}: ${error?.stack || error?.message || error}`);
+            throw error;
+        }
 
         // get video profile
         returnObject.videoProfile =

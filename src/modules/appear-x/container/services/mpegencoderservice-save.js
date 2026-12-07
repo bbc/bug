@@ -8,51 +8,57 @@ const mpegEncodeVideoProfileUpdate = require("@utils/mpegencodevideoprofile-upda
 const mpegTestGeneratorProfileProfileUpdate = require("@utils/mpegencodertestgeneratorprofile-update");
 const dbItemUpdate = require("@utils/dbitem-update");
 const dbItemDelete = require("@utils/dbitem-delete");
+const logger = require("@core/logger")(module);
 
 module.exports = async (serviceId) => {
-    const localdata = await localdataGet(serviceId);
-    if (!localdata) {
-        console.log("no localdata to save");
-        return false;
-    }
+    try {
+        const localdata = await localdataGet(serviceId);
+        if (!localdata) {
+            logger.warning("no localdata to save");
+            return false;
+        }
 
-    // update encoderService first
-    if (
-        !(await mpegEncoderServiceUpdate(localdata.encoderService)) ||
-        !(await dbItemUpdate("mpegEncoderServices", [localdata.encoderService]))
-    ) {
-        console.log("failed to update mpeg service");
-        return false;
-    }
+        // update encoderService first
+        if (
+            !(await mpegEncoderServiceUpdate(localdata.encoderService)) ||
+            !(await dbItemUpdate("mpegEncoderServices", [localdata.encoderService]))
+        ) {
+            logger.warning("failed to update mpeg service");
+            return false;
+        }
 
-    // update video profile
-    if (
-        !(await mpegEncodeVideoProfileUpdate(localdata.videoProfile)) ||
-        !(await dbItemUpdate("mpegEncodeVideoProfiles", [localdata.videoProfile]))
-    ) {
-        console.log("failed to update video profile");
-        return false;
-    }
+        // update video profile
+        if (
+            !(await mpegEncodeVideoProfileUpdate(localdata.videoProfile)) ||
+            !(await dbItemUpdate("mpegEncodeVideoProfiles", [localdata.videoProfile]))
+        ) {
+            logger.warning("failed to update video profile");
+            return false;
+        }
 
-    // update test
-    if (
-        !(await mpegTestGeneratorProfileProfileUpdate(localdata.testGeneratorProfile)) ||
-        !(await dbItemUpdate("mpegEncodeTestGeneratorProfiles", [localdata.testGeneratorProfile]))
-    ) {
-        console.log("failed to update test generator profile");
-        return false;
-    }
+        // update test
+        if (
+            !(await mpegTestGeneratorProfileProfileUpdate(localdata.testGeneratorProfile)) ||
+            !(await dbItemUpdate("mpegEncodeTestGeneratorProfiles", [localdata.testGeneratorProfile]))
+        ) {
+            logger.warning("failed to update test generator profile");
+            return false;
+        }
 
-    // update outputs
-    const idsToDelete = await mpegEncoderOutputsUpdate(localdata.encoderService, localdata.outputs);
-    if (
-        idsToDelete === false ||
-        !(await dbItemUpdate("mpegIpOutputs", localdata.outputs, true)) ||
-        !(await dbItemDelete("mpegIpOutputs", idsToDelete))
-    ) {
-        console.log("failed to update mpeg outputs");
-        return false;
-    }
+        // update outputs
+        const idsToDelete = await mpegEncoderOutputsUpdate(localdata.encoderService, localdata.outputs);
+        if (
+            idsToDelete === false ||
+            !(await dbItemUpdate("mpegIpOutputs", localdata.outputs, true)) ||
+            !(await dbItemDelete("mpegIpOutputs", idsToDelete))
+        ) {
+            logger.warning("failed to update mpeg outputs");
+            return false;
+        }
 
-    return await localdataRevert(serviceId);
+        return await localdataRevert(serviceId);
+    } catch (error) {
+        logger.error(`Failed to save encoder service ${serviceId}: ${error?.stack || error?.message || error}`);
+        throw error;
+    }
 };
