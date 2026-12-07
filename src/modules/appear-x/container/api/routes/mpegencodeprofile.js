@@ -8,50 +8,35 @@ const mpegEncodeVideoProfileSetBitrate = require("@services/mpegencodevideoprofi
 const mpegEncodeVideoProfileSetLatency = require("@services/mpegencodevideoprofile-setlatency");
 const asyncHandler = require("express-async-handler");
 
-router.all("/video", async function (req, res, next) {
-    try {
+router.all(
+    "/video",
+    asyncHandler(async (req, res) => {
         res.json({
             status: "success",
             data: await mpegEncodeVideoProfileList(req?.body?.sortField, req?.body?.sortDirection, req?.body?.filters),
         });
-    } catch (error) {
-        console.log(error);
-        res.json({
-            status: "error",
-            message: "Failed to get encode video profiles list",
-        });
-    }
-});
+    })
+);
 
-router.all("/audio", async function (req, res, next) {
-    try {
+router.all(
+    "/audio",
+    asyncHandler(async (req, res) => {
         res.json({
             status: "success",
             data: await mpegEncodeAudioProfileList(req?.body?.sortField, req?.body?.sortDirection, req?.body?.filters),
         });
-    } catch (error) {
-        console.log(error);
-        res.json({
-            status: "error",
-            message: "Failed to get encode audio profiles list",
-        });
-    }
-});
+    })
+);
 
-router.all("/color", async function (req, res, next) {
-    try {
+router.all(
+    "/color",
+    asyncHandler(async (req, res) => {
         res.json({
             status: "success",
             data: await mpegEncodeColorProfileList(req?.body?.sortField, req?.body?.sortDirection, req?.body?.filters),
         });
-    } catch (error) {
-        console.log(error);
-        res.json({
-            status: "error",
-            message: "Failed to get encode color profiles list",
-        });
-    }
-});
+    })
+);
 
 router.post(
     "/video/setcolor/:bitDepth/:chromaSampling",
