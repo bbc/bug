@@ -12,14 +12,14 @@ module.exports = async (videoProfileId, bitrate) => {
     }
     const mpegEncodeVideoProfile = mpegEncodeVideoProfiles.find((e) => e.key === videoProfileId);
     if (!mpegEncodeVideoProfile) {
-        console.log(`encodevideoprofile-setbitrate: profile id ${videoProfileId} not found`);
+        console.log(`profile id ${videoProfileId} not found`);
         return false;
     }
 
     // change values
     mpegEncodeVideoProfile.value.bitrate = parseInt(bitrate);
 
-    console.log(`encodevideoprofile-setbitrate: setting bitrate to ${bitrate} for profile id ${videoProfileId}`);
+    console.log(`setting bitrate to ${bitrate} for profile id ${videoProfileId}`);
 
     // save to device/db
     return (

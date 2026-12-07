@@ -13,7 +13,7 @@ module.exports = async (serviceId, serviceLabel) => {
     }
     const mpegEncoderService = mpegEncoderServices.find((e) => e.key === serviceId);
     if (!mpegEncoderService) {
-        console.log(`mpegencoderservice-rename: service id ${serviceId} not found`);
+        console.log(`service id ${serviceId} not found`);
         return false;
     }
 

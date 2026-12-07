@@ -1,5 +1,3 @@
-"use strict";
-
 const appearXApi = require("@utils/appearx-api");
 const configGet = require("@core/config-get");
 
@@ -18,7 +16,7 @@ module.exports = async (encodeVideoProfile) => {
         });
 
         if (await XApi.connect()) {
-            console.log(`mpegencodevideoprofile-update: updating profile id ${encodeVideoProfile.key}`);
+            console.log(`updating profile id ${encodeVideoProfile.key}`);
             // post value to device
             return await XApi.post({
                 path: "mmi/service_encoderpool/api/jsonrpc",

@@ -12,7 +12,7 @@ module.exports = async (videoProfileId, bitDepth, chromaSampling) => {
     }
     const mpegEncodeVideoProfile = mpegEncodeVideoProfiles.find((e) => e.key === videoProfileId);
     if (!mpegEncodeVideoProfile) {
-        console.log(`encodevideoprofile-setcolor: profile id ${videoProfileId} not found`);
+        console.log(`profile id ${videoProfileId} not found`);
         return false;
     }
 
@@ -30,7 +30,7 @@ module.exports = async (videoProfileId, bitDepth, chromaSampling) => {
     }
 
     console.log(
-        `encodevideoprofile-setbitrate: setting bitDepth to ${bitDepth}, chromaSampling to ${chromaSampling} for profile id ${videoProfileId}`
+        `setting bitDepth to ${bitDepth}, chromaSampling to ${chromaSampling} for profile id ${videoProfileId}`
     );
 
     // save to device/db

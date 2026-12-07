@@ -1,5 +1,3 @@
-"use strict";
-
 const configGet = require("@core/config-get");
 const configPutViaCore = require("@core/config-putviacore");
 
@@ -10,11 +8,11 @@ module.exports = async (serviceId) => {
     }
 
     if (!config.protectedServices.includes(serviceId)) {
-        console.log(`service-unprotect: cannot find service ${serviceId}`);
+        console.log(`cannot find service ${serviceId}`);
         return false;
     }
 
-    console.log(`service-unprotect: unprotecting service ${serviceId}`);
+    console.log(`unprotecting service ${serviceId}`);
 
     config.protectedServices = config.protectedServices.filter((item) => item !== serviceId);
 

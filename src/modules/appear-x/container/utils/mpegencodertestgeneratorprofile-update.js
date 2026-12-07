@@ -18,7 +18,7 @@ module.exports = async (testGeneratorProfile) => {
         });
 
         if (await XApi.connect()) {
-            console.log(`mpegencoderservice-update: updating service id ${testGeneratorProfile.key}`);
+            console.log(`updating service id ${testGeneratorProfile.key}`);
             // post value to device
             return await XApi.post({
                 path: "mmi/service_encoderpool/api/jsonrpc",

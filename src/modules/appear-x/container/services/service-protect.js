@@ -1,5 +1,3 @@
-"use strict";
-
 const configGet = require("@core/config-get");
 const configPutViaCore = require("@core/config-putviacore");
 
@@ -12,10 +10,10 @@ module.exports = async (serviceId) => {
         config.protectedServices = [];
     }
     if (config.protectedServices.includes(serviceId)) {
-        console.log(`mpegencoderservice-protect: service ${serviceId} already protected`);
+        console.log(`service ${serviceId} already protected`);
         return false;
     }
-    console.log(`mpegencoderservice-protect: protecting service ${serviceId}`);
+    console.log(`protecting service ${serviceId}`);
     config.protectedServices.push(serviceId);
     return await configPutViaCore(config);
 };

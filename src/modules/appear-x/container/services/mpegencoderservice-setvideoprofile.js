@@ -11,7 +11,7 @@ module.exports = async (serviceId, videoProfileId) => {
     }
     const mpegEncoderService = mpegEncoderServices.find((e) => e.key === serviceId);
     if (!mpegEncoderService) {
-        console.log(`mpegencoderservice-setvideoprofile: service id ${serviceId} not found`);
+        console.log(`service id ${serviceId} not found`);
         return false;
     }
 

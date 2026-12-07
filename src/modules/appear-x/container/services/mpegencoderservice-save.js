@@ -12,7 +12,7 @@ const dbItemDelete = require("@utils/dbitem-delete");
 module.exports = async (serviceId) => {
     const localdata = await localdataGet(serviceId);
     if (!localdata) {
-        console.log("mpegencoderservice-save: no localdata to save");
+        console.log("no localdata to save");
         return false;
     }
 
@@ -21,7 +21,7 @@ module.exports = async (serviceId) => {
         !(await mpegEncoderServiceUpdate(localdata.encoderService)) ||
         !(await dbItemUpdate("mpegEncoderServices", [localdata.encoderService]))
     ) {
-        console.log("mpegencoderservice-save: failed to update mpeg service");
+        console.log("failed to update mpeg service");
         return false;
     }
 
@@ -30,7 +30,7 @@ module.exports = async (serviceId) => {
         !(await mpegEncodeVideoProfileUpdate(localdata.videoProfile)) ||
         !(await dbItemUpdate("mpegEncodeVideoProfiles", [localdata.videoProfile]))
     ) {
-        console.log("mpegencoderservice-save: failed to update video profile");
+        console.log("failed to update video profile");
         return false;
     }
 
@@ -39,7 +39,7 @@ module.exports = async (serviceId) => {
         !(await mpegTestGeneratorProfileProfileUpdate(localdata.testGeneratorProfile)) ||
         !(await dbItemUpdate("mpegEncodeTestGeneratorProfiles", [localdata.testGeneratorProfile]))
     ) {
-        console.log("mpegencoderservice-save: failed to update test generator profile");
+        console.log("failed to update test generator profile");
         return false;
     }
 
@@ -50,7 +50,7 @@ module.exports = async (serviceId) => {
         !(await dbItemUpdate("mpegIpOutputs", localdata.outputs, true)) ||
         !(await dbItemDelete("mpegIpOutputs", idsToDelete))
     ) {
-        console.log("mpegencoderservice-save: failed to update mpeg outputs");
+        console.log("failed to update mpeg outputs");
         return false;
     }
 

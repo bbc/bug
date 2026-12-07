@@ -19,7 +19,7 @@ module.exports = async (encoderService) => {
         });
 
         if (await XApi.connect()) {
-            console.log(`mpegencoderservice-update: updating service id ${encoderService.key}`);
+            console.log(`updating service id ${encoderService.key}`);
             // post value to device
             return await XApi.post({
                 path: "mmi/service_encoderpool/api/jsonrpc",

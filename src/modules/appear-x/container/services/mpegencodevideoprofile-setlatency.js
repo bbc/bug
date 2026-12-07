@@ -12,7 +12,7 @@ module.exports = async (videoProfileId, latency) => {
     }
     const mpegEncodeVideoProfile = mpegEncodeVideoProfiles.find((e) => e.key === videoProfileId);
     if (!mpegEncodeVideoProfile) {
-        console.log(`encodevideoprofile-setlatency: profile id ${videoProfileId} not found`);
+        console.log(`profile id ${videoProfileId} not found`);
         return false;
     }
 
@@ -31,7 +31,7 @@ module.exports = async (videoProfileId, latency) => {
         mpegEncodeVideoProfile.value.gop.maxBframes = 0;
     }
 
-    console.log(`encodevideoprofile-setlatency: setting latency to ${latency} for profile id ${videoProfileId}`);
+    console.log(`setting latency to ${latency} for profile id ${videoProfileId}`);
 
     // save to device/db
     return (

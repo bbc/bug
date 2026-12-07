@@ -1,5 +1,3 @@
-"use strict";
-
 const appearXApi = require("@utils/appearx-api");
 const configGet = require("@core/config-get");
 const inputServiceKeysGet = require("@services/inputservicekeys-get");
@@ -24,11 +22,11 @@ module.exports = async (encoderService, outputs) => {
             // sort outputs into slots
             const outputsBySlot = {};
 
-            for (let eachOutput of outputs) {
-                if (!outputsBySlot[eachOutput["slot"]]) {
-                    outputsBySlot[eachOutput["slot"]] = [];
+            for (const eachOutput of outputs) {
+                if (!outputsBySlot[eachOutput.slot]) {
+                    outputsBySlot[eachOutput.slot] = [];
                 }
-                outputsBySlot[eachOutput["slot"]].push(eachOutput);
+                outputsBySlot[eachOutput.slot].push(eachOutput);
             }
 
             // so ... this is a little more complex than I first thought. We need to compare this updated list to the existing, and
@@ -54,7 +52,7 @@ module.exports = async (encoderService, outputs) => {
 
             // update/add outputs
             for (const [cardIndex, eachObject] of Object.entries(outputsBySlot)) {
-                console.log(`mpegencoderoutputs-update: updating outputs on card ${cardIndex}`);
+                console.log(`updating outputs on card ${cardIndex}`);
 
                 // post value to device
                 if (
@@ -79,7 +77,7 @@ module.exports = async (encoderService, outputs) => {
             // delete any remaining
             for (const [cardIndex, outputIdArray] of Object.entries(outputIdsToDeleteByCard)) {
                 console.log(
-                    `mpegencoderoutputs-update: deleting ${outputIdArray.length} output(s) on card ${cardIndex}`
+                    `deleting ${outputIdArray.length} output(s) on card ${cardIndex}`
                 );
 
                 // post value to device
