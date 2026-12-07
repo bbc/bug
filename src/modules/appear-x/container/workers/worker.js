@@ -1,5 +1,5 @@
 const { parentPort, workerData } = require("node:worker_threads");
-const register = require("module-alias/register");
+require("module-alias/register");
 const mongoDb = require("@core/mongo-db");
 const mongoCollection = require("@core/mongo-collection");
 const mongoSingle = require("@core/mongo-single");
@@ -28,6 +28,7 @@ const main = async () => {
 
     workerTaskManager({
         tasks: [
+            { name: "heartbeat", seconds: 5 },
             { name: "alarms", seconds: 5 },
             { name: "chassis", seconds: 30 },
             { name: "mpegencode", seconds: 5, delay: 2 },

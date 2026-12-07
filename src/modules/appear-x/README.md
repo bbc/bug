@@ -42,6 +42,10 @@ This module follows BUG’s standard capabilities model. For more information, s
 - we recommend adding a specific 'BUG' user with write (but not admin) privileges
 - BUG assumes that you have a separate video profile defined for each encode and decode service. Sharing them between services will get confusing ...
 
+## Status Checks
+
+The status endpoint checks for fresh chassis data and a worker heartbeat. The worker refreshes its Appear X API session every 5 seconds and records a heartbeat after a successful refresh. If no successful heartbeat is recorded for 15 seconds, the module reports a critical status.
+
 ---
 
 ## Troubleshooting

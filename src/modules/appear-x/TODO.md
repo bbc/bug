@@ -10,7 +10,6 @@
 - add protectedservices feature
 - use a hashed id to ignore localdata when device changes
 - errors relating to endpoints should show against the item in the UI, not globally
-- add heartbeat status check and worker task
 
 ## Review: What Is Already in Place
 
