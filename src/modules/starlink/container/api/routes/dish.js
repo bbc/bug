@@ -4,15 +4,26 @@ const asyncHandler = require("express-async-handler");
 const dishReboot = require("@services/dish-reboot");
 const dishStow = require("@services/dish-stow");
 const dishUnstow = require("@services/dish-unstow");
-const dishStats = require("@services/dish-stats");
+const dishDiagnostics = require("@services/dish-diagnostics");
 const dishStatus = require("@services/dish-status");
+const dishLocation = require("@services/dish-location");
 
 router.get(
-    "/status",
+    "/diagnostics",
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await dishStatus(),
+            data: await dishDiagnostics(),
+        });
+    })
+);
+
+router.get(
+    "/location",
+    asyncHandler(async (req, res) => {
+        res.json({
+            status: "success",
+            data: await dishLocation(),
         });
     })
 );
@@ -48,9 +59,9 @@ router.get(
 );
 
 router.get(
-    "/stats/:start/:end",
+    "/status/:start/:end",
     asyncHandler(async (req, res) => {
-        const result = await dishStats(parseInt(req.params.start), parseInt(req.params.end));
+        const result = await dishStatus(parseInt(req.params.start), parseInt(req.params.end));
         res.json({
             status: result ? "success" : "failure",
             data: result,

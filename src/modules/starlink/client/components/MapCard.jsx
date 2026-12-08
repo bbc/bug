@@ -16,8 +16,8 @@ const markerIcon = new Leaflet.Icon({
 export default function MapCard({ panelId }) {
     const stats = useApiPoller({
         polling: true,
-        url: "test",
-        interval: 20,
+        url: `/container/${panelId}/dish/location`,
+        interval: 10000,
     });
 
     const [location, setLocation] = useState({ lon: -0.213643, lat: 51.288425 });
@@ -38,21 +38,29 @@ export default function MapCard({ panelId }) {
                     id="map-wrapper"
                     style={{ paddingBottom: "0.75em", height: "100%", width: "100%", position: "relative" }}
                 >
-                    <MapContainer
-                        key={panelId}
-                        style={{ height: "100%", width: "100%" }}
-                        center={[location.lat, location.lon]}
-                        zoom={16}
-                    >
-                        <TileLayer
-                            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                        />
+                    {stats.data ? (
+                        <MapContainer
+                            key={panelId}
+                            style={{ height: "100%", width: "100%" }}
+                            center={[location.lat, location.lon]}
+                            zoom={16}
+                        >
+                            <TileLayer
+                                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                            />
 
-                        <Marker icon={markerIcon} draggable={false} position={{ lat: location.lat, lng: location.lon }}>
-                            Dish Name
-                        </Marker>
-                    </MapContainer>
+                            <Marker
+                                icon={markerIcon}
+                                draggable={false}
+                                position={{ lat: location.lat, lng: location.lon }}
+                            >
+                                Dish Name
+                            </Marker>
+                        </MapContainer>
+                    ) : (
+                        <div>Location not available</div>
+                    )}
                 </div>
             </CardContent>
         </BugCard>

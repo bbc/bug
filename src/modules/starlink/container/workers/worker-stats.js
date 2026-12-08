@@ -28,16 +28,15 @@ const main = async () => {
     try {
         await mongoDb.connect(workerData.id);
 
-        const starlinkStats = await mongoCollection("stats");
-        const starlinkHistory = await mongoCollection("history");
+        const starlinkStatusCollection = await mongoCollection("status");
+        const starlinkHistoryCollection = await mongoCollection("history");
 
-        await starlinkStats.deleteMany({});
-        await starlinkHistory.deleteMany({});
+        await starlinkStatusCollection.deleteMany({});
+        await starlinkHistoryCollection.deleteMany({});
         await mongoSingle.clear("location");
-        await mongoSingle.clear("status");
+        await mongoSingle.clear("diagnostics");
 
         const starlinkClient = new starlink(workerData.address, workerData.port);
-        await starlinkClient.connect();
 
         let writeApi;
         if (workerData.telemetry) {
@@ -62,49 +61,91 @@ const main = async () => {
             logger.info("Collecting Starlink stats...");
 
             const starlinkStatus = await starlinkClient.getStatus();
-            const starlinkStats = await starlinkClient.getStats();
+            const starlinkDiagnostics = await starlinkClient.getDiagnostics();
             const starlinkHistory = await starlinkClient.getHistory();
-            const starlinkLocation = await starlinkClient.getLocation();
 
-            console.log(starlinkStatus);
+            let starlinkLocation = undefined;
+            try {
+                starlinkLocation = await starlinkClient.getLocation();
+            } catch (error) {
+                logger.info("Starlink terminal location not available on this hardware model");
+                logger.debug(error);
+            }
 
             if (writeApi) {
                 writeApi.writePoint(
                     new Point("starlink-status")
-                        .tag("hardwareVersion", starlinkStatus?.hardware?.version || "unknown")
-                        .tag("hardwareDishId", starlinkStatus?.hardware?.dishId || "unknown")
-                        .tag("hardwareVersion", starlinkStatus?.hardware?.version || "unknown")
-                        .intField("uptime", starlinkStatus.uptime)
-                        .intField("popPingLatencyMs", starlinkStatus.popPingLatencyMs)
+                        .tag("hardwareDishId", starlinkStatus?.hardware?.id || "unknown")
+                        .tag("hardwareVersion", starlinkStatus?.deviceInfo?.hardwareVersion || "unknown")
+                        .tag("softwareVersion", starlinkStatus?.deviceInfo?.softwareVersion || "unknown")
+                        .tag("countryCode", starlinkStatus?.deviceInfo?.countryCode || "unknown")
+                        .intField("uptime", starlinkStatus.deviceState.uptimeS)
+                        .intField("snr", starlinkStatus.snr)
                         .intField("downlinkThroughputBps", starlinkStatus.downlinkThroughputBps)
                         .intField("uplinkThroughputBps", starlinkStatus.uplinkThroughputBps)
-                        .intField("popPingDropRate", starlinkStatus.popPingDropRate)
+                        .intField("popPingLatencyMs", starlinkStatus.popPingLatencyMs)
                         .intField("fractionObstructed", starlinkStatus.fractionObstructed)
-                        .stringField("state", starlinkStatus.state)
+                        .intField("timeToFirstNonemptySlot", starlinkStatus.secondsToFirstNonemptySlot)
                 );
 
                 writeApi.writePoint(
-                    new Point("starlink-stats")
-                        .tag("hardwareVersion", starlinkStatus?.hardware?.version || "unknown")
-                        .tag("hardwareDishId", starlinkStatus?.hardware?.dishId || "unknown")
-                        .tag("hardwareVersion", starlinkStatus?.hardware?.version || "unknown")
-                        .intField("pingLatencyMs", starlinkStats?.pingStats?.latencyMs)
-                        .intField("pingDropRate", starlinkStats?.pingStats?.dropRate)
-                        .intField("pingJitterMs", starlinkStats?.pingStats?.jitterMs)
-                        .intField("throughputDownloadBps", starlinkStats?.throughputStats?.downloadBps)
-                        .intField("throughputUploadBps", starlinkStats?.throughputStats?.uploadBps)
+                    new Point("starlink-diagnostics")
+                        .tag("hardwareDishId", starlinkStatus?.id || "unknown")
+                        .tag("hardwareVersion", starlinkStatus?.hardwareVersion || "unknown")
+                        .tag("softwareVersion", starlinkStatus?.hardwareVersion || "unknown")
+                        .tag("countryCode", starlinkStatus?.deviceInfo?.countryCode || "unknown")
+                        .intField("utcOffsetS", starlinkDiagnostics?.utcOffsetS)
+                        .booleanField("stowed", starlinkDiagnostics?.stowed)
+                        .floatField(
+                            "alignment.boresightAzimuthDeg",
+                            starlinkDiagnostics?.alignmentStats?.boresightAzimuthDeg
+                        )
+                        .floatField(
+                            "alignment.boresightElevationDeg",
+                            starlinkDiagnostics?.alignmentStats?.boresightElevationDeg
+                        )
+                        .floatField(
+                            "alignment.desiredBoresightAzimuthDeg",
+                            starlinkDiagnostics?.alignmentStats?.desiredBoresightAzimuthDeg
+                        )
+                        .floatField(
+                            "alignment.desiredBoresightElevationDeg",
+                            starlinkDiagnostics?.alignmentStats?.desiredBoresightElevationDeg
+                        )
+                        .booleanField("alerts.dishIsHeating", starlinkDiagnostics?.alerts?.dishIsHeating)
+                        .booleanField("alerts.dishThermalThrottle", starlinkDiagnostics?.alerts?.dishThermalThrottle)
+                        .booleanField("alerts.dishThermalShutdown", starlinkDiagnostics?.alerts?.dishThermalShutdown)
+                        .booleanField(
+                            "alerts.powerSupplyThermalThrottle",
+                            starlinkDiagnostics?.alerts?.powerSupplyThermalThrottle
+                        )
+                        .booleanField("alerts.motorsStuck", starlinkDiagnostics?.alerts?.motorsStuck)
+                        .booleanField("alerts.mastNotNearVertical", starlinkDiagnostics?.alerts?.mastNotNearVertical)
+                        .booleanField("alerts.slowEthernetSpeeds", starlinkDiagnostics?.alerts?.slowEthernetSpeeds)
+                        .booleanField(
+                            "alerts.softwareInstallPending",
+                            starlinkDiagnostics?.alerts?.softwareInstallPending
+                        )
+                        .booleanField(
+                            "alerts.movingTooFastForPolicy",
+                            starlinkDiagnostics?.alerts?.movingTooFastForPolicy
+                        )
+                        .booleanField("alerts.obstructed", starlinkDiagnostics?.alerts?.obstructed)
                 );
             }
 
-            await mongoSingle.set("location", starlinkLocation);
-            await mongoSingle.set("status", starlinkStatus);
+            if (starlinkLocation) {
+                await mongoSingle.set("location", starlinkLocation);
+            }
 
-            await starlinkStats.insertOne({
+            await mongoSingle.set("diagnostics", starlinkDiagnostics);
+
+            await starlinkStatusCollection.insertOne({
                 timestamp: new Date(),
-                ...starlinkStats,
+                ...starlinkStatus,
             });
 
-            await starlinkHistory.insertOne({
+            await starlinkHistoryCollection.insertOne({
                 timestamp: new Date(),
                 ...starlinkHistory,
             });

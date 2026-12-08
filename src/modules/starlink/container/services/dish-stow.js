@@ -8,6 +8,7 @@ module.exports = async (id) => {
     try {
         const config = await configGet();
         const starlinkClient = new starlink(config.address, config.port);
+        await starlinkClient.stow();
         logger.info(`stowing dish ${config.address}:${config.port}`);
         return true;
     } catch (err) {

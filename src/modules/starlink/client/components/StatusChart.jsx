@@ -2,7 +2,7 @@ import BugCard from "@core/BugCard";
 import { CardContent, CardHeader } from "@mui/material";
 import BugTrafficChart from "@core/BugTrafficChart";
 
-export default function StatsChart({ panelId }) {
+export default function StatusChart({ panelId }) {
     return (
         <BugCard>
             <CardHeader title={"Performance History"} />
@@ -14,7 +14,7 @@ export default function StatsChart({ panelId }) {
                     },
                 }}
             >
-                <BugTrafficChart url={`/container/${panelId}/dish/stats`} />
+                <BugTrafficChart url={`/container/${panelId}/dish/status`} />
             </CardContent>
         </BugCard>
     );

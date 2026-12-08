@@ -8,6 +8,7 @@ module.exports = async (id) => {
     try {
         const config = await configGet();
         const starlinkClient = new starlink(config.address, config.port);
+        await starlinkClient.reboot();
         logger.info(`rebooting dish ${config.address}:${config.port}`);
         return true;
     } catch (err) {

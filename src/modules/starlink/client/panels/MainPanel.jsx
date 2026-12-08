@@ -1,7 +1,6 @@
-import React from "react";
-import StatusCard from "../components/StatusCard";
+import StatusChart from "../components/StatusChart";
 import MapCard from "../components/MapCard";
-import StatsChart from "../components/StatsChart";
+import DiagnosticsCard from "../components/DiagnosticsCard";
 import { Grid } from "@mui/material";
 
 export default function MainPanel({ panelId }) {
@@ -11,10 +10,10 @@ export default function MainPanel({ panelId }) {
                 <MapCard panelId={panelId} />
             </Grid>
             <Grid size={{ md: 6, xs: 12 }} sx={{ padding: "8px" }}>
-                <StatusCard panelId={panelId} />
+                <DiagnosticsCard panelId={panelId} />
             </Grid>
             <Grid size={{ xs: 12 }} sx={{ padding: "8px" }}>
-                <StatsChart panelId={panelId} />
+                <StatusChart panelId={panelId} />
             </Grid>
         </Grid>
     );
