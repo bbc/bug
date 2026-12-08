@@ -8,6 +8,35 @@ The Appear UI can be fiddly to use, and difficult to adjust quickly. With this m
 
 ![Screenshot](./assets/screenshot.png)
 
+## API Migration Targets
+
+The planned migration targets the following Appear API package versions:
+
+| Package | Version |
+| ------- | ------- |
+| Xger (H.264/H.265 encoding) | 2.62 |
+| hipTsEnc | 1.14 |
+| hipTsDec | 1.10 |
+| ipGateway | 1.56 |
+| mmi | 5.1 |
+| sdi | 1.28 |
+
+These are migration targets, not verified support claims. The current module uses older API versions and does not directly use every package listed.
+
+## Device Tests
+
+These optional, read-only Jest checks connect to a real device and request chassis information, chassis settings and active alarms using MMI 5.1; IP interfaces and outputs using ipGateway 1.56; and encoder profiles, services and status using Xger 2.62. They also request board 4.0 input services using the worker's existing board endpoint, which has not yet been verified on a device. Device tests cover only fields and values BUG uses. They exercise the chassis, alarm, encoder-status and encoder workers and their consumers with device data. Encoder edit and save services use mocked writes and persistence; device write payloads and UI interactions are not tested.
+
+The worker tests feed target-version responses into the current worker logic; they do not test its older production API versions or session refresh. Empty lists pass; they do not prove a card, interface, alarm or encoder configuration has been tested. Unexercised cases are reported in the test output. These tests do not run in CI or as part of the normal module tests.
+
+From the repository root, with Docker running and network access to the device:
+
+```sh
+npm run test:device -- appear-x
+```
+
+The command builds the module test image and runs the checks interactively. Enter the device address, username and password when prompted, before Jest starts its tests. The password is not echoed or saved; the session token is passed to the tests through the Jest process environment. The existing API client accepts unverified HTTPS certificates, so use a trusted network. A failure returns a non-zero exit code.
+
 ## Configuration
 
 | Field               | Default Value                                                                                                       | Description                                                              |
