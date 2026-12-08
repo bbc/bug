@@ -88,11 +88,9 @@ test("reads encoder data for the worker and its consumers", async () => {
             runTaskExclusive: (task) => task(),
             refreshSession: async () => true,
             post: async ({ path, method, params }) => {
-                const encoderMethod = method === "Xger:2.62/videoProfile/GetVideoProfiles"
-                    ? "videoProfile/GetVideoProfiles"
-                    : method.startsWith("Xger:2.31/") && method.slice("Xger:2.31/".length);
+                const encoderMethod = method.startsWith("Xger:2.65/") && method.slice("Xger:2.65/".length);
                 if (path === "mmi/service_encoderpool/api/jsonrpc" && encoderMethods.includes(encoderMethod)) {
-                    const result = await read(path, `Xger:2.62/${encoderMethod}`, params);
+                    const result = await read(path, method, params);
                     expect(result && Object.hasOwn(result, "data")).toBe(true);
                     if (encoderMethod !== "vancProfile/GetVancProfiles") expect(Array.isArray(result.data)).toBe(true);
                     responses.set(encoderMethod, result.data);

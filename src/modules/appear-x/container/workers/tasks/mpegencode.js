@@ -9,37 +9,37 @@ module.exports = async ({ api, mongoSingle }) =>
 
             const mpegEncodeAudioProfiles = await api.post({
                 path: "mmi/service_encoderpool/api/jsonrpc",
-                method: "Xger:2.31/audioProfile/GetAudioProfiles",
+                method: "Xger:2.65/audioProfile/GetAudioProfiles",
             });
             await mongoSingle.set("mpegEncodeAudioProfiles", mpegEncodeAudioProfiles?.data, 60);
 
             const mpegEncodeVideoProfiles = await api.post({
                 path: "mmi/service_encoderpool/api/jsonrpc",
-                method: "Xger:2.62/videoProfile/GetVideoProfiles",
+                method: "Xger:2.65/videoProfile/GetVideoProfiles",
             });
             await mongoSingle.set("mpegEncodeVideoProfiles", mpegEncodeVideoProfiles?.data, 60);
 
             const mpegEncodeColorProfiles = await api.post({
                 path: "mmi/service_encoderpool/api/jsonrpc",
-                method: "Xger:2.31/colorProfile/GetColorProfiles",
+                method: "Xger:2.65/colorProfile/GetColorProfiles",
             });
             await mongoSingle.set("mpegEncodeColorProfiles", mpegEncodeColorProfiles?.data, 60);
 
             const mpegEncodeVancProfiles = await api.post({
                 path: "mmi/service_encoderpool/api/jsonrpc",
-                method: "Xger:2.31/vancProfile/GetVancProfiles",
+                method: "Xger:2.65/vancProfile/GetVancProfiles",
             });
             await mongoSingle.set("mpegEncodeVancProfiles", mpegEncodeVancProfiles?.data, 60);
 
             const mpegEncodeTestGeneratorProfiles = await api.post({
                 path: "mmi/service_encoderpool/api/jsonrpc",
-                method: "Xger:2.31/testGeneratorProfile/GetTestGeneratorProfiles",
+                method: "Xger:2.65/testGeneratorProfile/GetTestGeneratorProfiles",
             });
             await mongoSingle.set("mpegEncodeTestGeneratorProfiles", mpegEncodeTestGeneratorProfiles?.data, 60);
 
             const mpegEncoderServices = await api.post({
                 path: "mmi/service_encoderpool/api/jsonrpc",
-                method: "Xger:2.31/coderService/GetCoderServices",
+                method: "Xger:2.65/coderService/GetCoderServices",
             });
             await mongoSingle.set("mpegEncoderServices", mpegEncoderServices?.data, 60);
 

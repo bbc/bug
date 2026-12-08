@@ -121,8 +121,8 @@ module.exports = async () => {
                     audios:
                         es?.value?.audios?.map((audio) => {
                             return {
-                                codec: audio?.main?.source?.embedded?.codec,
-                                channel: audio?.main?.source?.embedded?.channel,
+                                codec: audio?.main?.source?.embedded?.codec?.value,
+                                channel: audio?.main?.source?.embedded?.channels?.channels?.[0]?.channel,
                                 passthrough: audio?.main?.passthrough,
                                 audioProfile: audio?.main?.profile?.id?.value,
                             };

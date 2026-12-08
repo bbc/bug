@@ -68,7 +68,7 @@ test("reads chassis data for its consumers", async () => {
                         expect(typeof entry?.key).toBe("string");
                         expect(typeof entry?.value?.name).toBe("string");
                         expect(typeof entry?.value?.label).toBe("string");
-                        expect(typeof entry?.value?.ipwv4?.ipAddress).toBe("string");
+                        expect(typeof entry?.value?.ipv4?.ipAddress).toBe("string");
                     }
                     interfaces.push(...result.data);
                     return result;

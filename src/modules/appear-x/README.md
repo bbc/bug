@@ -14,7 +14,7 @@ Appear maintains backwards compatibility between API versions. Ensure your devic
 
 | Package | Minimum version |
 | ------- | --------------- |
-| Xger (H.264/H.265 encoding) | 2.62 |
+| Xger (H.264/H.265 encoding) | 2.65 |
 | hipTsEnc | 1.14 |
 | hipTsDec | 1.10 |
 | ipGateway | 1.56 |
@@ -27,9 +27,9 @@ These are API package versions, not firmware version numbers. Device tests do no
 
 Run `npm run test:device -- appear-x` and enter the device address, username and password when prompted. The password is not saved; the session token is passed to the tests through the Jest process environment. The Appear API client accepts unverified HTTPS certificates, so use a trusted network.
 
-These read-only checks request chassis information, chassis settings and active alarms using MMI 5.1; IP interfaces and outputs using ipGateway 1.56; and encoder profiles, services and status using Xger 2.62. They also request board 4.0 input services using the worker's existing board endpoint, which has not yet been verified on a device.
+These read-only checks request chassis information, chassis settings and active alarms using MMI 5.1; IP interfaces and outputs using ipGateway 1.56; and encoder profiles, services and status using Xger 2.65. They also request board 4.0 input services using the worker's existing board endpoint, which has not yet been verified on a device.
 
-The tests exercise the chassis, alarm, encoder-status and encoder workers and their consumers with device data. Encoder edit and save services use mocked writes and persistence; device write payloads and UI interactions are not tested. The encoder configuration worker test feeds target-version responses into current worker logic, so it does not test its older production API versions. Session refresh is not tested. Passing checks do not prove full BUG compatibility.
+The tests exercise the chassis, alarm, encoder-status and encoder workers and their consumers with device data. Encoder edit and save services use mocked writes and persistence; device write payloads and UI interactions are not tested. Session refresh is not tested. Passing checks do not prove full BUG compatibility.
 
 ## Configuration
 
@@ -66,7 +66,8 @@ This module follows BUG’s standard capabilities model. For more information, s
 - BUG assumes that you have a separate video profile defined for each encode and decode service. Sharing them between services will get confusing ...
 - CBR video bitrate can be changed in BUG. CVBR average bitrate is displayed, but bitrate changes must be made in the Appear UI.
 - Protecting a service makes its BUG controls read-only. This is a UI safeguard only; API requests and the Appear UI can still change it.
-- Adding audio or selecting an encoding source requires an audio profile. BUG initially selects the first available profile; you can choose another in the audio controls.
+- BUG adds audio as PCM passthrough using an unused SDI channel pair. Selecting an encoding source requires an audio profile; BUG uses the current profile or the first available one.
+- BUG edits standard SDI audio pairs at normal or low latency. Custom mappings, backup audio, IP audio and other unsupported configurations are read-only; manage them in the Appear UI. Available codec and profile combinations also depend on device hardware.
 - Configure and select each service's test generator profile in the Appear UI before using its test generator controls in BUG. BUG cannot change or clear the selected test generator profile.
 - Pending encoder edits are discarded when the worker restarts. BUG does not detect conflicting changes made in the Appear UI before saving.
 

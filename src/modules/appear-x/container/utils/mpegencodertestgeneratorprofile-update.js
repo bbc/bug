@@ -22,7 +22,7 @@ module.exports = async (testGeneratorProfile) => {
         logger.info(`Updating test generator profile ${testGeneratorProfile.key}`);
         const result = await XApi.post({
             path: "mmi/service_encoderpool/api/jsonrpc",
-            method: "Xger:2.31/testGeneratorProfile/SetTestGeneratorProfiles",
+            method: "Xger:2.65/testGeneratorProfile/SetTestGeneratorProfiles",
             params: {
                 data: [testGeneratorProfile],
             },

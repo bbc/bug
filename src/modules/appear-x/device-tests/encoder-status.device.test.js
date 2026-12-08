@@ -29,7 +29,7 @@ async function read(method, params = {}) {
 }
 
 test("reads encoder status for the status service", async () => {
-    const services = await read("Xger:2.62/coderService/GetCoderServices");
+    const services = await read("Xger:2.65/coderService/GetCoderServices");
     expect(Array.isArray(services?.data)).toBe(true);
     for (const service of services.data) {
         expect(typeof service?.key).toBe("string");
@@ -47,7 +47,7 @@ test("reads encoder status for the status service", async () => {
             refreshSession: async () => true,
             post: async ({ path, method, params }) => {
                 expect(path).toBe("mmi/service_encoderpool/api/jsonrpc");
-                expect(method).toBe("Xger:2.62/serviceStatus/GetServiceStatus");
+                expect(method).toBe("Xger:2.65/serviceStatus/GetServiceStatus");
                 expect(params.query).toEqual(services.data.map((service) => ({
                     id: service.key,
                     slot: service.value.slot,

@@ -22,7 +22,7 @@ module.exports = async (encoderService) => {
         logger.info(`Updating encoder service ${encoderService.key}`);
         const result = await XApi.post({
             path: "mmi/service_encoderpool/api/jsonrpc",
-            method: "Xger:2.31/coderService/SetCoderServices",
+            method: "Xger:2.65/coderService/SetCoderServices",
             params: {
                 data: [encoderService],
             },

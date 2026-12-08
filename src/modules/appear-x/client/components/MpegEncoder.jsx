@@ -67,32 +67,64 @@ export default function MpegEncoder({ panelId, serviceId }) {
     };
 
     const onAudioAdd = async () => {
-        const profileId = audioProfiles?.data?.[0]?.id;
-        if (!profileId) {
-            sendAlert("Cannot add audio: no audio profile is available.", { variant: "error" });
+        const service = codecdata.encoderService.value;
+        if (!service.video?.source?.sdi || !["NORMAL", "LOW"].includes(codecdata.videoProfile?.value?.latency)) {
+            sendAlert("Cannot add audio for this configuration. Use the Appear UI instead.", { variant: "error" });
             return;
         }
-        const clonedCodecData = { ...codecdata };
+        const components = service.audios.flatMap((audio) => [audio.main, audio.backup?.value].filter(Boolean));
+        if (components.some((component) =>
+            !Number.isInteger(component.uid) ||
+            !Number.isInteger(component.destination?.ts?.pid) ||
+            !Array.isArray(component.source?.embedded?.channels?.channels) ||
+            component.source.embedded.channels.channels.some((channel) =>
+                !Number.isInteger(channel.channel) || channel.audioEssenceId?.value
+            )
+        )) {
+            sendAlert("Cannot determine available audio channels or PIDs. Use the Appear UI instead.", {
+                variant: "error",
+            });
+            return;
+        }
+        const usedChannels = new Set(components.flatMap((component) =>
+            component.source.embedded.channels.channels.map((channel) => channel.channel)
+        ));
+        const channel = Array.from({ length: 8 }, (_, i) => i * 2 + 1)
+            .find((first) => !usedChannels.has(first) && !usedChannels.has(first + 1));
+        const pid = Math.max(200, ...components.map((component) => component.destination.ts.pid)) + 1;
+        if (!channel || pid > 8190) {
+            sendAlert("No audio channel pair or PID is available. Use the Appear UI instead.", { variant: "error" });
+            return;
+        }
+        const uid = Math.max(-1, ...components.map((component) => component.uid)) + 1;
+        const clonedCodecData = structuredClone(codecdata);
         clonedCodecData.encoderService.value.audios.push({
             main: {
-                uid: 0,
+                uid,
                 source: {
                     embedded: {
-                        codec: "PCM",
-                        channel: clonedCodecData.encoderService.value.audios.length * 2 + 1,
-                        dolbyEProgNum: {},
+                        codec: { value: "PCM" },
+                        channels: {
+                            channels: [
+                                { channel, audioEssenceId: {} },
+                                { channel: channel + 1, audioEssenceId: {} },
+                            ],
+                            isCustom: false,
+                        },
+                        depdec: {},
                         channelMode: { value: "STEREO" },
-                        channelMapping: { value: "LR" },
-                        audioEssenceId: {},
+                        channelMapping: {},
+                        componentPriorityList: {},
                     },
                 },
                 numAuPerPes: {},
                 lipSyncAdjustment: {},
+                latencyAdjustment: {},
                 levelAdjustment: {},
                 loudness: {},
-                passthrough: false,
-                profile: { id: { value: profileId }, cpy: {} },
-                destination: { ts: { language: "eng", pid: 201, audioType: "UNDEFINED" } },
+                passthrough: true,
+                profile: { id: {}, cpy: {} },
+                destination: { ts: { language: "eng", pid, audioType: "UNDEFINED" } },
             },
             backup: {},
         });
