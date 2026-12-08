@@ -89,8 +89,10 @@ bugApi.use("/api/documentation", documentation);
 
 if (nodeEnv === "production") {
     const root = path.join(__dirname, "..", "..", "client", "dist");
-
-    bugApi.use(express.static(root));
+    bugApi.use(express.static(root, {
+        maxAge: '1d',
+        immutable: true
+    }));
 
     // serve favicon from dist
     bugApi.use(favicon(path.join(root, "icons", "favicon.ico")));
@@ -106,7 +108,6 @@ else {
         favicon(path.join(__dirname, "..", "..", "client", "public", "icons", "favicon.ico"))
     );
 }
-
 
 // error handling
 bugApi.use((req, res, next) => {
