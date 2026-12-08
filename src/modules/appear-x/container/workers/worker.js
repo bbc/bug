@@ -15,6 +15,9 @@ parentPort.postMessage({
 const main = async () => {
     await mongoDb.connect(workerData.id);
 
+    const localdataCollection = await mongoCollection("localdata");
+    await localdataCollection.deleteMany({});
+
     const api = new appearXApi({
         host: workerData.address,
         username: workerData.username,
@@ -22,9 +25,6 @@ const main = async () => {
     });
 
     await api.connect();
-
-    const localdataCollection = await mongoCollection("localdata");
-    await localdataCollection.deleteMany({});
 
     workerTaskManager({
         tasks: [
