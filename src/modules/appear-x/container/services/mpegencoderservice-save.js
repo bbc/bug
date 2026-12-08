@@ -20,12 +20,42 @@ module.exports = async (serviceId) => {
     let deviceWriteInProgress = false;
     const completed = [];
     try {
+        const { validBitrate, validFormat } = await import("../utils/mpeg-video-constraints.mjs");
         const localdata = await localdataGet(serviceId);
         if (!localdata) {
             throw new Error("No pending changes to save");
         }
         if (!Array.isArray(localdata.outputs)) {
             throw new Error("Output data is missing from the pending changes; revert changes and try again");
+        }
+        const profiles = await mongoSingle.get("mpegEncodeVideoProfiles");
+        const original = profiles?.find((profile) => profile.key === localdata.videoProfile?.key)?.value;
+        const pending = localdata.videoProfile?.value;
+        if (!original || !pending) {
+            throw new Error("Video profile is unavailable; revert changes and try again");
+        }
+        const constraintFields = (profile) => ({
+            codec: profile.codec,
+            latency: profile.latency,
+            resolution: {
+                vertical: profile.resolution?.vertical,
+                horizontal: profile.resolution?.horizontal,
+                fps: profile.resolution?.fps,
+                scan: profile.resolution?.scan,
+            },
+            level: profile.cparams?.hevc?.level,
+            tier: profile.cparams?.hevc?.tier,
+            gop: profile.gop?.structure,
+            bitrate: profile.bitrate,
+        });
+        if (!isDeepStrictEqual(constraintFields(original), constraintFields(pending))) {
+            if (pending.resolution?.vertical === "V_2160" &&
+                (original.resolution?.vertical !== "V_2160" || pending.resolution.fps !== original.resolution?.fps)) {
+                throw new Error("UHD hardware support is unknown; use the Appear UI");
+            }
+            if (!validFormat(pending) || !validBitrate(pending)) {
+                throw new Error("Video format or bitrate is not supported for this configuration; adjust it or use the Appear UI");
+            }
         }
 
         const { inputServiceKeys, outputServiceKeys, outputsKnown } = await inputServiceSourcesGet(localdata.encoderService);

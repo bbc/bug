@@ -79,6 +79,7 @@ function outputReferences(output) {
 }
 
 test("reads encoder data for the worker and its consumers", async () => {
+    const { bitrateRange, setLatency, validBitrate } = await import("../utils/mpeg-video-constraints.mjs");
     const chassis = await read("mmi/api/jsonrpc", "mmi:5.1/cards/GetChassisInfo");
     expect(Array.isArray(chassis?.data?.cards)).toBe(true);
     for (const card of chassis.data.cards) {
@@ -391,12 +392,16 @@ test("reads encoder data for the worker and its consumers", async () => {
             }
             readOnlySaveChecks++;
         }
-        if (bitrate.mode === "CBR") {
+        const range = bitrateRange(detail.videoProfile.value);
+        const testBitrate = range && bitrate.value < range.max * 1000000 ? bitrate.value + 1 : bitrate.value - 1;
+        const bitrateProfile = structuredClone(detail.videoProfile.value);
+        if (bitrate.mode === "CBR") bitrateProfile.bitrate.cbr = testBitrate;
+        if (bitrate.mode === "CBR" && validBitrate(bitrateProfile)) {
             cbrProfiles++;
             resetStored();
             videoProfileUpdate.mockClear();
-            expect(await videoSetBitrate(detail.videoProfile.key, bitrate.value + 1)).toBe(true);
-            expect(videoProfileUpdate.mock.calls[0][0].value.bitrate.cbr).toBe(bitrate.value + 1);
+            expect(await videoSetBitrate(detail.videoProfile.key, testBitrate)).toBe(true);
+            expect(videoProfileUpdate.mock.calls[0][0].value.bitrate.cbr).toBe(testBitrate);
         }
         for (const operation of [
             () => encoderEnable(service.key),
@@ -404,10 +409,17 @@ test("reads encoder data for the worker and its consumers", async () => {
             () => encoderRename(service.key, service.value.label),
             () => encoderSetVideoProfile(service.key, service.value.video.profile.id),
             () => videoSetColor(detail.videoProfile.key, detail.videoProfile.value.bitDepth, detail.videoProfile.value.resolution.chromaSampling),
-            () => videoSetLatency(detail.videoProfile.key, detail.videoProfile.value.latency),
         ]) {
             resetStored();
             expect(await operation()).toBe(true);
+        }
+        if (range) {
+            const latencyProfile = structuredClone(detail.videoProfile.value);
+            setLatency(latencyProfile, latencyProfile.latency);
+            if (validBitrate(latencyProfile)) {
+                resetStored();
+                expect(await videoSetLatency(detail.videoProfile.key, latencyProfile.latency)).toBe(true);
+            }
         }
     }
 

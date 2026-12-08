@@ -6,6 +6,7 @@ const logger = require("@core/logger")(module);
 
 module.exports = async (videoProfileId, latency) => {
     try {
+        const { setLatency, validBitrate } = await import("../utils/mpeg-video-constraints.mjs");
         // fetch existing data
         const mpegEncodeVideoProfiles = await mongoSingle.get("mpegEncodeVideoProfiles");
 
@@ -18,27 +19,19 @@ module.exports = async (videoProfileId, latency) => {
             return false;
         }
 
-        // change values
-        mpegEncodeVideoProfile.value.latency = latency;
-
-        // update some other parameters to match
-        if (latency === "NORMAL") {
-            mpegEncodeVideoProfile.value.gop.structure = "IPB";
-            mpegEncodeVideoProfile.value.gop.maxBframes = 2;
-        } else if (latency === "LOW") {
-            mpegEncodeVideoProfile.value.gop.structure = "IP";
-            mpegEncodeVideoProfile.value.gop.maxBframes = 0;
-        } else if (latency === "ULL") {
-            mpegEncodeVideoProfile.value.gop.structure = "GDR";
-            mpegEncodeVideoProfile.value.gop.maxBframes = 0;
+        const updatedProfile = structuredClone(mpegEncodeVideoProfile);
+        setLatency(updatedProfile.value, latency);
+        if (!validBitrate(updatedProfile.value)) {
+            throw new Error("Current bitrate is not valid for the selected latency; adjust it first or use the Appear UI");
         }
 
         logger.info(`setting latency to ${latency} for profile id ${videoProfileId}`);
 
         // save to device/db
         return (
-            (await mpegEncodeVideoProfileUpdate(mpegEncodeVideoProfile)) &&
-            (await mongoSingle.set("mpegEncodeVideoProfiles", mpegEncodeVideoProfiles, 60))
+            (await mpegEncodeVideoProfileUpdate(updatedProfile)) &&
+            (await mongoSingle.set("mpegEncodeVideoProfiles",
+                mpegEncodeVideoProfiles.map((profile) => profile.key === videoProfileId ? updatedProfile : profile), 60))
         );
     } catch (error) {
         logger.error(

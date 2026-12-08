@@ -68,6 +68,10 @@ module.exports = async (serviceId, useLocalData = true) => {
             mpegEncodeVideoProfiles?.find(
                 (profile) => profile.key === returnObject.encoderService?.value?.video?.profile?.id
             );
+        returnObject.originalVideoFormat = {
+            vertical: returnObject.videoProfile?.value?.resolution?.vertical,
+            fps: returnObject.videoProfile?.value?.resolution?.fps,
+        };
 
         // get test generator profile
         returnObject.testGeneratorProfile =

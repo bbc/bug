@@ -29,6 +29,10 @@ module.exports = async (videoProfileId, bitDepth, chromaSampling) => {
                 // 4:2:2
                 mpegEncodeVideoProfile.value.cparams.avc.profile = "HIGH42210";
             }
+        } else if (mpegEncodeVideoProfile.value.codec === "HEVC") {
+            mpegEncodeVideoProfile.value.cparams.hevc.profile = chromaSampling === "CS_420"
+                ? (parseInt(bitDepth, 10) === 8 ? "MAIN" : "MAIN10")
+                : "MAIN42210";
         }
 
         logger.info(

@@ -1,239 +1,72 @@
 import BugDetailsCard from "@core/BugDetailsCard";
 import BugSelect from "@core/BugSelect";
 import BugTextField from "@core/BugTextField";
-import { Box, InputAdornment } from "@mui/material";
+import { useAlert } from "@utils/Snackbar";
+import { Alert, Box, InputAdornment } from "@mui/material";
+import { bitrateRange, setLatency as updateLatency, validBitrate } from "../../container/utils/mpeg-video-constraints.mjs";
+
 export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, panelId, serviceId, readOnly }) {
+    const sendAlert = useAlert();
     const updateCodecData = (callback) => {
         if (readOnly) return;
-        const clonedCodecData = { ...codecdata };
+        const clonedCodecData = structuredClone(codecdata);
         callback(clonedCodecData);
         onChange(clonedCodecData);
     };
 
     const setLatency = (latency) => {
         updateCodecData((codecdata) => {
-            codecdata.videoProfile.value.latency = latency;
-            codecdata.videoProfile.value.gop.structure = getGopStucture(latency);
-            codecdata.videoProfile.value.gop.maxBframes = getMaxBframes(latency);
+            updateLatency(codecdata.videoProfile.value, latency);
         });
     };
 
-    const getGopStucture = (latency) => {
-        const options = {
-            NORMAL: "IPB",
-            LOW: "IP",
-            ULL: "GDR",
-        };
-        return options[latency];
-    };
-
-    const getMaxBframes = (latency) => {
-        const options = {
-            NORMAL: 2,
-            LOW: 0,
-            ULL: 0,
-        };
-        return options[latency];
+    const fixScanGop = (profile) => {
+        if (profile.codec === "HEVC" && profile.gop?.structure === "IPB") {
+            const count = profile.resolution.scan === "INTERLACED" ? 4 : 8;
+            if (profile.gop.maxBframes !== count) {
+                profile.gop.maxBframes = count;
+                profile.gop.size = count * 8;
+                profile.gop.ldb = false;
+            }
+        }
     };
 
     const setFrameRate = (frameRate) => {
         updateCodecData((codecdata) => {
-            codecdata.videoProfile.value.resolution.fps = frameRate;
-            if (frameRate === "FPS_25") {
-                codecdata.videoProfile.value.resolution.scan = "INTERLACED";
-                codecdata.videoProfile.value.resolution.vertical = "V_1080";
-                codecdata.videoProfile.value.resolution.horizontal = "H_1920";
-            } else if (frameRate === "FPS_29_97") {
-                codecdata.videoProfile.value.resolution.scan = "INTERLACED";
-                codecdata.videoProfile.value.resolution.vertical = "V_1080";
-                codecdata.videoProfile.value.resolution.horizontal = "H_1920";
-            } else if (frameRate === "FPS_30") {
-                codecdata.videoProfile.value.resolution.scan = "PROGRESSIVE";
-                codecdata.videoProfile.value.resolution.vertical = "V_1080";
-                codecdata.videoProfile.value.resolution.horizontal = "H_1920";
-            } else if (frameRate === "FPS_50") {
-                codecdata.videoProfile.value.resolution.scan = "PROGRESSIVE";
-                codecdata.videoProfile.value.resolution.vertical = "V_1080";
-                codecdata.videoProfile.value.resolution.horizontal = "H_1920";
-            } else if (frameRate === "FPS_59_94") {
-                codecdata.videoProfile.value.resolution.scan = "PROGRESSIVE";
-                codecdata.videoProfile.value.resolution.vertical = "V_1080";
-                codecdata.videoProfile.value.resolution.horizontal = "H_1920";
-            } else if (frameRate === "FPS_60") {
-                codecdata.videoProfile.value.resolution.scan = "PROGRESSIVE";
-                codecdata.videoProfile.value.resolution.vertical = "V_1080";
-                codecdata.videoProfile.value.resolution.horizontal = "H_1920";
-            }
+            const resolution = codecdata.videoProfile.value.resolution;
+            resolution.fps = frameRate;
+            const modes = scanningModes(resolution);
+            if (!modes.includes(resolution.scan)) resolution.scan = modes[0];
+            fixScanGop(codecdata.videoProfile.value);
         });
     };
 
-    const getVerticalResolutions = () => {
-        const availableResolutions = [
-            {
-                id: "V_1080",
-                label: "1080",
-                frameRates: ["FPS_25", "FPS_29_97", "FPS_30", "FPS_50", "FPS_59_94", "FPS_60"],
-            },
-            { id: "V_576", label: "576", frameRates: ["FPS_25"] },
-            { id: "V_480", label: "480", frameRates: ["FPS_29_97"] },
-            { id: "V_720", label: "720", frameRates: ["FPS_50", "FPS_59_94", "FPS_60"] },
-        ];
-
-        return availableResolutions.filter((ar) => ar.frameRates.includes(codecdata.videoProfile.value.resolution.fps));
-    };
+    const formatOptions = [
+        { id: "V_1080", horizontal: "H_1920", label: "1920 x 1080", fps: ["FPS_25", "FPS_29_97", "FPS_30", "FPS_50", "FPS_59_94", "FPS_60"] },
+        { id: "V_720", horizontal: "H_1280", label: "1280 x 720", fps: ["FPS_29_97", "FPS_50", "FPS_59_94", "FPS_60"] },
+        { id: "V_576", horizontal: "H_720", label: "720 x 576", fps: ["FPS_25"] },
+        { id: "V_480", horizontal: "H_720", label: "720 x 480", fps: ["FPS_29_97"] },
+        { id: "V_2160", horizontal: "H_3840", label: "3840 x 2160", fps: ["FPS_25", "FPS_29_97", "FPS_30", "FPS_50", "FPS_59_94", "FPS_60"] },
+    ];
 
     const setVerticalResolution = (resolution) => {
         updateCodecData((codecdata) => {
-            codecdata.videoProfile.value.resolution.vertical = resolution;
-
-            if (resolution === "V_1080") {
-                codecdata.videoProfile.value.resolution.horizontal = "H_1920";
-            } else if (resolution === "V_720") {
-                codecdata.videoProfile.value.resolution.horizontal = "H_1280";
-            } else if (resolution === "V_576") {
-                codecdata.videoProfile.value.resolution.horizontal = "H_720";
-            } else if (resolution === "V_480") {
-                codecdata.videoProfile.value.resolution.horizontal = "H_720";
-            }
-            codecdata.videoProfile.value.resolution.scan = getScanningMode();
+            const format = formatOptions.find((option) => option.id === resolution);
+            const current = codecdata.videoProfile.value.resolution;
+            current.vertical = format.id;
+            current.horizontal = format.horizontal;
+            const modes = scanningModes(current);
+            if (!modes.includes(current.scan)) current.scan = modes[0];
+            fixScanGop(codecdata.videoProfile.value);
         });
     };
 
-    const getBitrates = (verticalResolution, codec, scan) => {
-        // AVC
-        // - SD is 1-16
-        // - HD
-        // -- interlaced is 2-64
-        // -- progressive is 3-64
-
-        // HEVC
-        // - SD is 1-15
-        // - HD
-        // -- interlaced is 2-100
-        // -- progressive is 3-160
-        // - UHD is 20-160
-
-        const sdBitrates = {
-            AVC: {
-                min: 1,
-                max: 16,
-            },
-            HEVC: {
-                min: 1,
-                max: 15,
-            },
-        };
-
-        const hdBitrates = {
-            AVC: {
-                INTERLACED: {
-                    min: 2,
-                    max: 64,
-                },
-                PROGRESSIVE: {
-                    min: 3,
-                    max: 64,
-                },
-            },
-            HEVC: {
-                INTERLACED: {
-                    min: 2,
-                    max: 100,
-                },
-                PROGRESSIVE: {
-                    min: 3,
-                    max: 160,
-                },
-            },
-        };
-
-        const uhdBitrates = {
-            min: 20,
-            max: 160,
-        };
-
-        if (verticalResolution === "V_576") {
-            return sdBitrates[codec];
-        } else if (verticalResolution === "V_2160") {
-            return uhdBitrates;
-        } else {
-            return hdBitrates[codec][scan];
-        }
-    };
-
-    const getHorizontalResolutions = () => {
-        const availableResolutions = [
-            { id: "H_720", label: "720", frameRates: ["FPS_25", "FPS_29_97"] },
-            { id: "H_1280", label: "1280", frameRates: ["FPS_50", "FPS_59_94", "FPS_60"] },
-            {
-                id: "H_1920",
-                label: "1920",
-                frameRates: ["FPS_25", "FPS_29_97", "FPS_30", "FPS_50", "FPS_59_94", "FPS_60"],
-            },
-        ];
-
-        return availableResolutions.filter((ar) => ar.frameRates.includes(codecdata.videoProfile.value.resolution.fps));
-    };
-
-    const getScanningMode = () => {
-        // get available modes
-        if (
-            codecdata.videoProfile.value.resolution.fps === "FPS_25" ||
-            codecdata.videoProfile.value.resolution.fps === "FPS_29_97"
-        ) {
-            return "INTERLACED";
-        } else {
-            return "PROGRESSIVE";
-        }
-    };
-
-    const setHorizontalResolution = (resolution) => {
-        updateCodecData((codecdata) => {
-            codecdata.videoProfile.value.resolution.horizontal = resolution;
-
-            if (resolution === "H_1920") {
-                codecdata.videoProfile.value.resolution.vertical = "V_1080";
-            } else if (resolution === "H_1280") {
-                codecdata.videoProfile.value.resolution.vertical = "V_720";
-            } else if (resolution === "H_720") {
-                if (codecdata.videoProfile.value.resolution.fps === "FPS_25") {
-                    codecdata.videoProfile.value.resolution.vertical = "V_576";
-                } else if (codecdata.videoProfile.value.resolution.fps === "FPS_29_97") {
-                    codecdata.videoProfile.value.resolution.vertical = "V_480";
-                }
-            }
-            codecdata.videoProfile.value.resolution.scan = getScanningMode();
-        });
-    };
-
-    const getScanningModes = () => {
-        // if we're in SD mode we can only do interlaced
-        if (codecdata.videoProfile.value.resolution.horizontal === "H_720") {
-            return [
-                {
-                    id: "INTERLACED",
-                    label: "Interlaced",
-                },
-            ];
-        }
-        if (["FPS_25", "FPS_29_97"].includes(codecdata.videoProfile.value.resolution.fps)) {
-            return [
-                {
-                    id: "INTERLACED",
-                    label: "Interlaced",
-                },
-                {
-                    id: "PROGRESSIVE",
-                    label: "Progressive",
-                },
-            ];
-        }
-        return [
-            {
-                id: "PROGRESSIVE",
-                label: "Progressive",
-            },
-        ];
+    const scanningModes = (resolution) => {
+        const modes = [];
+        if (["V_1080", "V_576", "V_480"].includes(resolution.vertical) &&
+            ["FPS_25", "FPS_29_97"].includes(resolution.fps)) modes.push("INTERLACED");
+        if (["V_720", "V_1080", "V_2160"].includes(resolution.vertical)) modes.push("PROGRESSIVE");
+        return modes;
     };
 
     const getAvcProfile = (chromaSampling, bitDepth) => {
@@ -331,74 +164,59 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
 
     const setCodec = (codec) => {
         updateCodecData((codecdata) => {
-            codecdata.videoProfile.value.codec = codec;
-
-            // so ... AVC has to create a cparams section
+            const profile = codecdata.videoProfile.value;
+            profile.codec = codec;
             if (codec === "AVC") {
-                codecdata.videoProfile.value.cparams = {
+                profile.cparams = {
                     avc: {
-                        profile: getAvcProfile(
-                            codecdata.videoProfile.value.resolution.chromaSampling,
-                            codecdata.videoProfile.value.bitDepth
-                        ),
+                        profile: getAvcProfile(profile.resolution.chromaSampling, profile.bitDepth),
                         level: "AUTO",
                         codingMode: "FRAME",
                         idrFrequency: 4,
                         cabac: false,
                     },
                 };
-                codecdata.videoProfile.value.gop = {
-                    size: 64,
-                    gopMode: "Static",
-                    structure: getGopStucture(codecdata.videoProfile.value.latency),
-                    maxBframes: getMaxBframes(codecdata.videoProfile.value.latency),
-                    ldb: false,
-                    hierarchical: true,
-                    idrOnSceneChange: codecdata.videoProfile.value.gop.idrOnSceneChange ?? {},
-                };
-            } else if (codec === "HEVC") {
-                codecdata.videoProfile.value.cparams = {
+            } else {
+                profile.cparams = {
                     hevc: {
-                        profile: getHevcProfile(
-                            codecdata.videoProfile.value.resolution.chromaSampling,
-                            codecdata.videoProfile.value.bitDepth
-                        ),
+                        profile: getHevcProfile(profile.resolution.chromaSampling, profile.bitDepth),
                         level: "AUTO",
                         tier: "High",
                         idrFrequency: 0,
                     },
                 };
-                codecdata.videoProfile.value.gop = {
-                    size: 64,
-                    gopMode: "Static",
-                    structure: getGopStucture(codecdata.videoProfile.value.latency),
-                    maxBframes: getMaxBframes(codecdata.videoProfile.value.latency),
-                    ldb: false,
-                    hierarchical: true,
-                    idrOnSceneChange: codecdata.videoProfile.value.gop.idrOnSceneChange ?? {},
-                };
             }
+            updateLatency(profile, profile.latency);
         });
     };
 
-    const bitrates = getBitrates(
-        codecdata.videoProfile.value.resolution.vertical,
-        codecdata.videoProfile.value.codec,
-        codecdata?.videoProfile?.value?.resolution.scan
-    );
-
-    const bitrate = codecdata?.videoProfile?.value?.bitrate;
+    const profile = codecdata.videoProfile.value;
+    const bitrates = bitrateRange(profile);
+    const bitrate = profile.bitrate;
     const cbr = Number.isInteger(bitrate?.cbr);
     const bitrateValue = cbr ? bitrate.cbr : bitrate?.cvbr?.averageBitrate;
-    if (!readOnly && cbr && bitrateValue / 1000000 < bitrates.min) {
-        bitrate.cbr = bitrates.min * 1000000;
-    }
-    if (!readOnly && cbr && bitrateValue / 1000000 > bitrates.max) {
-        bitrate.cbr = bitrates.max * 1000000;
+    const currentFormat = formatOptions.find((option) => option.id === profile.resolution.vertical &&
+        option.horizontal === profile.resolution.horizontal);
+    const availableFormats = formatOptions.filter((option) =>
+        option.fps.includes(profile.resolution.fps) &&
+        (option.id !== "V_2160" || codecdata.originalVideoFormat?.vertical === option.id) &&
+        (option.id !== "V_2160" || (profile.codec === "HEVC" &&
+            codecdata.originalVideoFormat?.fps === profile.resolution.fps))
+    );
+    if (!availableFormats.some((option) => option.id === profile.resolution.vertical)) {
+        availableFormats.push({
+            id: profile.resolution.vertical,
+            label: `${profile.resolution.horizontal} x ${profile.resolution.vertical} (current)`,
+        });
     }
 
     return (
         <>
+            {codecdata.originalVideoFormat?.vertical !== "V_2160" && (
+                <Alert severity="info">Hardware support for UHD is unknown. Select UHD in the Appear UI.</Alert>
+            )}
+            {!bitrates && <Alert severity="warning">This video configuration is not supported for bitrate changes in BUG. Use the Appear UI.</Alert>}
+            {bitrates && !validBitrate(profile) && <Alert severity="warning">The bitrate is outside the permitted range. Adjust it before saving, or use the Appear UI for CVBR.</Alert>}
             <BugDetailsCard
                 title={`Video Profile ${codecdata?.videoProfile.value.label}`}
                 width="10rem"
@@ -407,7 +225,7 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                         name: "Latency",
                         value: (
                             <BugSelect
-                                disabled={readOnly}
+                                disabled={readOnly || !bitrates}
                                 value={codecdata?.videoProfile?.value?.latency}
                                 options={[
                                     { id: "NORMAL", label: "Normal" },
@@ -422,19 +240,22 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                         name: cbr ? "Bitrate" : "CVBR Average",
                         value: (
                             <BugTextField
-                                disabled={readOnly || !cbr}
+                                disabled={readOnly || !cbr || !bitrates}
                                 changeOnBlur
-                                numeric
-                                min={bitrates.min}
-                                max={bitrates.max}
                                 fullWidth
                                 value={(cbr ? bitrate.cbr : bitrateValue) / 1000000}
-                                onChange={(event) =>
-                                    updateCodecData((codecdata) => {
-                                        codecdata.videoProfile.value.bitrate.cbr = parseFloat(event.target.value) * 1000000;
-                                    })
-                                }
+                                onChange={(event) => {
+                                    const value = Number(event.target.value);
+                                    if (Number.isFinite(value) && value >= bitrates.min && value <= bitrates.max) {
+                                        updateCodecData((codecdata) => {
+                                            codecdata.videoProfile.value.bitrate.cbr = Math.round(value * 1000000);
+                                        });
+                                    } else {
+                                        sendAlert(`Choose a bitrate between ${bitrates.min} and ${bitrates.max} Mb/s`, { variant: "error" });
+                                    }
+                                }}
                                 type="text"
+                                helperText={bitrates ? `${bitrates.min}-${bitrates.max} Mb/s` : "Use the Appear UI"}
                                 InputProps={{
                                     endAdornment: <InputAdornment position="end">Mb/s</InputAdornment>,
                                 }}
@@ -445,10 +266,10 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                         name: "Codec",
                         value: (
                             <BugSelect
-                                disabled={readOnly}
+                                disabled={readOnly || !bitrates}
                                 value={codecdata?.videoProfile?.value?.codec}
                                 options={[
-                                    { id: "AVC", label: "AVC (h264)" },
+                                    ...(profile.resolution.vertical === "V_2160" ? [] : [{ id: "AVC", label: "AVC (h264)" }]),
                                     { id: "HEVC", label: "HEVC (h265)" },
                                 ]}
                                 onChange={(event) => setCodec(event.target.value)}
@@ -491,16 +312,16 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                         name: "Frame Rate",
                         value: (
                             <BugSelect
-                                disabled={readOnly}
+                                disabled={readOnly || !currentFormat || profile.resolution.vertical === "V_2160"}
                                 value={codecdata?.videoProfile?.value?.resolution.fps}
-                                options={[
+                                options={([
                                     { id: "FPS_25", label: "25 fps" },
                                     { id: "FPS_29_97", label: "29.97 fps" },
                                     { id: "FPS_30", label: "30 fps" },
                                     { id: "FPS_50", label: "50 fps" },
                                     { id: "FPS_59_94", label: "59.94 fps" },
                                     { id: "FPS_60", label: "60 fps" },
-                                ]}
+                                ]).filter((option) => currentFormat?.fps.includes(option.id) || option.id === profile.resolution.fps)}
                                 onChange={(event) => setFrameRate(event.target.value)}
                             ></BugSelect>
                         ),
@@ -508,33 +329,28 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                     {
                         name: "Resolution",
                         value: (
-                            <Box sx={{ display: "flex" }}>
-                                <BugSelect
-                                    disabled={readOnly}
-                                    value={codecdata?.videoProfile?.value?.resolution.horizontal}
-                                    options={getHorizontalResolutions()}
-                                    onChange={(event) => setHorizontalResolution(event.target.value)}
-                                ></BugSelect>
-                                <Box sx={{ padding: "13px" }}> x </Box>
-                                <BugSelect
-                                    disabled={readOnly}
-                                    value={codecdata?.videoProfile?.value?.resolution.vertical}
-                                    options={getVerticalResolutions()}
-                                    onChange={(event) => setVerticalResolution(event.target.value)}
-                                ></BugSelect>
-                            </Box>
+                            <BugSelect
+                                disabled={readOnly || !currentFormat}
+                                value={profile.resolution.vertical}
+                                options={availableFormats}
+                                onChange={(event) => setVerticalResolution(event.target.value)}
+                            />
                         ),
                     },
                     {
                         name: "Scanning Mode",
                         value: (
                             <BugSelect
-                                disabled={readOnly}
+                                disabled={readOnly || !currentFormat}
                                 value={codecdata?.videoProfile?.value?.resolution.scan}
-                                options={getScanningModes()}
+                                options={scanningModes(profile.resolution).map((id) => ({
+                                    id,
+                                    label: id === "INTERLACED" ? "Interlaced" : "Progressive",
+                                }))}
                                 onChange={(event) =>
                                     updateCodecData((codecdata) => {
                                         codecdata.videoProfile.value.resolution.scan = event.target.value;
+                                        fixScanGop(codecdata.videoProfile.value);
                                     })
                                 }
                             ></BugSelect>

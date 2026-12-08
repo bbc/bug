@@ -7,6 +7,7 @@ const logger = require("@core/logger")(module);
 
 module.exports = async (videoProfileId, bitrate) => {
     try {
+        const { validBitrate } = await import("../utils/mpeg-video-constraints.mjs");
         // fetch existing data
         const mpegEncodeVideoProfiles = await mongoSingle.get("mpegEncodeVideoProfiles");
 
@@ -26,14 +27,19 @@ module.exports = async (videoProfileId, bitrate) => {
         if (!Number.isInteger(newBitrate) || newBitrate <= 0) {
             throw new Error("Bitrate must be a positive integer");
         }
-        mpegEncodeVideoProfile.value.bitrate.cbr = newBitrate;
+        const updatedProfile = structuredClone(mpegEncodeVideoProfile);
+        updatedProfile.value.bitrate.cbr = newBitrate;
+        if (!validBitrate(updatedProfile.value)) {
+            throw new Error("Bitrate is outside the supported range for this video configuration; use the Appear UI");
+        }
 
         logger.info(`setting bitrate to ${bitrate} for profile id ${videoProfileId}`);
 
         // save to device/db
         return (
-            (await mpegEncodeVideoProfileUpdate(mpegEncodeVideoProfile)) &&
-            (await mongoSingle.set("mpegEncodeVideoProfiles", mpegEncodeVideoProfiles, 60))
+            (await mpegEncodeVideoProfileUpdate(updatedProfile)) &&
+            (await mongoSingle.set("mpegEncodeVideoProfiles",
+                mpegEncodeVideoProfiles.map((profile) => profile.key === videoProfileId ? updatedProfile : profile), 60))
         );
     } catch (error) {
         logger.error(
