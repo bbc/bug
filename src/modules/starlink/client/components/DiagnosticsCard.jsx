@@ -1,13 +1,13 @@
 import BugCard from "@core/BugCard";
 import { useApiPoller } from "@hooks/ApiPoller";
-import { CardContent, CardHeader, Grid } from "@mui/material";
+import { CardContent, CardHeader } from "@mui/material";
 import BugDetailsCard from "@core/BugDetailsCard";
 
 export default function DiagnosticsCard({ panelId }) {
     const diagnostics = useApiPoller({
         polling: true,
         url: `/container/${panelId}/dish/diagnostics`,
-        interval: 2000,
+        interval: 5000,
     });
 
     return (

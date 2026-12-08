@@ -32,10 +32,10 @@ const main = async () => {
         const starlinkStatusCollection = await mongoCollection("status");
         const starlinkHistoryCollection = await mongoCollection("history");
 
-        await starlinkStatusCollection.deleteMany({});
-        await starlinkHistoryCollection.deleteMany({});
-        await mongoSingle.clear("location");
-        await mongoSingle.clear("diagnostics");
+        // await starlinkStatusCollection.deleteMany({});
+        // await starlinkHistoryCollection.deleteMany({});
+        // await mongoSingle.clear("location");
+        // await mongoSingle.clear("diagnostics");
 
         const starlinkClient = new starlink(workerData.address, workerData.port);
 
@@ -63,7 +63,7 @@ const main = async () => {
             const starlinkStatus = await starlinkClient.getStatus();
             const starlinkDiagnostics = await starlinkClient.getDiagnostics();
             const starlinkHistory = await starlinkClient.getHistory();
-
+            const starlinkObstructions = await starlinkClient.getObstructions();
             let starlinkLocation = undefined;
             try {
                 starlinkLocation = await starlinkClient.getLocation();
@@ -71,6 +71,11 @@ const main = async () => {
                 logger.info("Starlink terminal location not available on this hardware model");
                 logger.debug(error);
             }
+
+            starlinkStatus.downlinkThroughputMps = starlinkStatus.downlinkThroughputBps / 1e6;
+            starlinkStatus.uplinkThroughputMps = starlinkStatus.uplinkThroughputBps / 1e6;
+            delete starlinkStatus.downlinkThroughputBps;
+            delete starlinkStatus.uplinkThroughputBps;
 
             if (writeApi) {
                 writeApi.writePoint(
@@ -81,8 +86,8 @@ const main = async () => {
                         .tag("countryCode", starlinkStatus?.deviceInfo?.countryCode || "unknown")
                         .intField("uptime", starlinkStatus.deviceState.uptimeS)
                         .intField("snr", starlinkStatus.snr)
-                        .intField("downlinkThroughputBps", starlinkStatus.downlinkThroughputBps)
-                        .intField("uplinkThroughputBps", starlinkStatus.uplinkThroughputBps)
+                        .floatField("downlinkThroughputMps", starlinkStatus.downlinkThroughputMps)
+                        .floatField("uplinkThroughputMps", starlinkStatus.uplinkThroughputMps)
                         .intField("popPingLatencyMs", starlinkStatus.popPingLatencyMs)
                         .intField("fractionObstructed", starlinkStatus.fractionObstructed)
                         .intField("timeToFirstNonemptySlot", starlinkStatus.secondsToFirstNonemptySlot)
@@ -139,6 +144,8 @@ const main = async () => {
             }
 
             await mongoSingle.set("diagnostics", starlinkDiagnostics);
+
+            await mongoSingle.set("obstructions", starlinkObstructions);
 
             await starlinkStatusCollection.insertOne({
                 timestamp: new Date(),
