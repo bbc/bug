@@ -1,66 +1,54 @@
 ---
 title: Workers
-parent: Development
-nav_order: 2
+parent: Module Authoring
+nav_order: 4
 layout: page
 ---
 
 # Workers
 
-Workers are background tasks that run concurrently within the core BUG application or within a module container. They are commonly used to periodically fetch data from devices or services and update the database.
+Workers are background threads used to perform module work independently of API requests. Module workers commonly poll devices and store current data for API services and the client.
 
-Any JavaScript file placed inside a `workers` folder at the root of a module will be automatically run by the centrally available Worker Manager.
-
----
+JavaScript files placed directly in a module container's `workers/` directory are started by BUG's Worker Manager. Files in `workers/tasks/` are task handlers; they are loaded by `@core/worker-taskmanager` and are not separate workers.
 
 ## Worker Structure
 
-- Each task should be implemented as a **separate worker file**. This keeps code modular and avoids a single worker consuming excessive memory.
-- Workers receive a `workerData` object from the Worker Manager, which usually includes the panel ID and any configuration or parameters the worker needs.
-- Use `async/await` where possible to simplify asynchronous operations.
-- Include `console.log` statements for debugging, but use structured messages so logs are clear and searchable.
+- Keep workers separate by connection method and capability responsibility. Use tasks to schedule related polling operations that share a worker's connection and context.
+- Workers receive `workerData` from the Worker Manager, including the panel ID and relevant panel configuration.
+- Send a `restartOn` list to the Worker Manager containing the config fields that require the worker's connection/session to be rebuilt.
+- Use `@core/worker-taskmanager` to schedule functions from `workers/tasks/`. The `name` maps to a task file; `seconds` is the interval and optional `delay` staggers its start.
 
----
+```javascript
+workerTaskManager({
+    tasks: [
+        { name: "interfaces", seconds: 10 },
+        { name: "system", seconds: 30, delay: 5 },
+    ],
+    context: { deviceApi, workerData, mongoSingle },
+    baseDir: __dirname,
+});
+```
+
+Each task handler exports an async function and receives the shared context. Keep it focused, and let the task manager prevent overlapping runs rather than adding a second polling loop.
 
 ## Lifecycle and Error Handling
 
-- Workers are automatically restarted if they fail unexpectedly.
-- Always wrap main logic in a `try/catch` block. Log errors and rethrow or let the Worker Manager handle the restart. For example:
+- Catch startup failures at the worker entry point, log them with the shared logger, and exit non-zero so the supervisor can restart the worker.
+- Handle task failures explicitly. Log and rethrow when a task cannot complete; do not assume a failed task automatically restarts its worker. Make retry or continue behavior deliberate.
+- Keep polling intervals reasonable for the device and database. Use staggered task starts where simultaneous requests could overload a device.
+- Use the task manager's retry option only when retrying an unmet prerequisite is appropriate.
 
-```
-
-try {
-const data = await fetchDeviceData();
-await mongoSingle.set('deviceStatus', data);
-} catch (error) {
-console.warn(`worker-fetchDeviceData failed: ${error.stack || error}`);
-throw error; // Worker Manager will restart
-}
-
-```
-
-- Be mindful of polling intervals and avoid overwhelming the database or external device.
-
----
+All worker and task logs must use the [shared logger]({{ site.baseurl }}/pages/development/logging.html), never `console.*`.
 
 ## Cross-Panel Data Access
 
-- Workers can fetch data from other panels if needed, but always use **API calls to the other panel** rather than accessing its database directly.
-- This ensures **isolation** between panels and avoids race conditions or database corruption.
-
----
+- Call the other panel's API or capability endpoint rather than accessing its database directly.
+- Check the response envelope and expected payload before using the data. Treat an unavailable provider as an operational failure, not as valid empty data unless the capability contract says otherwise.
+- See [Connecting Panels]({{ site.baseurl }}/pages/development/connecting-panels.html) for provider selection and capability contracts.
 
 ## Best Practices
 
-- Keep each worker **focused on a single responsibility**.
-- Avoid long-running synchronous operations; prefer asynchronous functions.
-- Use TTLs for any temporary data stored in the database to prevent stale entries.
-- Test workers independently before deploying them in a module container.
-
----
-
-Workers provide a reliable and scalable way to handle background tasks across BUG modules and the core system, while keeping the UI responsive and the system modular.
-
-```
-
-```
+- Keep worker/task responsibilities clear and use asynchronous I/O.
+- Use `debug` for routine poll details, `warning` for recoverable problems, and `error` for exceptions or critical failures.
+- Use TTLs for temporary data so stale values do not appear healthy indefinitely.
+- Add focused tests for task behavior and run them through the module's Docker test setup.

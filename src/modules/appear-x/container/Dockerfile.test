@@ -1,4 +1,5 @@
 FROM node:22-alpine
+ENV NODE_OPTIONS=--experimental-vm-modules
 WORKDIR /home/node/module
 COPY src/server/core ./core
 COPY src/modules/appear-x/container ./

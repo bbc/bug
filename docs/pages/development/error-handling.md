@@ -1,21 +1,19 @@
 ---
 title: Error Handling
-parent: Development
-nav_order: 2
+parent: Module Authoring
+nav_order: 8
 layout: page
 ---
 
 # Module Error Handling
 
-This page documents the current BUG module error-handling patterns.
+Use one clear error path: services validate and perform work, routes propagate rejected promises, and the container app's final middleware logs and formats API errors. All logging must use the [shared logger]({{ site.baseurl }}/pages/development/logging.html).
 
----
+## Route-Level Error Handling
 
-## Route-level Error Handling
+Wrap asynchronous routes with `express-async-handler` so thrown errors reach the centralized middleware:
 
-Wrap async routes with `express-async-handler` so thrown errors are forwarded to Express middleware:
-
-```
+```javascript
 const asyncHandler = require("express-async-handler");
 
 router.get("/", asyncHandler(async (req, res) => {
@@ -26,100 +24,67 @@ router.get("/", asyncHandler(async (req, res) => {
 }));
 ```
 
-Do not manually wrap each route with repeated try/catch blocks if a centralized error middleware is in place.
-
----
+Keep routes thin. Do not duplicate `try/catch` blocks in routes when centralized error middleware is in place.
 
 ## Centralized API Error Middleware
 
 Container API apps should have one final error middleware that:
 
-- prevents double responses when headers are already sent,
-- applies a fallback HTTP status (500),
-- logs useful error context,
-- returns a consistent JSON shape.
+- avoids sending a second response when headers have already been sent;
+- uses an appropriate HTTP status, defaulting to 500 for unexpected failures;
+- logs useful error context with the shared logger;
+- returns the module's consistent error response, for example:
 
-Example response format used by `mikrotik-sdwan`:
-
-```
+```json
 {
   "status": "error",
   "message": "..."
 }
 ```
 
-This keeps client-side Axios helpers and UI behavior consistent across modules.
+## Service-Level Errors
 
----
+Services should validate required input and config/database assumptions early, then throw actionable errors when work fails. Services return raw payloads; the route wraps successful results in the API response envelope.
 
-## Service-level Best Practice
+If a service catches an error to add context, log it with the shared logger and rethrow the original error. Do not catch an error only to return `false`, an empty value, or a success-shaped response.
 
-In services, use fail-fast validation and explicit errors:
+```javascript
+const logger = require("@core/logger")(module);
 
-- Validate required input early.
-- Validate config/database assumptions (e.g., expected arrays).
-- Throw actionable errors with enough context to debug quickly.
-
-Pattern used in `mikrotik-sdwan` services:
-
-```
 module.exports = async (routeId) => {
     try {
         if (!routeId) {
-            throw new Error("no route id provided");
+            throw new Error("routeId is required");
         }
 
-        // service logic...
-        return true;
+        return await enableRoute(routeId);
     } catch (error) {
-        error.message = `route-enable: ${error.stack || error.message}`;
-        logger.error(error.message);
+        logger.error(`Failed to enable route ${routeId}: ${error.stack || error.message}`);
         throw error;
     }
 };
 ```
 
-Key point: log and rethrow so the route/middleware layer can control the HTTP response.
+## Worker and Task Errors
 
----
+- Attach `main().catch(...)` to worker startup, log the fatal failure with the shared logger, and exit non-zero when the worker cannot initialize.
+- For scheduled tasks, log and rethrow failures unless there is an explicit safe recovery path. Do not assume a failed task automatically restarts its worker.
+- Use `debug` for routine worker operations, `warning` for recoverable failures, and `error` for exceptions or critical failures.
 
-## Worker Error Handling
-
-Workers should fail loudly and exit on unrecoverable errors so the supervisor can restart them.
-
-Recommended behavior:
-
-- Wrap startup/main logic in try/catch.
-- Log fatal startup/runtime failures with stack traces.
-- Exit non-zero for fatal errors.
-- On critical transport disconnects, log and terminate to trigger recovery.
-
-This pattern is used in `worker-mikrotik.js` via `onDisconnect` and top-level `main().catch(...)`.
-
----
+See [Workers]({{ site.baseurl }}/pages/development/workers.html) for task scheduling and lifecycle guidance.
 
 ## Status Services
 
-Status-check services are slightly different from command services:
+Status checks report health conditions rather than command failures:
 
-- Return `StatusItem` values (or arrays of them) for degraded states.
-- Return `[]` for healthy/no-issue cases.
-- Avoid throwing for routine "no data yet" health outcomes.
-
-In `mikrotik-sdwan`, status checks convert stale/missing telemetry into explicit status items instead of crashing request handlers.
-
----
+- Return `StatusItem` values for degraded states and `[]` for healthy/no-issue cases.
+- Catch and log operational errors with the shared logger, then return `[]` as required by the status-check contract.
+- Do not turn expected conditions such as “no data yet” into exceptions.
 
 ## Practical Rules
 
-1. Use `express-async-handler` for async routes.
-1. Keep one centralized JSON error middleware in the container API app.
-1. In services, validate early, log with context, and rethrow.
-1. In workers, treat unrecoverable errors as fatal and exit.
-1. In status services, report health as status items rather than exceptions where possible.
-
-If a step fails and execution should stop immediately, throw an error:
-
-```
-throw new Error("failed to update route cache");
-```
+1. Use `express-async-handler` for asynchronous routes.
+2. Keep one centralized JSON error middleware in the container API app.
+3. Validate early in services, log useful context, and rethrow the original error.
+4. Handle worker startup failures as fatal; make task retry/recovery behavior explicit.
+5. In status checks, report health through status items rather than command-style exceptions.

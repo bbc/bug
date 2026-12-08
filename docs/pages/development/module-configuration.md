@@ -1,7 +1,7 @@
 ---
 title: Module Configuration
-parent: Development
-nav_order: 2
+parent: Module Authoring
+nav_order: 1
 layout: page
 ---
 

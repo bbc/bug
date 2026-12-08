@@ -1,22 +1,26 @@
-"use strict";
-
 const configGet = require("@core/config-get");
 const configPutViaCore = require("@core/config-putviacore");
+const logger = require("@core/logger")(module);
 
 module.exports = async (serviceId) => {
-    const config = await configGet();
-    if (!config) {
-        return false;
+    try {
+        const config = await configGet();
+        if (!config) {
+            return false;
+        }
+
+        if (!config.protectedServices.includes(serviceId)) {
+            logger.warning(`cannot find service ${serviceId}`);
+            return false;
+        }
+
+        logger.info(`unprotecting service ${serviceId}`);
+
+        config.protectedServices = config.protectedServices.filter((item) => item !== serviceId);
+
+        return await configPutViaCore(config);
+    } catch (error) {
+        logger.error(`Failed to unprotect service ${serviceId}: ${error?.stack || error?.message || error}`);
+        throw error;
     }
-
-    if (!config.protectedServices.includes(serviceId)) {
-        console.log(`service-unprotect: cannot find service ${serviceId}`);
-        return false;
-    }
-
-    console.log(`service-unprotect: unprotecting service ${serviceId}`);
-
-    config.protectedServices = config.protectedServices.filter((item) => item !== serviceId);
-
-    return await configPutViaCore(config);
 };

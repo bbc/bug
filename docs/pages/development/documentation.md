@@ -1,7 +1,7 @@
 ---
 title: Documentation Workflow
 parent: Development
-nav_order: 2
+nav_order: 5
 layout: page
 ---
 
