@@ -1,4 +1,3 @@
-import { useState } from "react";
 import BugCard from "@core/BugCard";
 import { useApiPoller } from "@hooks/ApiPoller";
 import { CardContent, CardHeader } from "@mui/material";
@@ -15,13 +14,11 @@ const markerIcon = new Leaflet.Icon({
 });
 
 export default function MapCard({ panelId }) {
-    const stats = useApiPoller({
+    const location = useApiPoller({
         polling: true,
         url: `/container/${panelId}/dish/location`,
         interval: 10000,
     });
-
-    const [location, setLocation] = useState({ lon: -0.213643, lat: 51.288425 });
 
     return (
         <BugCard>
@@ -39,11 +36,11 @@ export default function MapCard({ panelId }) {
                     id="map-wrapper"
                     style={{ paddingBottom: "0.75em", height: "100%", width: "100%", position: "relative" }}
                 >
-                    {stats.data ? (
+                    {location.data ? (
                         <MapContainer
                             key={panelId}
                             style={{ height: "100%", width: "100%" }}
-                            center={[location.lat, location.lon]}
+                            center={[location.data.latitude, location.data.longitude]}
                             zoom={16}
                         >
                             <TileLayer
@@ -54,7 +51,7 @@ export default function MapCard({ panelId }) {
                             <Marker
                                 icon={markerIcon}
                                 draggable={false}
-                                position={{ lat: location.lat, lng: location.lon }}
+                                position={{ lat: location.data.latitude, lng: location.data.longitude }}
                             >
                                 Dish Name
                             </Marker>
