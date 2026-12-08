@@ -1,12 +1,13 @@
-"use strict";
-
 const mongoSingle = require("@core/mongo-single");
 const StatusItem = require("@core/StatusItem");
 const logger = require("@core/logger")(module);
 
-module.exports = async (options) => {
+module.exports = async () => {
     try {
         const mpegEncoderServices = await mongoSingle.get("mpegEncoderServices");
+        if (mpegEncoderServices == null) {
+            return [];
+        }
 
         const totalCount = mpegEncoderServices.length;
         const enabledCount = mpegEncoderServices.filter((es) => es.value.enabled).length;

@@ -1,6 +1,5 @@
-"use strict";
 const axios = require("axios");
-const https = require("https");
+const https = require("node:https");
 const logger = require("@core/logger")(module);
 
 module.exports = class AppearXAPI {
@@ -23,11 +22,15 @@ module.exports = class AppearXAPI {
 
     runTaskExclusive = (task) => {
         const result = this.taskQueue.then(task);
-        this.taskQueue = result.catch(() => {});
+        this.taskQueue = result.catch(() => { });
         return result;
     };
 
     refreshSession = async () => {
+        if (!this.token) {
+            return this.connect();
+        }
+
         const url = `${this.opts.protocol}://${this.opts.host}:${this.opts.port}/api/jsonrpc`;
         const jsonBody = {
             jsonrpc: "2.0",
@@ -35,11 +38,21 @@ module.exports = class AppearXAPI {
             params: {},
             id: "login",
         };
-        const response = await axios.post(url, jsonBody, {
-            httpsAgent: this.agent,
-            timeout: 5000,
-            headers: { Authorization: `Bearer ${this.token}` },
-        });
+        let response;
+        try {
+            response = await axios.post(url, jsonBody, {
+                httpsAgent: this.agent,
+                timeout: 5000,
+                headers: { Authorization: `Bearer ${this.token}` },
+            });
+        } catch (error) {
+            if (error?.response?.status !== 401) {
+                throw error;
+            }
+            this.token = "";
+            logger.warning("Appear X session refresh was unauthorized; starting a new session");
+            return this.connect();
+        }
         if (response?.data?.error) {
             throw new Error(response.data.error.message || "Failed to refresh Appear X API session");
         }
@@ -90,15 +103,24 @@ module.exports = class AppearXAPI {
             id: id,
         };
 
-        const response = await axios.post(url, jsonBody, {
-            httpsAgent: this.agent,
-            timeout: 5000,
-            headers: { Authorization: `Bearer ${this.token}` },
-        });
+        let response;
+        try {
+            response = await axios.post(url, jsonBody, {
+                httpsAgent: this.agent,
+                timeout: 5000,
+                headers: { Authorization: `Bearer ${this.token}` },
+            });
+        } catch (error) {
+            if (error?.response?.status === 401) {
+                this.token = "";
+                logger.warning(`Appear X request ${method} was unauthorized; the next task will start a new session`);
+            }
+            throw error;
+        }
         if (response?.data?.error) {
             throw new Error(response.data.error.message || `Appear X API request failed: ${method}`);
         }
-        if (!Object.prototype.hasOwnProperty.call(response?.data || {}, "result")) {
+        if (!Object.hasOwn(response?.data || {}, "result")) {
             throw new Error(`Appear X API response did not contain a result: ${method}`);
         }
         return response.data.result;
