@@ -15,7 +15,7 @@ module.exports = async () => {
         flags: ["restartPanel", "configurePanel"],
     });
 
-    if (diagnositcs.alerts) {
+    if (diagnositcs?.alerts) {
         for (const [alertName, alertValue] of Object.entries(diagnositcs.alerts)) {
             if (alertValue === true) {
                 status.push(new StatusItem(alerts[alertName]));

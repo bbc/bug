@@ -1,6 +1,6 @@
 import BugCard from "@core/BugCard";
 import { CardContent, CardHeader } from "@mui/material";
-import BugTrafficChart from "@core/BugTrafficChart";
+import BugChart from "@core/BugChart";
 
 export default function StatusChart({ panelId }) {
     return (
@@ -14,7 +14,7 @@ export default function StatusChart({ panelId }) {
                     },
                 }}
             >
-                <BugTrafficChart url={`/container/${panelId}/dish/status`} />
+                <BugChart url={`/container/${panelId}/dish/status`} keys={["downlinkThroughputBps","uplinkThroughputBps","popPingLatencyMs"]} />
             </CardContent>
         </BugCard>
     );
