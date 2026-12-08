@@ -5,6 +5,7 @@ import { CardContent, CardHeader } from "@mui/material";
 import Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { MapContainer, Marker, TileLayer } from "react-leaflet";
+import { Box, Typography } from "@mui/material";
 
 const markerIcon = new Leaflet.Icon({
     iconUrl: "/images/leaflet/marker-icon.png",
@@ -59,7 +60,30 @@ export default function MapCard({ panelId }) {
                             </Marker>
                         </MapContainer>
                     ) : (
-                        <div>Location not available</div>
+                        <Box
+                            sx={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                textAlign: "center",
+                                p: 6,
+                            }}
+                        >
+                            <Typography
+                                variant="h1"
+                                sx={{
+                                    fontSize: {
+                                        xs: "1rem",
+                                        sm: "3rem",
+                                        md: "5rem",
+                                    },
+                                    fontWeight: 400,
+                                    lineHeight: 1.1,
+                                }}
+                            >
+                                No Location Available
+                            </Typography>
+                        </Box>
                     )}
                 </div>
             </CardContent>
