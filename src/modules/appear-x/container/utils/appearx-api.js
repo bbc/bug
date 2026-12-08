@@ -3,7 +3,7 @@ const https = require("node:https");
 const logger = require("@core/logger")(module);
 
 module.exports = class AppearXAPI {
-    constructor({ protocol = "https", host, port = 443, username, password, debug = false }) {
+    constructor({ protocol = "https", host, port = 443, username, password, debug = false, logConnection = true }) {
         this.opts = {
             protocol,
             host,
@@ -11,6 +11,7 @@ module.exports = class AppearXAPI {
             username,
             password,
             debug,
+            logConnection,
         };
 
         this.token = "";
@@ -90,7 +91,7 @@ module.exports = class AppearXAPI {
         if (!this.token) {
             throw new Error("Failed to connect to AppearX API - no valid token returned");
         }
-        logger.debug("connected to Appear X API");
+        if (this.opts.logConnection) logger.debug("connected to Appear X API");
         return true;
     };
 

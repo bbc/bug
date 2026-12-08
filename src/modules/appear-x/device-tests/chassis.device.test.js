@@ -68,7 +68,7 @@ test("reads chassis data for its consumers", async () => {
                         expect(typeof entry?.key).toBe("string");
                         expect(typeof entry?.value?.name).toBe("string");
                         expect(typeof entry?.value?.label).toBe("string");
-                        expect(typeof entry?.value?.ipv4?.ipAddress).toBe("string");
+                        expect(typeof entry?.value?.ipwv4?.ipAddress).toBe("string");
                     }
                     interfaces.push(...result.data);
                     return result;
@@ -118,7 +118,7 @@ test("reads chassis data for its consumers", async () => {
 
     console.log(
         `chassis cards: ${chassisInfo.data.cards.length}, IP-capable cards: ${ipCards.length}, interfaces: ${interfaces.length}` +
-            `${ipCards.length === 0 ? "; IP interfaces not exercised" : ""}` +
-            `${interfaces.length === 0 && ipCards.length > 0 ? "; interface fields not exercised" : ""}`
+        `${ipCards.length === 0 ? "; IP interfaces not exercised" : ""}` +
+        `${interfaces.length === 0 && ipCards.length > 0 ? "; interface fields not exercised" : ""}`
     );
 }, 120000);

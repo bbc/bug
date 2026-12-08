@@ -96,6 +96,8 @@ Container modules should provide `container/Dockerfile.test` and a Docker-based 
 
 Optional device tests should cover only fields and values BUG actually uses, rather than the device's entire API. Keep them separate from normal tests and CI, and report when device configuration leaves a check unexercised.
 
+See [Device Tests]({{ site.baseurl }}/pages/development/device-tests.html) for running and writing these checks.
+
 Write module documentation in `README.md`, keep `CHANGELOG.md` current, and update `module.json` metadata. The docs site generates module pages from those files; do not hand-edit generated module pages.
 
 See [Docker and BUG]({{ site.baseurl }}/pages/development/docker.html) and [Documentation Workflow]({{ site.baseurl }}/pages/development/documentation.html).

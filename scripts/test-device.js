@@ -15,6 +15,7 @@ if (!moduleName || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(moduleName) || extraArgs.l
     const dockerfile = path.join(moduleDir, "container", "Dockerfile.test");
     const deviceTests = path.join(moduleDir, "device-tests");
     const jestConfig = path.join(deviceTests, "jest.config.cjs");
+    const shared = path.join(root, "scripts", "device-test");
 
     if (!fs.existsSync(dockerfile) || !fs.existsSync(jestConfig)) {
         console.error(`Device tests are not configured for module "${moduleName}".`);
@@ -46,10 +47,13 @@ if (!moduleName || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(moduleName) || extraArgs.l
                 "-it",
                 "-v",
                 `${deviceTests}:/home/node/module/device-tests:ro`,
+                "-v",
+                `${shared}:/home/node/module/device-test-shared:ro`,
                 image,
                 "npx",
                 "jest",
                 "--runInBand",
+                "--noStackTrace",
                 "--config",
                 "./device-tests/jest.config.cjs",
             ]);
