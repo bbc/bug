@@ -29,7 +29,7 @@ Run `npm run test:device -- appear-x` and enter the device address, username and
 
 These read-only checks request chassis information, chassis settings and active alarms using MMI 5.1; IP interfaces and outputs using ipGateway 1.56; and encoder profiles, services and status using Xger 2.65. They also request board 4.0 input services using the worker's existing board endpoint, which has not yet been verified on a device.
 
-The tests exercise the chassis, alarm, encoder-status and encoder workers and their consumers with device data. Encoder edit and save services use mocked writes and persistence; device write payloads and UI interactions are not tested. Session refresh is not tested. Passing checks do not prove full BUG compatibility.
+The tests exercise the chassis, alarm, encoder-status and encoder workers and their consumers with device data. They report which input and matched output variants were exercised; variants absent from the chassis are not tested. Encoder edit and save services use mocked writes and persistence, including read-only output protection checks when applicable; those checks deliberately log expected save errors. Device write payloads and UI interactions are not tested. Session refresh is not tested. Passing checks do not prove full BUG compatibility.
 
 ## Configuration
 
@@ -86,6 +86,7 @@ The status endpoint checks for fresh chassis data and a worker heartbeat. The wo
 ## Known Limitations
 
 - This module is still in development.
-- BUG can add outputs only when an encoder has exactly one input service. Multi-service and unsupported output types are read-only; manage them in the Appear UI.
+- BUG can add outputs only when an encoder has exactly one input service. Multi-service, redundant-source, non-DVB mapping and unsupported transport configurations are read-only; manage them in the Appear UI.
+- Output discovery uses the SDI connector's input service and only shows outputs referencing its discovered source IDs. Other outputs may exist. For other inputs, or when that input service is unavailable, BUG cannot list or change associated outputs; manage them in the Appear UI. SDI thumbnails and input status are not available for other inputs.
 - The plan is to add MPEG decode, JPEG-XS encode and JPEG-XS decode in the future.
 - The API is very fussy. Some specific combinations of settings can cause unpredictable results. Please report any issues via Github.

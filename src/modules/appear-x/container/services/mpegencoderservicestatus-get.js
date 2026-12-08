@@ -67,16 +67,20 @@ module.exports = async (panelId, serviceId) => {
     };
 
     const connectorIndex = getConnectorIndex(mpegEncoderService?.encoderService);
-    statusBlocks.push({
-        image: `/container/${panelId}/thumb/${mpegEncoderService?.encoderService?.value?.slot
-            }/${connectorIndex}?${Date.now()}`,
-    });
+    if (connectorIndex !== null) {
+        statusBlocks.push({
+            image: `/container/${panelId}/thumb/${mpegEncoderService?.encoderService?.value?.slot
+                }/${connectorIndex}?${Date.now()}`,
+        });
+    }
 
-    //TODO make this work for Quad-link
+    const source = mpegEncoderService.encoderService.value.video?.source;
+    const sdiStatus = source?.sdi && serviceStatus?.value?.sdi?.[0]?.value;
+    const sourceType = Object.keys(source || {}).join(", ").toUpperCase() || "Unknown";
     statusBlocks.push({
         label: "Input",
-        state: serviceStatus?.value?.sdi[0]?.value?.videoLockInput ? "success" : "inactive",
-        items: serviceStatus ? ["SDI", sdiVideoModes[serviceStatus.value.sdi[0]?.value.videoMode]] : ["Unknown"],
+        state: sdiStatus?.videoLockInput ? "success" : "inactive",
+        items: sdiStatus ? ["SDI", sdiVideoModes[sdiStatus.videoMode] || "Unknown"] : [sourceType, "Status unknown"],
     });
 
     // encode format
@@ -105,36 +109,33 @@ module.exports = async (panelId, serviceId) => {
 
     for (const eachOutput of mpegEncoderService.outputs) {
         const udp = eachOutput.value.transportSettings?.udp;
-        if (!udp?.settings || !(udp?.output?.single || udp?.output?.cloned)) {
+        const paths = udp?.output?.single ? [udp.output.single] : [udp?.output?.cloned?.a, udp?.output?.cloned?.b];
+        if (Object.keys(eachOutput.value.transportSettings || {}).length !== 1 ||
+            Object.keys(udp?.output || {}).length !== 1 ||
+            typeof udp?.settings?.rtp !== "boolean" || paths.some((path) =>
+            path?.destination?.address == null || path?.destination?.port == null
+        )) {
+            const transport = Object.keys(eachOutput.value.transportSettings || {}).join(", ").toUpperCase() || "Unknown";
             statusBlocks.push({
                 label: "Output",
-                state: serviceEnabled && eachOutput.value.enabled ? "success" : "inactive",
-                items: [eachOutput.value.label || "See Appear UI"],
+                state: "inactive",
+                items: [eachOutput.value.label || "Output", transport, "See Appear UI"],
             });
             continue;
         }
-        if (Object.hasOwn(eachOutput.value.transportSettings.udp.output, "cloned")) {
-            statusBlocks.push({
-                label: "Output",
-                state: serviceEnabled && eachOutput.value.enabled ? "success" : "inactive",
-                items: [
-                    eachOutput.value.transportSettings.udp.output.cloned.a.destination.address,
-                    eachOutput.value.transportSettings.udp.output.cloned.a.destination.port,
-                    eachOutput.value.transportSettings.udp.output.cloned.b.destination.address,
-                    eachOutput.value.transportSettings.udp.output.cloned.b.destination.port,
-                ],
-            });
-        } else {
-            statusBlocks.push({
-                label: "Output",
-                state: serviceEnabled && eachOutput.value.enabled ? "success" : "inactive",
-                items: [
-                    eachOutput.value.transportSettings.udp.settings.rtp ? "RTP" : "UDP",
-                    eachOutput.value.transportSettings.udp.output.single.destination.address,
-                    eachOutput.value.transportSettings.udp.output.single.destination.port,
-                ],
-            });
-        }
+        statusBlocks.push({
+            label: "Output",
+            state: serviceEnabled && eachOutput.value.enabled ? "success" : "inactive",
+            items: [
+                ...(paths.length === 1 ? [udp.settings.rtp ? "RTP" : "UDP"] : []),
+                ...paths.flatMap((path) => [path.destination.address, path.destination.port]),
+            ],
+        });
+    }
+    if (mpegEncoderService.outputsKnown === false) {
+        statusBlocks.push({ label: "Output", state: "inactive", items: ["Unavailable", "See Appear UI"] });
+    } else if (mpegEncoderService.outputsKnown && mpegEncoderService.outputs.length === 0) {
+        statusBlocks.push({ label: "Output", state: "inactive", items: ["No matching outputs", "See Appear UI"] });
     }
     return statusBlocks;
 };

@@ -4,6 +4,7 @@ const getVideoBitrate = require("@utils/mpegencodevideobitrate-get");
 const mpegEncodeVideoProfileList = require("@services/mpegencodevideoprofile-list");
 const configGet = require("@core/config-get");
 const getConnectorIndex = require("@utils/connectorindex-get");
+const ipOutputsFilter = require("@services/ipoutputs-filter");
 const logger = require("@core/logger")(module);
 
 module.exports = async () => {
@@ -78,44 +79,39 @@ module.exports = async () => {
     if (!mpegEncoderServices) {
         return mpegEncoderServices;
     }
-    return mpegEncoderServices
-            .map((es) => {
+    return (await Promise.all(mpegEncoderServices
+            .map(async (es) => {
                 const connectorIndex = getConnectorIndex(es);
-
-                // apparently this is the only way to do this. Eugh.
-                const inputServiceKey = `${es?.value?.slot}:${connectorIndex}`;
+                const source = es?.value?.video?.source;
+                const sourceType = Object.keys(source || {}).join(", ").toUpperCase() || "Unknown";
+                const connector = source?.sdi?.connectors?.split("_")[1];
+                const inputServiceKey = connectorIndex === null ? null : `${es?.value?.slot}:${connectorIndex}`;
 
                 // check input services
-                const matchingInputService = mpegInputServices?.find((is) => is.value.name === inputServiceKey);
+                const matchingInputService = inputServiceKey === null
+                    ? null
+                    : mpegInputServices?.find((is) => is.value.name === inputServiceKey);
+                const sources = matchingInputService?.value?.sources;
+                const outputsKnown = Array.isArray(sources) && sources.length > 0 &&
+                    sources.every((source) => typeof source?.key === "string" && source.key.trim()) &&
+                    Array.isArray(mpegIpOutputs);
 
                 // check outputs
-                let outputs = [];
-                if (matchingInputService && mpegIpOutputs) {
-                    for (const eachService of matchingInputService.value.sources) {
-                        // find any IP outputs which have been created from this DVB service
-                        const matchingOutputs = mpegIpOutputs.filter((ipo) => {
-                            const multiplex = ipo.value?.outputSettings?.tsWhitelistMode?.dvbMode?.source?.multiplex;
-                            return (
-                                Array.isArray(multiplex) &&
-                                multiplex.some((entry) => entry?.service?.source === eachService.key)
-                            );
-                        });
-                        outputs = outputs.concat(
-                            matchingOutputs.filter((output) => !outputs.some((o) => o.key === output.key))
-                        );
-                    }
-                }
+                const outputs = outputsKnown ? await ipOutputsFilter(sources.map((source) => source.key), mpegIpOutputs) : [];
 
                 return {
                     id: es?.key,
                     label: es?.value?.label,
                     enabled: es?.value?.enabled,
-                    sdiType: es?.value?.video?.source?.sdi?.sdiType.split("_")[1],
-                    connector: es?.value?.video?.source?.sdi?.connectors.split("_")[1],
+                    sdiType: source?.sdi?.sdiType?.split("_")[1],
+                    connector: connector,
                     connectorIndex: connectorIndex,
                     inputServiceKey: inputServiceKey,
                     slot: es?.value?.slot,
-                    slotPort: `${es?.value?.slot} / ${es?.value?.video?.source?.sdi?.connectors.split("_")[1]}`,
+                    slotPort: connectorIndex === null
+                        ? `${es?.value?.slot} / ${sourceType}`
+                        : `${es?.value?.slot} / ${connector}`,
+                    outputsKnown: outputsKnown,
                     videoProfileId: es?.value?.video?.profile?.id,
                     videoProfile: filterVideoProfile(es?.value?.video?.profile?.id),
                     audios:
@@ -143,41 +139,28 @@ module.exports = async () => {
                         .filter((o) => o.value.enabled)
                         .map((o) => {
                             const udp = o.value.transportSettings?.udp;
-                            if (!udp?.settings || !(udp?.output?.single || udp?.output?.cloned)) {
-                                return { interfaces: [], label: o.value.label || "Output (see Appear UI)" };
+                            const paths = udp?.output?.single
+                                ? [udp.output.single]
+                                : [udp?.output?.cloned?.a, udp?.output?.cloned?.b];
+                            if (Object.keys(o.value.transportSettings || {}).length === 1 &&
+                                Object.keys(udp?.output || {}).length === 1 &&
+                                typeof udp?.settings?.rtp === "boolean" && paths.every((path) =>
+                                path?.destination?.address != null && path?.destination?.port != null
+                            )) {
+                                return {
+                                    isRtp: udp.settings.rtp,
+                                    interfaces: paths.map((path) => ({
+                                        interfaceId: path.interfaceId,
+                                        address: path.destination.address,
+                                        port: path.destination.port,
+                                    })),
+                                };
                             }
-                            const returnedOutput = {
-                                isRtp: o.value.transportSettings.udp.settings.rtp,
-                                interfaces: [],
-                            };
-                            if ("cloned" in o.value.transportSettings.udp.output) {
-                                returnedOutput.interfaces = [
-                                    {
-                                        interfaceId: o.value.transportSettings.udp.output.cloned.a.interfaceId,
-                                        address: o.value.transportSettings.udp.output.cloned.a.destination.address,
-                                        port: o.value.transportSettings.udp.output.cloned.a.destination.port,
-                                        isRtp: o.value.transportSettings.udp.settings.rtp,
-                                    },
-                                    {
-                                        interfaceId: o.value.transportSettings.udp.output.cloned.b.interfaceId,
-                                        address: o.value.transportSettings.udp.output.cloned.b.destination.address,
-                                        port: o.value.transportSettings.udp.output.cloned.b.destination.port,
-                                        isRtp: o.value.transportSettings.udp.settings.rtp,
-                                    },
-                                ];
-                            } else {
-                                returnedOutput.interfaces = [
-                                    {
-                                        interfaceId: o.value.transportSettings.udp.output.single.interfaceId,
-                                        address: o.value.transportSettings.udp.output.single.destination.address,
-                                        port: o.value.transportSettings.udp.output.single.destination.port,
-                                    },
-                                ];
-                            }
-                            return returnedOutput;
+                            const transport = Object.keys(o.value.transportSettings || {}).join(", ").toUpperCase() || "Unknown";
+                            return { interfaces: [], label: `${o.value.label || "Output"} (${transport}; see Appear UI)` };
                         }),
                     _protected: config?.protectedServices?.includes(es?.key),
                 };
-            })
+            })))
             .sort((a, b) => a.slotPort.localeCompare(b.slotPort, "en", { sensitivity: "base" }));
 };

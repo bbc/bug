@@ -20,6 +20,7 @@ const videoProfilesList = require("../services/mpegencodevideoprofile-list");
 const colorProfilesList = require("../services/mpegencodecolorprofile-list");
 const encoderList = require("../services/mpegencoderservice-list");
 const encoderGet = require("../services/mpegencoderservice-get");
+const encoderStatusGet = require("../services/mpegencoderservicestatus-get");
 const encoderEnable = require("../services/mpegencoderservice-enable");
 const encoderDisable = require("../services/mpegencoderservice-disable");
 const encoderRename = require("../services/mpegencoderservice-rename");
@@ -34,6 +35,8 @@ const configGet = require("@core/config-get");
 const localdataGet = require("@services/localdata-get");
 const getVideoBitrate = require("@utils/mpegencodevideobitrate-get");
 const videoProfileUpdate = require("@utils/mpegencodevideoprofile-update");
+const encoderServiceUpdate = require("@utils/mpegencoderservice-update");
+const encoderOutputsUpdate = require("@utils/mpegencoderoutputs-update");
 
 const host = process.env.APPEAR_X_TEST_HOST;
 const token = process.env.APPEAR_X_TEST_TOKEN;
@@ -50,6 +53,29 @@ async function read(path, method, params = {}) {
     } catch (error) {
         throw new Error(`${method} at /${path}: ${error.message.split(token).join("[redacted]")}`);
     }
+}
+
+function outputReferences(output) {
+    const mapping = output.value?.outputSettings;
+    const whitelist = mapping?.tsWhitelistMode;
+    const references = [];
+    const add = (source) => {
+        if (source?.source) references.push(source.source);
+        if (Array.isArray(source?.inputRedundancy?.backups)) references.push(...source.inputRedundancy.backups);
+    };
+
+    add(mapping?.rawMode);
+    add(mapping?.tsBlacklistMode);
+    for (const source of mapping?.tsBlacklistMode?.externalPids || []) add(source);
+    add(whitelist?.sptsMode?.source);
+    for (const [mode, type] of [["dvbMode", "service"], ["mpegMode", "program"], ["atscMode", "channel"]]) {
+        for (const entry of whitelist?.[mode]?.source?.multiplex || []) {
+            add(entry[type]);
+            add(entry.emm);
+            add(entry.externalPid);
+        }
+    }
+    return references;
 }
 
 test("reads encoder data for the worker and its consumers", async () => {
@@ -191,6 +217,13 @@ test("reads encoder data for the worker and its consumers", async () => {
     let matchedOutputs = 0;
     let matchedTestGenerators = 0;
     let cbrProfiles = 0;
+    let readOnlySaveChecks = 0;
+    let unavailableSaveChecks = 0;
+    const sourceVariants = { sdi: 0, nonSdi: 0 };
+    const outputVariants = { udpSingle: 0, udpCloned: 0, nonUdp: 0, dvb: 0, mpeg: 0, atsc: 0, spts: 0, raw: 0, blacklist: 0, dvbFirstServiceBackup: 0 };
+    const observedSourceTypes = new Set();
+    const observedTransports = new Set();
+    const observedMappings = new Set();
     for (const service of services) {
         expect(typeof service?.key).toBe("string");
         expect(typeof service?.value?.label).toBe("string");
@@ -215,25 +248,149 @@ test("reads encoder data for the worker and its consumers", async () => {
         expect(typeof detail.videoProfile.value.resolution?.chromaSampling).toBe("string");
         expect(typeof detail.videoProfile.value.resolution?.vertical).toBe("string");
         expect(typeof detail.videoProfile.value.resolution?.fps).toBe("string");
-        const input = inputServices.find((entry) => entry.value.name === listed.inputServiceKey);
+        const source = service.value.video.source;
+        Object.keys(source || {}).forEach((type) => observedSourceTypes.add(type));
+        const connectors = ["SDI_1A", "SDI_1B", "SDI_1C", "SDI_1D", "SDI_2A", "SDI_2B", "SDI_2C", "SDI_2D"];
+        const connectorIndex = Object.keys(source || {}).length === 1 ? connectors.indexOf(source?.sdi?.connectors) : -1;
+        const inputKey = connectorIndex < 0 ? null : `${service.value.slot}:${connectorIndex}`;
+        if (source?.sdi) sourceVariants.sdi++;
+        else sourceVariants.nonSdi++;
+        expect(listed.connectorIndex).toBe(connectorIndex < 0 ? null : connectorIndex);
+        expect(listed.inputServiceKey).toBe(inputKey);
+        const input = inputKey === null ? null : inputServices.find((entry) => entry.value.name === inputKey);
         const sourceKeys = input ? input.value.sources.map((source) => source.key) : [];
+        expect(detail.outputsKnown).toBe(sourceKeys.length > 0);
+        expect(listed.outputsKnown).toBe(detail.outputsKnown);
         expect(detail.inputServiceKeys).toEqual(sourceKeys);
-        const matchingOutputs = outputs.filter((output) => {
-            const multiplex = output.value?.outputSettings?.tsWhitelistMode?.dvbMode?.source?.multiplex;
-            return Array.isArray(multiplex) && multiplex.some((entry) => sourceKeys.includes(entry?.service?.source));
-        });
+        const matchingOutputs = outputs.filter((output) =>
+            outputReferences(output).some((reference) => sourceKeys.includes(reference))
+        );
         expect(detail.outputs.map((output) => output.key)).toEqual(matchingOutputs.map((output) => output.key));
+        const readOnlyOutputs = [];
         for (const output of matchingOutputs) {
             expect(typeof output.key).toBe("string");
             expect(typeof output.value.enabled).toBe("boolean");
+            const mapping = output.value.outputSettings;
+            const whitelist = mapping?.tsWhitelistMode;
+            const multiplex = whitelist?.dvbMode?.source?.multiplex;
+            const udp = output.value.transportSettings?.udp;
+            Object.keys(output.value.transportSettings || {}).forEach((type) => observedTransports.add(type));
+            Object.keys(mapping || {}).forEach((type) => {
+                if (type === "tsWhitelistMode") {
+                    Object.keys(whitelist || {}).forEach((mode) => observedMappings.add(`${type}/${mode}`));
+                } else {
+                    observedMappings.add(type);
+                }
+            });
+            if (udp?.output?.single) outputVariants.udpSingle++;
+            if (udp?.output?.cloned) outputVariants.udpCloned++;
+            if (!udp) outputVariants.nonUdp++;
+            if (whitelist?.dvbMode) outputVariants.dvb++;
+            if (whitelist?.mpegMode) outputVariants.mpeg++;
+            if (whitelist?.atscMode) outputVariants.atsc++;
+            if (whitelist?.sptsMode) outputVariants.spts++;
+            if (mapping?.rawMode) outputVariants.raw++;
+            if (mapping?.tsBlacklistMode) outputVariants.blacklist++;
+            const redundancy = multiplex?.[0]?.service?.inputRedundancy;
+            if (redundancy?.backups?.some((key) => sourceKeys.includes(key))) outputVariants.dvbFirstServiceBackup++;
+            if (!udp || !Array.isArray(multiplex) || multiplex.length !== 1 ||
+                !multiplex[0]?.service || (redundancy?.mode && redundancy.mode !== "Disabled") ||
+                redundancy?.backups?.length) {
+                expect(detail.editableOutputKeys).not.toContain(output.key);
+                readOnlyOutputs.push(output);
+            }
         }
         expect(listed.outputs?.length).toBe(matchingOutputs.filter((output) => output.value.enabled).length);
+        const enabledOutputs = matchingOutputs.filter((item) => item.value.enabled);
+        for (const [index, output] of enabledOutputs.entries()) {
+            const udp = output.value.transportSettings?.udp;
+            if (!udp) {
+                const transport = Object.keys(output.value.transportSettings || {}).join(", ").toUpperCase() || "Unknown";
+                expect(listed.outputs[index].interfaces).toEqual([]);
+                expect(listed.outputs[index].label).toContain(transport);
+            } else {
+                const paths = udp.output?.single ? [udp.output.single] : [udp.output?.cloned?.a, udp.output?.cloned?.b];
+                if (Object.keys(output.value.transportSettings).length === 1 &&
+                    Object.keys(udp.output || {}).length === 1 && typeof udp.settings?.rtp === "boolean" &&
+                    paths.every((path) => path?.destination?.address != null && path?.destination?.port != null)) {
+                    expect(listed.outputs[index].interfaces).toEqual(paths.map((path) => ({
+                        interfaceId: path.interfaceId,
+                        address: path.destination.address,
+                        port: path.destination.port,
+                    })));
+                    expect(listed.outputs[index].isRtp).toBe(udp.settings.rtp);
+                }
+            }
+        }
+        const outputBlocks = (await encoderStatusGet("device-test", service.key)).filter((block) => block.label === "Output");
+        if (!detail.outputsKnown) {
+            expect(outputBlocks).toEqual([{ label: "Output", state: "inactive", items: ["Unavailable", "See Appear UI"] }]);
+        } else {
+            for (const [index, output] of matchingOutputs.entries()) {
+                if (!output.value.transportSettings?.udp) {
+                    expect(outputBlocks[index].state).toBe("inactive");
+                    expect(outputBlocks[index].items).toContain(
+                        Object.keys(output.value.transportSettings || {}).join(", ").toUpperCase() || "Unknown"
+                    );
+                } else {
+                    const udp = output.value.transportSettings.udp;
+                    const paths = udp.output?.single ? [udp.output.single] : [udp.output?.cloned?.a, udp.output?.cloned?.b];
+                    if (Object.keys(output.value.transportSettings).length === 1 &&
+                        Object.keys(udp.output || {}).length === 1 && typeof udp.settings?.rtp === "boolean" &&
+                        paths.every((path) => path?.destination?.address != null && path?.destination?.port != null)) {
+                        expect(outputBlocks[index].items).toEqual([
+                            ...(paths.length === 1 ? [udp.settings.rtp ? "RTP" : "UDP"] : []),
+                            ...paths.flatMap((path) => [path.destination.address, path.destination.port]),
+                        ]);
+                    }
+                }
+            }
+        }
         matchedInputs += detail.inputServiceKeys.length;
         matchedOutputs += detail.outputs.length;
         if (detail.testGeneratorProfile) matchedTestGenerators++;
 
         localdataGet.mockResolvedValue(structuredClone(detail));
+        encoderOutputsUpdate.mockClear();
         expect(await encoderSave(service.key)).toBe(true);
+        if (detail.outputsKnown) {
+            expect(encoderOutputsUpdate).toHaveBeenCalledTimes(1);
+            const updatedOutputs = encoderOutputsUpdate.mock.calls[0][0];
+            for (const output of readOnlyOutputs) {
+                expect(updatedOutputs.map((item) => item.key)).not.toContain(output.key);
+            }
+        } else {
+            expect(encoderOutputsUpdate).not.toHaveBeenCalled();
+            if (outputs.length && unavailableSaveChecks === 0) {
+                const pending = structuredClone(detail);
+                pending.outputs.push(structuredClone(outputs[0]));
+                localdataGet.mockResolvedValue(pending);
+                encoderServiceUpdate.mockClear();
+                videoProfileUpdate.mockClear();
+                await expect(encoderSave(service.key)).rejects.toThrow("Output mapping");
+                expect(encoderServiceUpdate).not.toHaveBeenCalled();
+                expect(videoProfileUpdate).not.toHaveBeenCalled();
+                expect(encoderOutputsUpdate).not.toHaveBeenCalled();
+                unavailableSaveChecks++;
+            }
+        }
+        if (readOnlyOutputs.length && readOnlySaveChecks === 0) {
+            for (const change of ["remove", "modify"]) {
+                const pending = structuredClone(detail);
+                const index = pending.outputs.findIndex((output) => output.key === readOnlyOutputs[0].key);
+                if (change === "remove") pending.outputs.splice(index, 1);
+                else pending.outputs[index].value.label = `${pending.outputs[index].value.label || ""}-changed`;
+                localdataGet.mockResolvedValue(pending);
+                encoderServiceUpdate.mockClear();
+                videoProfileUpdate.mockClear();
+                encoderOutputsUpdate.mockClear();
+                await expect(encoderSave(service.key)).rejects.toThrow("read-only");
+                expect(encoderServiceUpdate).not.toHaveBeenCalled();
+                expect(videoProfileUpdate).not.toHaveBeenCalled();
+                expect(encoderOutputsUpdate).not.toHaveBeenCalled();
+            }
+            readOnlySaveChecks++;
+        }
         if (bitrate.mode === "CBR") {
             cbrProfiles++;
             resetStored();
@@ -266,4 +423,15 @@ test("reads encoder data for the worker and its consumers", async () => {
             `${stored.get("mpegEncodeVideoProfiles").length === 0 ? "; video profiles not exercised" : ""}` +
             `${stored.get("mpegEncodeColorProfiles").length === 0 ? "; color profiles not exercised" : ""}`
     );
+    console.log(`source variants checked: ${JSON.stringify(sourceVariants)}; matched output variants: ${JSON.stringify(outputVariants)}`);
+    console.log(
+        `observed source types: ${[...observedSourceTypes].join(", ") || "none"}; ` +
+        `matched transports: ${[...observedTransports].join(", ") || "none"}; ` +
+        `matched mappings: ${[...observedMappings].join(", ") || "none"}`
+    );
+    const missingVariants = Object.entries({ ...sourceVariants, ...outputVariants })
+        .filter(([, count]) => count === 0).map(([name]) => name);
+    if (missingVariants.length) console.log(`variants not exercised: ${missingVariants.join(", ")}`);
+    if (!readOnlySaveChecks) console.log("read-only output save protection not exercised");
+    if (!unavailableSaveChecks) console.log("unavailable output mapping save protection not exercised");
 }, 180000);

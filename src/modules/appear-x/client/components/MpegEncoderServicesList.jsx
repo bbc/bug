@@ -216,14 +216,14 @@ export default function EncoderServicesList({ panelId }) {
                                 },
                             }}
                         >
-                            {
+                            {item.connectorIndex != null && (
                                 <img
                                     src={`/container/${panelId}/thumb/${item.slot}/${
                                         item.connectorIndex
                                     }?${Date.now()}`}
                                     alt="thumbnail"
                                 />
-                            }
+                            )}
                         </Box>
                     ),
                 },
@@ -352,8 +352,11 @@ export default function EncoderServicesList({ panelId }) {
                     hideWidth: 770,
                     title: "Outputs",
                     content: (item) => {
+                        if (!item.outputsKnown) {
+                            return "Unavailable; see Appear UI";
+                        }
                         if (item.outputs.length === 0) {
-                            return null;
+                            return "No enabled matching outputs";
                         }
                         return item.outputs.map((o, index) => (
                             <Box key={index} sx={{ display: "flex", padding: "4px" }}>

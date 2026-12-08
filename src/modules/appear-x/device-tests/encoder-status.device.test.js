@@ -69,7 +69,7 @@ test("reads encoder status for the status service", async () => {
                 slot: services.data.find((service) => service.key === serviceId).value.slot,
                 enabled: true,
                 audios: [],
-                video: { source: { sdi: { connectors: "SDI_1A" } } },
+                video: { source: services.data.find((service) => service.key === serviceId).value.video.source },
             },
         },
         videoProfile: { value: { resolution: { vertical: "RES_1080", scan: "PROGRESSIVE", fps: "FPS_25" }, bitrate: { cbr: 1000000 } } },
@@ -78,34 +78,41 @@ test("reads encoder status for the status service", async () => {
 
     let matched = 0;
     let sdiInputs = 0;
+    let nonSdiInputs = 0;
     for (const service of services.data) {
         const status = response.data.find((entry) => entry?.key === service.key);
+        const source = service.value.video?.source;
+        const sdiStatus = source?.sdi && status?.value?.sdi?.[0]?.value;
         if (status) {
             matched++;
-            expect(Array.isArray(status?.value?.sdi)).toBe(true);
-            if (status.value.sdi.length > 0) {
+            if (sdiStatus) {
                 sdiInputs++;
-                expect(typeof status.value.sdi[0]?.value?.videoLockInput).toBe("boolean");
-                expect(typeof status.value.sdi[0]?.value?.videoMode).toBe("string");
+                expect(typeof sdiStatus.videoLockInput).toBe("boolean");
+                expect(typeof sdiStatus.videoMode).toBe("string");
             }
         }
 
         const blocks = await encoderStatusGet("device-test", service.key);
+        if (!source?.sdi) {
+            nonSdiInputs++;
+            expect(blocks.some((block) => block.image)).toBe(false);
+        }
         const input = blocks.find((block) => block.label === "Input");
         expect(input).toBeDefined();
-        expect(input.state).toBe(status?.value?.sdi[0]?.value?.videoLockInput ? "success" : "inactive");
-        if (!status) {
-            expect(input.items).toEqual(["Unknown"]);
-        } else if (status.value.sdi.length > 0) {
+        expect(input.state).toBe(sdiStatus?.videoLockInput ? "success" : "inactive");
+        if (!sdiStatus) {
+            expect(input.items).toEqual([Object.keys(source || {}).join(", ").toUpperCase() || "Unknown", "Status unknown"]);
+        } else {
             expect(input.items[0]).toBe("SDI");
             expect(typeof input.items[1]).toBe("string");
         }
     }
 
     console.log(
-        `encoder services: ${services.data.length}, matching statuses: ${matched}, SDI inputs checked: ${sdiInputs}` +
+        `encoder services: ${services.data.length}, matching statuses: ${matched}, SDI statuses checked: ${sdiInputs}, non-SDI inputs checked: ${nonSdiInputs}` +
             `${services.data.length === 0 ? "; status consumer not exercised" : ""}` +
             `${services.data.length > 0 && matched === 0 ? "; matching status fields not exercised" : ""}` +
-            `${matched > 0 && sdiInputs === 0 ? "; SDI status fields not exercised" : ""}`
+            `${matched > 0 && sdiInputs === 0 ? "; SDI status fields not exercised" : ""}` +
+            `${nonSdiInputs === 0 ? "; non-SDI input status not exercised" : ""}`
     );
 }, 120000);

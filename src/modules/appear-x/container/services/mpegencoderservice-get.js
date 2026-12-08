@@ -2,6 +2,7 @@ const mongoSingle = require("@core/mongo-single");
 const localdataGet = require("@services/localdata-get");
 const inputServiceSourcesGet = require("./inputservicesources-get");
 const ipOutputsFilter = require("./ipoutputs-filter");
+const isEditableOutput = require("@utils/mpegencoderoutput-editable");
 const logger = require("@core/logger")(module);
 
 module.exports = async (serviceId, useLocalData = true) => {
@@ -75,12 +76,14 @@ module.exports = async (serviceId, useLocalData = true) => {
             );
 
         // fetch the guid of the matching input service
-        const { inputServiceKeys, outputServiceKeys } = await inputServiceSourcesGet(returnObject.encoderService);
+        const { inputServiceKeys, outputServiceKeys, outputsKnown } = await inputServiceSourcesGet(returnObject.encoderService);
         returnObject.inputServiceKeys = inputServiceKeys;
         returnObject.outputServiceKeys = outputServiceKeys;
+        returnObject.outputsKnown = outputsKnown;
 
         // and now use that to fetch any matching outputs
-        returnObject.outputs = await ipOutputsFilter(returnObject.inputServiceKeys);
+        returnObject.outputs = outputsKnown ? await ipOutputsFilter(returnObject.inputServiceKeys) : [];
+        returnObject.editableOutputKeys = returnObject.outputs.filter(isEditableOutput).map((output) => output.key);
     }
 
     return returnObject;

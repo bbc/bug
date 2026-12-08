@@ -22,9 +22,12 @@ export default function MpegEncoderService({ codecdata, onChange, showAdvanced, 
         onChange(clonedCodecData);
     };
 
-    const slotPort = `Slot ${codecdata?.encoderService?.value?.slot} / Port ${
-        codecdata?.encoderService?.value?.video?.source?.sdi?.connectors.split("_")[1]
-    }`;
+    const source = codecdata?.encoderService?.value?.video?.source;
+    const connector = source?.sdi?.connectors?.split("_")[1];
+    const sourceType = Object.keys(source || {}).join(", ").toUpperCase() || "Unknown";
+    const slotPort = connector
+        ? `Slot ${codecdata?.encoderService?.value?.slot} / Port ${connector}`
+        : `Slot ${codecdata?.encoderService?.value?.slot} / ${sourceType}`;
 
     return (
         <>

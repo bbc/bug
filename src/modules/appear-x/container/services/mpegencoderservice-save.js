@@ -28,14 +28,17 @@ module.exports = async (serviceId) => {
             throw new Error("Output data is missing from the pending changes; revert changes and try again");
         }
 
-        const { inputServiceKeys, outputServiceKeys } = await inputServiceSourcesGet(localdata.encoderService);
+        const { inputServiceKeys, outputServiceKeys, outputsKnown } = await inputServiceSourcesGet(localdata.encoderService);
+        if (localdata.outputsKnown !== outputsKnown || (!outputsKnown && localdata.outputs.length)) {
+            throw new Error("Output mapping is unavailable or has changed. Revert changes and manage outputs in the Appear UI");
+        }
         if (
             !Array.isArray(localdata.inputServiceKeys) ||
             JSON.stringify([...localdata.inputServiceKeys].sort()) !== JSON.stringify([...inputServiceKeys].sort())
         ) {
             throw new Error("Input services have changed. Revert changes and try again");
         }
-        const allOutputs = await mongoSingle.get("mpegIpOutputs");
+        const allOutputs = outputsKnown ? await mongoSingle.get("mpegIpOutputs") : [];
         if (!Array.isArray(allOutputs)) {
             throw new Error("Output data is unavailable; try again after the device has refreshed");
         }
@@ -104,19 +107,21 @@ module.exports = async (serviceId) => {
             }
         }
 
-        step = "update outputs on the device";
-        deviceWriteInProgress = true;
-        const idsToDelete = await mpegEncoderOutputsUpdate(editableOutputs, existingOutputs, (operation) =>
-            completed.push(operation)
-        );
-        deviceWriteInProgress = false;
-        step = "update the output cache";
-        if (!(await dbItemUpdate("mpegIpOutputs", editableOutputs, true))) {
-            throw new Error("Cache update was not confirmed");
-        }
-        step = "remove deleted outputs from the cache";
-        if (!(await dbItemDelete("mpegIpOutputs", idsToDelete))) {
-            throw new Error("Cache deletion was not confirmed");
+        if (outputsKnown) {
+            step = "update outputs on the device";
+            deviceWriteInProgress = true;
+            const idsToDelete = await mpegEncoderOutputsUpdate(editableOutputs, existingOutputs, (operation) =>
+                completed.push(operation)
+            );
+            deviceWriteInProgress = false;
+            step = "update the output cache";
+            if (!(await dbItemUpdate("mpegIpOutputs", editableOutputs, true))) {
+                throw new Error("Cache update was not confirmed");
+            }
+            step = "remove deleted outputs from the cache";
+            if (!(await dbItemDelete("mpegIpOutputs", idsToDelete))) {
+                throw new Error("Cache deletion was not confirmed");
+            }
         }
 
         step = "clear pending changes";

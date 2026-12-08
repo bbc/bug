@@ -7,11 +7,24 @@ module.exports = async (inputServiceKeys, outputs) => {
     try {
         const mpegIpOutputs = outputs ?? (await mongoSingle.get("mpegIpOutputs"));
 
-        // find any IP outputs which have been created from this DVB service
         return mpegIpOutputs.filter((ipo) => {
-            const multiplex = ipo.value?.outputSettings?.tsWhitelistMode?.dvbMode?.source?.multiplex;
-            return (
-                Array.isArray(multiplex) && multiplex.some((entry) => inputServiceKeys.includes(entry?.service?.source))
+            const settings = ipo.value?.outputSettings;
+            const whitelist = settings?.tsWhitelistMode;
+            const multiplex = [
+                ...(whitelist?.dvbMode?.source?.multiplex || []),
+                ...(whitelist?.mpegMode?.source?.multiplex || []),
+                ...(whitelist?.atscMode?.source?.multiplex || []),
+            ];
+            const sources = [
+                settings?.rawMode,
+                settings?.tsBlacklistMode,
+                whitelist?.sptsMode?.source,
+                ...multiplex.flatMap((entry) => [entry?.service, entry?.program, entry?.channel, entry?.emm, entry?.externalPid]),
+                ...(settings?.tsBlacklistMode?.externalPids || []),
+            ];
+            return sources.some((source) =>
+                inputServiceKeys.includes(source?.source) ||
+                source?.inputRedundancy?.backups?.some((key) => inputServiceKeys.includes(key))
             );
         });
     } catch (error) {

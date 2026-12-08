@@ -139,6 +139,10 @@ export default function MpegEncoder({ panelId, serviceId }) {
     };
 
     const onOutputAdd = async () => {
+        if (!codecdata.outputsKnown) {
+            sendAlert("Output mapping is unavailable. Manage outputs in the Appear UI.", { variant: "error" });
+            return;
+        }
         if (!Array.isArray(codecdata.outputServiceKeys)) {
             sendAlert("Input services are unavailable. Revert pending changes and try again.", { variant: "error" });
             return;
@@ -173,6 +177,7 @@ export default function MpegEncoder({ panelId, serviceId }) {
         });
 
         clonedCodecData.outputs.push(newOutput);
+        clonedCodecData.editableOutputKeys = [...(codecdata.editableOutputKeys || []), newOutput.key];
         onChange(clonedCodecData);
     };
 
@@ -251,19 +256,24 @@ export default function MpegEncoder({ panelId, serviceId }) {
                 </Grid>
             </Grid>
             <Grid size={{ xs: 12, md: 6, xl: 4 }}>
+                {!codecdata.outputsKnown && (
+                    <Alert severity="info">
+                        Output mapping is unavailable for this input. Manage outputs in the Appear UI.
+                    </Alert>
+                )}
+                {codecdata.outputsKnown && codecdata.outputs.length === 0 && (
+                    <Alert severity="info">
+                        No matching outputs found. Other outputs may be configured in the Appear UI.
+                    </Alert>
+                )}
                 {codecdata?.outputs.map((output, index) => {
-                    const multiplex = output.value?.outputSettings?.tsWhitelistMode?.dvbMode?.source?.multiplex;
                     const udp = output.value?.transportSettings?.udp;
-                    if (
-                        !Array.isArray(multiplex) ||
-                        multiplex.length !== 1 ||
-                        !multiplex[0]?.service ||
-                        !udp?.settings ||
-                        !(udp?.output?.single || udp?.output?.cloned)
-                    ) {
+                    if (!codecdata.editableOutputKeys?.includes(output.key)) {
                         const destinations = udp?.output?.single
                             ? [udp.output.single]
                             : [udp?.output?.cloned?.a, udp?.output?.cloned?.b].filter(Boolean);
+                        const transport = Object.keys(output.value?.transportSettings || {}).join(", ").toUpperCase() || "Unknown";
+                        const mapping = Object.keys(output.value?.outputSettings || {}).join(", ") || "Unknown";
                         return (
                             <BugDetailsCard
                                 key={output.key}
@@ -271,8 +281,10 @@ export default function MpegEncoder({ panelId, serviceId }) {
                                 items={[
                                     { name: "Name", value: output.value?.label },
                                     { name: "Enabled", value: output.value?.enabled ? "Yes" : "No" },
+                                    { name: "Transport", value: transport },
+                                    { name: "Mapping", value: mapping },
                                     ...destinations
-                                        .filter((item) => item.destination)
+                                        .filter((item) => item.destination?.address != null && item.destination?.port != null)
                                         .map((item) => ({
                                             name: "Destination",
                                             value: `${item.destination.address}:${item.destination.port}`,
@@ -297,7 +309,7 @@ export default function MpegEncoder({ panelId, serviceId }) {
                         />
                     );
                 })}
-                {!readOnly && <BugDetailsCardAdd onAdd={onOutputAdd} />}
+                {!readOnly && codecdata.outputsKnown && <BugDetailsCardAdd onAdd={onOutputAdd} />}
             </Grid>
         </Grid>
     );
