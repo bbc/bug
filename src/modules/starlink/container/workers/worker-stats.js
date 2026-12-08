@@ -36,6 +36,7 @@ const main = async () => {
         // await starlinkHistoryCollection.deleteMany({});
         // await mongoSingle.clear("location");
         // await mongoSingle.clear("diagnostics");
+        // await mongoSingle.clear("obstructions");
 
         const starlinkClient = new starlink(workerData.address, workerData.port);
 

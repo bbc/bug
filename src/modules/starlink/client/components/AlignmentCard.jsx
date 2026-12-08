@@ -34,7 +34,7 @@ export default function DiagnosticsCard({ panelId }) {
                                 },
                             }}
                         >
-                            <Typography align="center">Elevation (Tilt)</Typography>
+                            <Typography align="center">ELEVATION (TILT)</Typography>
 
                             <PieChart width="100%" height="100%">
                                 <Pie
@@ -95,7 +95,7 @@ export default function DiagnosticsCard({ panelId }) {
                                 },
                             }}
                         >
-                            <Typography align="center">Azimuth (Rotation)</Typography>
+                            <Typography align="center">AZIMUTH (ROTATION)</Typography>
                             <PieChart width="100%" height="100%">
                                 <Pie
                                     isAnimationActive={false}

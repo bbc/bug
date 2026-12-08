@@ -13,9 +13,9 @@ module.exports = async (data, width = 123, height = 123) => {
 
         switch (value) {
             case 1:
-                png.data[j] = 0;
-                png.data[j + 1] = 255;
-                png.data[j + 2] = 0;
+                png.data[j] = 51;
+                png.data[j + 1] = 122;
+                png.data[j + 2] = 182;
                 png.data[j + 3] = 0;
                 break;
             case 0:
