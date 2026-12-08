@@ -2,6 +2,7 @@ import BugDetailsCard from "@core/BugDetailsCard";
 import BugSelect from "@core/BugSelect";
 import BugTextField from "@core/BugTextField";
 import { Box, Switch } from "@mui/material";
+
 const IndentedName = ({ children }) => <Box sx={{ marginLeft: "1rem" }}>{children}</Box>;
 const SectionTitle = ({ children }) => (
     <Box sx={{ color: "text.primary", opacity: 1, marginTop: "8px" }}>{children}</Box>
@@ -18,7 +19,7 @@ export default function MpegEncoderOutput({
     ipInterfaces,
 }) {
     const outputData = codecdata.outputs[index];
-    const isClonedOutput = outputData.value.transportSettings.udp.output.hasOwnProperty("cloned");
+    const isClonedOutput = Object.hasOwn(outputData.value.transportSettings.udp.output, "cloned");
     const isRtp = outputData?.value?.transportSettings?.udp?.settings?.rtp;
 
     let outputType = isRtp ? "RTP" : "UDP";
@@ -80,12 +81,8 @@ export default function MpegEncoderOutput({
     };
 
     const setFecRow = (rowValue, colValue) => {
-        const validValues = getDimensions(colValue);
-        if (rowValue < validValues[0]) {
-            rowValue = validValues[0];
-        } else if (rowValue > validValues[1]) {
-            rowValue = validValues[1];
-        }
+        const [min, max] = validFecDimensions[colValue];
+        rowValue = Math.min(max, Math.max(min, Number(rowValue)));
 
         if (isClonedOutput) {
             updateOutput((output) => {
@@ -100,12 +97,8 @@ export default function MpegEncoderOutput({
     };
 
     const setFecColumn = (colValue, rowValue) => {
-        const validValues = getDimensions(rowValue);
-        if (colValue < validValues[0]) {
-            colValue = validValues[0];
-        } else if (rowValue > validValues[1]) {
-            colValue = validValues[1];
-        }
+        const [min, max] = validFecDimensions[rowValue];
+        colValue = Math.min(max, Math.max(min, Number(colValue)));
 
         if (isClonedOutput) {
             updateOutput((output) => {
@@ -119,14 +112,12 @@ export default function MpegEncoderOutput({
         }
     };
 
-    const mappedIpInterfaces =
-        ipInterfaces &&
-        ipInterfaces.map((i) => {
-            return {
-                id: i.id,
-                label: `${i.label ? i.label : i.name} (${i.ipv4address})`,
-            };
-        });
+    const mappedIpInterfaces = ipInterfaces?.map((i) => {
+        return {
+            id: i.id,
+            label: `${i.label ? i.label : i.name} (${i.ipv4address})`,
+        };
+    });
 
     const outputTypeChanged = (value) => {
         updateOutput((output) => {
@@ -148,6 +139,7 @@ export default function MpegEncoderOutput({
             if (isClonedOutput) {
                 output.value.transportSettings.udp.output.cloned.a.fecEnabled = fecEnabled;
                 output.value.transportSettings.udp.output.cloned.a.fec = fecFields;
+                output.value.transportSettings.udp.output.cloned.b.fecEnabled = fecEnabled;
                 output.value.transportSettings.udp.output.cloned.b.fec = fecFields;
             } else {
                 output.value.transportSettings.udp.output.single.fecEnabled = fecEnabled;
@@ -221,145 +213,199 @@ export default function MpegEncoderOutput({
     };
 
     return (
-        <>
-            <BugDetailsCard
-                closable
-                onClose={() => onClose(index)}
-                title={`Output ${index + 1}`}
-                width="11rem"
-                items={[
-                    {
-                        name: "Enabled",
-                        value: (
-                            <Switch
-                                checked={outputData?.value.enabled}
-                                onChange={(event) =>
-                                    updateOutput((output) => {
-                                        output.value.enabled = event.target.checked;
-                                    })
-                                }
-                            />
-                        ),
-                    },
-                    showAdvanced && {
-                        name: "Name",
-                        value: (
-                            <BugTextField
-                                changeOnBlur
-                                value={outputData?.value?.label}
-                                onChange={(event) =>
-                                    updateOutput((output) => {
-                                        output.value.label = event.target.value;
-                                    })
-                                }
-                            ></BugTextField>
-                        ),
-                    },
-                    {
-                        name: "Output Type",
+        <BugDetailsCard
+            closable
+            onClose={() => onClose(index)}
+            title={`Output ${index + 1}`}
+            width="11rem"
+            items={[
+                {
+                    name: "Enabled",
+                    value: (
+                        <Switch
+                            checked={outputData?.value.enabled}
+                            onChange={(event) =>
+                                updateOutput((output) => {
+                                    output.value.enabled = event.target.checked;
+                                })
+                            }
+                        />
+                    ),
+                },
+                showAdvanced && {
+                    name: "Name",
+                    value: (
+                        <BugTextField
+                            changeOnBlur
+                            value={outputData?.value?.label}
+                            onChange={(event) =>
+                                updateOutput((output) => {
+                                    output.value.label = event.target.value;
+                                })
+                            }
+                        ></BugTextField>
+                    ),
+                },
+                {
+                    name: "Output Type",
+                    value: (
+                        <BugSelect
+                            value={outputType}
+                            options={[
+                                { id: "UDP", label: "UDP" },
+                                { id: "RTP", label: "RTP" },
+                                { id: "RTP:FEC:A", label: "RTP with FEC - Level A" },
+                                { id: "RTP:FEC:B", label: "RTP with FEC - Level B" },
+                            ]}
+                            onChange={(event) => outputTypeChanged(event.target.value)}
+                        ></BugSelect>
+                    ),
+                },
+                fecMode && {
+                    name: "FEC Columns",
+                    value: (
+                        <BugSelect
+                            value={fecColumns}
+                            onChange={(event) => setFecColumn(event.target.value, fecRows)}
+                            options={getDimensions(fecRows)}
+                        ></BugSelect>
+                    ),
+                },
+                fecMode && {
+                    name: "FEC Rows",
+                    value: (
+                        <BugSelect
+                            value={fecRows}
+                            onChange={(event) => setFecRow(event.target.value, fecColumns)}
+                            options={getDimensions(fecColumns)}
+                        ></BugSelect>
+                    ),
+                },
+                showAdvanced && {
+                    name: "DSCP",
+                    value: (
+                        <BugTextField
+                            value={outputData?.value?.transportSettings?.udp?.settings?.dscp}
+                            onChange={(event) =>
+                                updateOutput((output) => {
+                                    output.value.transportSettings.udp.settings.dscp = parseInt(event.target.value, 10);
+                                })
+                            }
+                            filter={/[^0-9]/}
+                            changeOnBlur
+                            numeric
+                            min={1}
+                            max={255}
+                        ></BugTextField>
+                    ),
+                },
+                showAdvanced && {
+                    name: "TTL",
+                    value: (
+                        <BugTextField
+                            value={outputData?.value?.transportSettings?.udp?.settings?.ttl}
+                            onChange={(event) =>
+                                updateOutput((output) => {
+                                    output.value.transportSettings.udp.settings.ttl = parseInt(event.target.value, 10);
+                                })
+                            }
+                            filter={/[^0-9]/}
+                            changeOnBlur
+                            numeric
+                            min={1}
+                            max={255}
+                        />
+                    ),
+                },
+                {
+                    name: "Cloned Output",
+                    value: (
+                        <Switch
+                            checked={isClonedOutput}
+                            onChange={(event) => clonedOutputChanged(event.target.checked)}
+                        />
+                    ),
+                },
+                // showCodecDropdown && {
+                //     name: "Codec",
+                //     value: (
+                //         <BugCodecAutocomplete
+                //             addressValue={outputData?.outputIP}
+                //             portValue={outputData?.outputPort}
+                //             apiUrl={`/container/${panelId}/codecdb`}
+                //             capability={codecCapability}
+                //             onChange={(event, codec) => {
+                //                 onChange({
+                //                     outputIP: codec.address,
+                //                     outputPort: codec.port,
+                //                 });
+                //             }}
+                //         />
+                //     ),
+                // },
+                !isClonedOutput && {
+                    name: "Interface",
+                    value: (
+                        <BugSelect
+                            value={outputData?.value?.transportSettings?.udp?.output?.single?.interfaceId}
+                            onChange={(event) =>
+                                updateOutput((output) => {
+                                    output.value.transportSettings.udp.output.single.interfaceId = event.target.value;
+                                })
+                            }
+                            options={mappedIpInterfaces ? mappedIpInterfaces : []}
+                        ></BugSelect>
+                    ),
+                },
+                !isClonedOutput && {
+                    name: "IP Address",
+                    value: (
+                        <BugTextField
+                            changeOnBlur
+                            value={outputData?.value?.transportSettings?.udp?.output?.single?.destination?.address}
+                            onChange={(event) =>
+                                updateOutput((output) => {
+                                    output.value.transportSettings.udp.output.single.destination.address =
+                                        event.target.value;
+                                })
+                            }
+                        />
+                    ),
+                },
+                !isClonedOutput && {
+                    name: "Port",
+                    value: (
+                        <BugTextField
+                            changeOnBlur
+                            value={outputData?.value?.transportSettings?.udp?.output?.single?.destination?.port}
+                            onChange={(event) =>
+                                updateOutput((output) => {
+                                    output.value.transportSettings.udp.output.single.destination.port = parseInt(
+                                        event.target.value,
+                                        10
+                                    );
+                                })
+                            }
+                            filter={/[^0-9]/}
+                            numeric
+                            min={1024}
+                            max={65531}
+                        />
+                    ),
+                },
+                isClonedOutput && {
+                    name: <SectionTitle>Path A</SectionTitle>,
+                    value: null,
+                },
+                showAdvanced &&
+                    isClonedOutput && {
+                        name: <IndentedName>Interface</IndentedName>,
                         value: (
                             <BugSelect
-                                value={outputType}
-                                options={[
-                                    { id: "UDP", label: "UDP" },
-                                    { id: "RTP", label: "RTP" },
-                                    { id: "RTP:FEC:A", label: "RTP with FEC - Level A" },
-                                    { id: "RTP:FEC:B", label: "RTP with FEC - Level B" },
-                                ]}
-                                onChange={(event) => outputTypeChanged(event.target.value)}
-                            ></BugSelect>
-                        ),
-                    },
-                    fecMode && {
-                        name: "FEC Columns",
-                        value: (
-                            <BugSelect
-                                value={fecColumns}
-                                onChange={(event) => setFecColumn(event.target.value, fecRows)}
-                                options={getDimensions(fecRows)}
-                            ></BugSelect>
-                        ),
-                    },
-                    fecMode && {
-                        name: "FEC Rows",
-                        value: (
-                            <BugSelect
-                                value={fecRows}
-                                onChange={(event) => setFecRow(event.target.value, fecColumns)}
-                                options={getDimensions(fecColumns)}
-                            ></BugSelect>
-                        ),
-                    },
-                    showAdvanced && {
-                        name: "DSCP",
-                        value: (
-                            <BugTextField
-                                value={outputData?.value?.transportSettings?.udp?.settings?.dscp}
+                                value={outputData?.value?.transportSettings?.udp?.output?.cloned?.a?.interfaceId}
                                 onChange={(event) =>
                                     updateOutput((output) => {
-                                        output.value.transportSettings.udp.settings.dscp = parseInt(event.target.value);
-                                    })
-                                }
-                                filter={/[^0-9]/}
-                                changeOnBlur
-                                numeric
-                                min={1}
-                                max={255}
-                            ></BugTextField>
-                        ),
-                    },
-                    showAdvanced && {
-                        name: "TTL",
-                        value: (
-                            <BugTextField
-                                value={outputData?.value?.transportSettings?.udp?.settings?.ttl}
-                                onChange={(event) =>
-                                    updateOutput((output) => {
-                                        output.value.transportSettings.udp.settings.ttl = parseInt(event.target.value);
-                                    })
-                                }
-                                filter={/[^0-9]/}
-                                changeOnBlur
-                                numeric
-                                min={1}
-                                max={255}
-                            />
-                        ),
-                    },
-                    {
-                        name: "Cloned Output",
-                        value: (
-                            <Switch
-                                checked={isClonedOutput}
-                                onChange={(event) => clonedOutputChanged(event.target.checked)}
-                            />
-                        ),
-                    },
-                    // showCodecDropdown && {
-                    //     name: "Codec",
-                    //     value: (
-                    //         <BugCodecAutocomplete
-                    //             addressValue={outputData?.outputIP}
-                    //             portValue={outputData?.outputPort}
-                    //             apiUrl={`/container/${panelId}/codecdb`}
-                    //             capability={codecCapability}
-                    //             onChange={(event, codec) => {
-                    //                 onChange({
-                    //                     outputIP: codec.address,
-                    //                     outputPort: codec.port,
-                    //                 });
-                    //             }}
-                    //         />
-                    //     ),
-                    // },
-                    !isClonedOutput && {
-                        name: "Interface",
-                        value: (
-                            <BugSelect
-                                value={outputData?.value?.transportSettings?.udp?.output?.single?.interfaceId}
-                                onChange={(event) =>
-                                    updateOutput((output) => {
-                                        output.value.transportSettings.udp.output.single.interfaceId =
+                                        output.value.transportSettings.udp.output.cloned.a.interfaceId =
                                             event.target.value;
                                     })
                                 }
@@ -367,157 +413,99 @@ export default function MpegEncoderOutput({
                             ></BugSelect>
                         ),
                     },
-                    !isClonedOutput && {
-                        name: "IP Address",
+                isClonedOutput && {
+                    name: <IndentedName>IP Address</IndentedName>,
+                    value: (
+                        <BugTextField
+                            changeOnBlur
+                            value={outputData?.value?.transportSettings?.udp?.output?.cloned?.a?.destination?.address}
+                            onChange={(event) =>
+                                updateOutput((output) => {
+                                    output.value.transportSettings.udp.output.cloned.a.destination.address =
+                                        event.target.value;
+                                })
+                            }
+                        />
+                    ),
+                },
+                isClonedOutput && {
+                    name: <IndentedName>Port</IndentedName>,
+                    value: (
+                        <BugTextField
+                            value={outputData?.value?.transportSettings?.udp?.output?.cloned?.a?.destination?.port}
+                            onChange={(event) =>
+                                updateOutput((output) => {
+                                    output.value.transportSettings.udp.output.cloned.a.destination.port = parseInt(
+                                        event.target.value,
+                                        10
+                                    );
+                                })
+                            }
+                            changeOnBlur
+                            filter={/[^0-9]/}
+                            numeric
+                            min={1024}
+                            max={65531}
+                        />
+                    ),
+                },
+                isClonedOutput && {
+                    name: <SectionTitle>Path B</SectionTitle>,
+                    value: null,
+                },
+                showAdvanced &&
+                    isClonedOutput && {
+                        name: <IndentedName>Interface</IndentedName>,
                         value: (
-                            <BugTextField
-                                changeOnBlur
-                                value={outputData?.value?.transportSettings?.udp?.output?.single?.destination?.address}
+                            <BugSelect
+                                value={outputData?.value?.transportSettings?.udp?.output?.cloned?.b?.interfaceId}
                                 onChange={(event) =>
                                     updateOutput((output) => {
-                                        output.value.transportSettings.udp.output.single.destination.address =
+                                        output.value.transportSettings.udp.output.cloned.b.interfaceId =
                                             event.target.value;
                                     })
                                 }
-                            />
+                                options={mappedIpInterfaces ? mappedIpInterfaces : []}
+                            ></BugSelect>
                         ),
                     },
-                    !isClonedOutput && {
-                        name: "Port",
-                        value: (
-                            <BugTextField
-                                changeOnBlur
-                                value={outputData?.value?.transportSettings?.udp?.output?.single?.destination?.port}
-                                onChange={(event) =>
-                                    updateOutput((output) => {
-                                        output.value.transportSettings.udp.output.single.destination.port = parseInt(
-                                            event.target.value
-                                        );
-                                    })
-                                }
-                                filter={/[^0-9]/}
-                                numeric
-                                min={1024}
-                                max={65531}
-                            />
-                        ),
-                    },
-                    isClonedOutput && {
-                        name: <SectionTitle>Path A</SectionTitle>,
-                        value: null,
-                    },
-                    showAdvanced &&
-                        isClonedOutput && {
-                            name: <IndentedName>Interface</IndentedName>,
-                            value: (
-                                <BugSelect
-                                    value={outputData?.value?.transportSettings?.udp?.output?.cloned?.a?.interfaceId}
-                                    onChange={(event) =>
-                                        updateOutput((output) => {
-                                            output.value.transportSettings.udp.output.cloned.a.interfaceId =
-                                                event.target.value;
-                                        })
-                                    }
-                                    options={mappedIpInterfaces ? mappedIpInterfaces : []}
-                                ></BugSelect>
-                            ),
-                        },
-                    isClonedOutput && {
-                        name: <IndentedName>IP Address</IndentedName>,
-                        value: (
-                            <BugTextField
-                                changeOnBlur
-                                value={
-                                    outputData?.value?.transportSettings?.udp?.output?.cloned?.a?.destination?.address
-                                }
-                                onChange={(event) =>
-                                    updateOutput((output) => {
-                                        output.value.transportSettings.udp.output.cloned.a.destination.address =
-                                            event.target.value;
-                                    })
-                                }
-                            />
-                        ),
-                    },
-                    isClonedOutput && {
-                        name: <IndentedName>Port</IndentedName>,
-                        value: (
-                            <BugTextField
-                                value={outputData?.value?.transportSettings?.udp?.output?.cloned?.a?.destination?.port}
-                                onChange={(event) =>
-                                    updateOutput((output) => {
-                                        output.value.transportSettings.udp.output.cloned.a.destination.port = parseInt(
-                                            event.target.value
-                                        );
-                                    })
-                                }
-                                changeOnBlur
-                                filter={/[^0-9]/}
-                                numeric
-                                min={1024}
-                                max={65531}
-                            />
-                        ),
-                    },
-                    isClonedOutput && {
-                        name: <SectionTitle>Path B</SectionTitle>,
-                        value: null,
-                    },
-                    showAdvanced &&
-                        isClonedOutput && {
-                            name: <IndentedName>Interface</IndentedName>,
-                            value: (
-                                <BugSelect
-                                    value={outputData?.value?.transportSettings?.udp?.output?.cloned?.b?.interfaceId}
-                                    onChange={(event) =>
-                                        updateOutput((output) => {
-                                            output.value.transportSettings.udp.output.cloned.b.interfaceId =
-                                                event.target.value;
-                                        })
-                                    }
-                                    options={mappedIpInterfaces ? mappedIpInterfaces : []}
-                                ></BugSelect>
-                            ),
-                        },
-                    isClonedOutput && {
-                        name: <IndentedName>IP Address</IndentedName>,
-                        value: (
-                            <BugTextField
-                                changeOnBlur
-                                value={
-                                    outputData?.value?.transportSettings?.udp?.output?.cloned?.b?.destination?.address
-                                }
-                                onChange={(event) =>
-                                    updateOutput((output) => {
-                                        output.value.transportSettings.udp.output.cloned.b.destination.address =
-                                            event.target.value;
-                                    })
-                                }
-                            />
-                        ),
-                    },
-                    isClonedOutput && {
-                        name: <IndentedName>Port</IndentedName>,
-                        value: (
-                            <BugTextField
-                                value={outputData?.value?.transportSettings?.udp?.output?.cloned?.b?.destination?.port}
-                                onChange={(event) =>
-                                    updateOutput((output) => {
-                                        output.value.transportSettings.udp.output.cloned.b.destination.port = parseInt(
-                                            event.target.value
-                                        );
-                                    })
-                                }
-                                filter={/[^0-9]/}
-                                changeOnBlur
-                                numeric
-                                min={1024}
-                                max={65531}
-                            />
-                        ),
-                    },
-                ]}
-            />
-        </>
+                isClonedOutput && {
+                    name: <IndentedName>IP Address</IndentedName>,
+                    value: (
+                        <BugTextField
+                            changeOnBlur
+                            value={outputData?.value?.transportSettings?.udp?.output?.cloned?.b?.destination?.address}
+                            onChange={(event) =>
+                                updateOutput((output) => {
+                                    output.value.transportSettings.udp.output.cloned.b.destination.address =
+                                        event.target.value;
+                                })
+                            }
+                        />
+                    ),
+                },
+                isClonedOutput && {
+                    name: <IndentedName>Port</IndentedName>,
+                    value: (
+                        <BugTextField
+                            value={outputData?.value?.transportSettings?.udp?.output?.cloned?.b?.destination?.port}
+                            onChange={(event) =>
+                                updateOutput((output) => {
+                                    output.value.transportSettings.udp.output.cloned.b.destination.port = parseInt(
+                                        event.target.value,
+                                        10
+                                    );
+                                })
+                            }
+                            filter={/[^0-9]/}
+                            changeOnBlur
+                            numeric
+                            min={1024}
+                            max={65531}
+                        />
+                    ),
+                },
+            ]}
+        />
     );
 }
