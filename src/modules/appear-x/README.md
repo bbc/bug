@@ -21,13 +21,13 @@ The planned migration targets the following Appear API package versions:
 | mmi | 5.1 |
 | sdi | 1.28 |
 
-These are migration targets, not verified support claims. The current module uses older API versions and does not directly use every package listed.
+These are migration targets, not verified support claims. Chassis and alarm reads use MMI 5.1, IP interface reads use ipGateway 1.56, and encoder status and video profile calls use Xger 2.62. Other encoder configuration and output reads and writes still use older versions until their write contracts are verified. The module does not directly use every package listed.
 
 ## Device Tests
 
 These optional, read-only Jest checks connect to a real device and request chassis information, chassis settings and active alarms using MMI 5.1; IP interfaces and outputs using ipGateway 1.56; and encoder profiles, services and status using Xger 2.62. They also request board 4.0 input services using the worker's existing board endpoint, which has not yet been verified on a device. Device tests cover only fields and values BUG uses. They exercise the chassis, alarm, encoder-status and encoder workers and their consumers with device data. Encoder edit and save services use mocked writes and persistence; device write payloads and UI interactions are not tested.
 
-The worker tests feed target-version responses into the current worker logic; they do not test its older production API versions or session refresh. Empty lists pass; they do not prove a card, interface, alarm or encoder configuration has been tested. Unexercised cases are reported in the test output. These tests do not run in CI or as part of the normal module tests.
+The encoder configuration worker test feeds target-version responses into the current worker logic; it does not test its older production API versions. The tests do not exercise session refresh. Empty lists pass; they do not prove a card, interface, alarm or encoder configuration has been tested. Unexercised cases are reported in the test output. These tests do not run in CI or as part of the normal module tests.
 
 From the repository root, with Docker running and network access to the device:
 
@@ -70,6 +70,7 @@ This module follows BUG’s standard capabilities model. For more information, s
 
 - we recommend adding a specific 'BUG' user with write (but not admin) privileges
 - BUG assumes that you have a separate video profile defined for each encode and decode service. Sharing them between services will get confusing ...
+- CBR video bitrate can be changed in BUG. CVBR average bitrate is displayed, but bitrate changes must be made in the Appear UI.
 - Protecting a service makes its BUG controls read-only. This is a UI safeguard only; API requests and the Appear UI can still change it.
 - Adding audio or selecting an encoding source requires an audio profile. BUG initially selects the first available profile; you can choose another in the audio controls.
 - Configure and select each service's test generator profile in the Appear UI before using its test generator controls in BUG. BUG cannot change or clear the selected test generator profile.

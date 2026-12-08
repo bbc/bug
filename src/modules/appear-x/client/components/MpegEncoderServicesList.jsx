@@ -285,7 +285,7 @@ export default function EncoderServicesList({ panelId }) {
                     content: (item) => (
                         <>
                             <BugTableLinkButton
-                                disabled={item._protected}
+                                disabled={item._protected || item?.videoProfile?.bitrateMode !== "CBR"}
                                 onClick={(event) => handleBitrateClicked(event, item)}
                             >
                                 {item?.videoProfile?.bitrateText}

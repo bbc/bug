@@ -15,7 +15,7 @@ module.exports = async ({ api, mongoSingle }) =>
             if (mpegEncoderServices) {
                 const status = await api.post({
                     path: "mmi/service_encoderpool/api/jsonrpc",
-                    method: "Xger:2.31/serviceStatus/GetServiceStatus",
+                    method: "Xger:2.62/serviceStatus/GetServiceStatus",
                     params: { query: serviceIds },
                 });
                 await mongoSingle.set("mpegEncoderServiceStatus", status.data || [], 60);

@@ -7,13 +7,13 @@ module.exports = async ({ api, mongoSingle }) =>
 
             const chassisInfo = await api.post({
                 path: "mmi/api/jsonrpc",
-                method: "mmi:3.6/cards/GetChassisInfo",
+                method: "mmi:5.1/cards/GetChassisInfo",
             });
             await mongoSingle.set("chassisInfo", chassisInfo?.data, 60);
 
             const chassisSettings = await api.post({
                 path: "mmi/api/jsonrpc",
-                method: "mmi:3.6/chassis/GetChassisSettings",
+                method: "mmi:5.1/chassis/GetChassisSettings",
             });
             await mongoSingle.set("chassisSettings", chassisSettings, 60);
 
@@ -24,9 +24,10 @@ module.exports = async ({ api, mongoSingle }) =>
 
             const ipInterfaces = [];
             for (const card of ipCards) {
+                const slot = card.value.slot.toString(16);
                 const settings = await api.post({
-                    path: `board/ui/board/${card?.value?.slot}/api/jsonrpc`,
-                    method: "ipGateway:1.31/ipinterface/GetIpInterfaces",
+                    path: `board/${slot}/ui/firewall-gui/board/${slot}/api/jsonrpc`,
+                    method: "ipGateway:1.56/ipinterface/GetIpInterfaces",
                 });
                 ipInterfaces.push(...(settings?.data || []));
             }

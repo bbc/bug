@@ -2,6 +2,7 @@ const mongoSingle = require("@core/mongo-single");
 const formatBps = require("@core/format-bps");
 const mpegEncoderServiceGet = require("@services/mpegencoderservice-get");
 const getConnectorIndex = require("@utils/connectorindex-get");
+const getVideoBitrate = require("@utils/mpegencodevideobitrate-get");
 const logger = require("@core/logger")(module);
 
 module.exports = async (panelId, serviceId) => {
@@ -86,11 +87,12 @@ module.exports = async (panelId, serviceId) => {
     });
 
     // bit rate
-    const videoBitrate = formatBps((mpegEncoderService.videoProfile?.value.bitrate / 1000000) * 1048576, 1, true);
+    const bitrate = getVideoBitrate(mpegEncoderService.videoProfile?.value.bitrate);
+    const videoBitrate = formatBps((bitrate.value / 1000000) * 1048576, 1, true);
     statusBlocks.push({
         label: "Video",
         state: serviceEnabled ? "success" : "inactive",
-        items: [videoBitrate?.value, `\u00A0\u00A0\u00A0${videoBitrate?.label}\u00A0\u00A0\u00A0`],
+        items: [videoBitrate?.value, `\u00A0\u00A0\u00A0${videoBitrate?.label}${bitrate.mode === "CVBR" ? " avg" : ""}\u00A0\u00A0\u00A0`],
     });
 
     // audio channels

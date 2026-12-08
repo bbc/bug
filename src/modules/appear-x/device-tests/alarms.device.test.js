@@ -55,7 +55,12 @@ test("reads and maps active alarms for module status", async () => {
         api: {
             runTaskExclusive: (task) => task(),
             refreshSession: async () => true,
-            post: async () => result,
+            post: async ({ path, method, params }) => {
+                expect(path).toBe("mmi/api/jsonrpc");
+                expect(method).toBe("mmi:5.1/alarms/GetActiveAlarms");
+                expect(params).toEqual({ query: {} });
+                return result;
+            },
         },
         mongoSingle: { set },
     });

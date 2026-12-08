@@ -15,7 +15,7 @@ module.exports = async ({ api, mongoSingle }) =>
 
             const mpegEncodeVideoProfiles = await api.post({
                 path: "mmi/service_encoderpool/api/jsonrpc",
-                method: "Xger:2.31/videoProfile/GetVideoProfiles",
+                method: "Xger:2.62/videoProfile/GetVideoProfiles",
             });
             await mongoSingle.set("mpegEncodeVideoProfiles", mpegEncodeVideoProfiles?.data, 60);
 

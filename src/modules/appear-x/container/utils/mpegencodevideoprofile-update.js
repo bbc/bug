@@ -22,7 +22,7 @@ module.exports = async (encodeVideoProfile) => {
         logger.info(`Updating video profile ${encodeVideoProfile.key}`);
         const result = await XApi.post({
             path: "mmi/service_encoderpool/api/jsonrpc",
-            method: "Xger:2.31/videoProfile/SetVideoProfiles",
+            method: "Xger:2.62/videoProfile/SetVideoProfiles",
             params: {
                 data: [encodeVideoProfile],
             },

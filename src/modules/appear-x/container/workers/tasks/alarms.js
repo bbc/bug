@@ -8,7 +8,7 @@ module.exports = async ({ api, mongoSingle }) =>
 
             const alarms = await api.post({
                 path: "mmi/api/jsonrpc",
-                method: "mmi:3.6/alarms/GetActiveAlarms",
+                method: "mmi:5.1/alarms/GetActiveAlarms",
                 params: {
                     query: {},
                 },

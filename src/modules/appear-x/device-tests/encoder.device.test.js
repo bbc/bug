@@ -32,6 +32,8 @@ const statusCheckServices = require("../services/status-checkservices");
 const mongoSingle = require("@core/mongo-single");
 const configGet = require("@core/config-get");
 const localdataGet = require("@services/localdata-get");
+const getVideoBitrate = require("@utils/mpegencodevideobitrate-get");
+const videoProfileUpdate = require("@utils/mpegencodevideoprofile-update");
 
 const host = process.env.APPEAR_X_TEST_HOST;
 const token = process.env.APPEAR_X_TEST_TOKEN;
@@ -86,7 +88,9 @@ test("reads encoder data for the worker and its consumers", async () => {
             runTaskExclusive: (task) => task(),
             refreshSession: async () => true,
             post: async ({ path, method, params }) => {
-                const encoderMethod = method.startsWith("Xger:2.31/") && method.slice("Xger:2.31/".length);
+                const encoderMethod = method === "Xger:2.62/videoProfile/GetVideoProfiles"
+                    ? "videoProfile/GetVideoProfiles"
+                    : method.startsWith("Xger:2.31/") && method.slice("Xger:2.31/".length);
                 if (path === "mmi/service_encoderpool/api/jsonrpc" && encoderMethods.includes(encoderMethod)) {
                     const result = await read(path, `Xger:2.62/${encoderMethod}`, params);
                     expect(result && Object.hasOwn(result, "data")).toBe(true);
@@ -188,6 +192,7 @@ test("reads encoder data for the worker and its consumers", async () => {
     let matchedInputs = 0;
     let matchedOutputs = 0;
     let matchedTestGenerators = 0;
+    let cbrProfiles = 0;
     for (const service of services) {
         expect(typeof service?.key).toBe("string");
         expect(typeof service?.value?.label).toBe("string");
@@ -204,18 +209,9 @@ test("reads encoder data for the worker and its consumers", async () => {
         expect(listed?.videoProfileId === service.value.video.profile.id).toBe(true);
         expect(detail.encoderService?.key === service.key).toBe(true);
         expect(detail.videoProfile?.key === service.value.video.profile.id).toBe(true);
-        const bitrate = detail.videoProfile.value.bitrate;
-        if (!Number.isFinite(bitrate)) {
-            const variant = bitrate && typeof bitrate === "object"
-                ? ["cbr", "cvbr"].filter((key) => Object.hasOwn(bitrate, key)).join(", ")
-                : "";
-            throw new Error(
-                `BUG's encoder consumers expect a numeric video bitrate; the device returned ${
-                    variant ? `a ${variant} variant` : bitrate === null ? "null" : typeof bitrate
-                }.`
-            );
-        }
-        expect(listed.videoProfile?.bitrate === detail.videoProfile.value.bitrate).toBe(true);
+        const bitrate = getVideoBitrate(detail.videoProfile.value.bitrate);
+        expect(listed.videoProfile?.bitrate).toBe(bitrate.value);
+        expect(listed.videoProfile?.bitrateMode).toBe(bitrate.mode);
         expect(Number.isInteger(detail.videoProfile.value.bitDepth)).toBe(true);
         expect(typeof detail.videoProfile.value.latency).toBe("string");
         expect(typeof detail.videoProfile.value.resolution?.chromaSampling).toBe("string");
@@ -240,12 +236,18 @@ test("reads encoder data for the worker and its consumers", async () => {
 
         localdataGet.mockResolvedValue(structuredClone(detail));
         expect(await encoderSave(service.key)).toBe(true);
+        if (bitrate.mode === "CBR") {
+            cbrProfiles++;
+            resetStored();
+            videoProfileUpdate.mockClear();
+            expect(await videoSetBitrate(detail.videoProfile.key, bitrate.value + 1)).toBe(true);
+            expect(videoProfileUpdate.mock.calls[0][0].value.bitrate.cbr).toBe(bitrate.value + 1);
+        }
         for (const operation of [
             () => encoderEnable(service.key),
             () => encoderDisable(service.key),
             () => encoderRename(service.key, service.value.label),
             () => encoderSetVideoProfile(service.key, service.value.video.profile.id),
-            () => videoSetBitrate(detail.videoProfile.key, detail.videoProfile.value.bitrate),
             () => videoSetColor(detail.videoProfile.key, detail.videoProfile.value.bitDepth, detail.videoProfile.value.resolution.chromaSampling),
             () => videoSetLatency(detail.videoProfile.key, detail.videoProfile.value.latency),
         ]) {
@@ -260,6 +262,7 @@ test("reads encoder data for the worker and its consumers", async () => {
             `${ipCards.length === 0 ? "; board input services and IP outputs not exercised" : ""}` +
             `${services.length > 0 && matchedInputs === 0 ? "; input source matching not exercised" : ""}` +
             `${services.length > 0 && matchedOutputs === 0 ? "; output matching not exercised" : ""}` +
+            `${cbrProfiles === 0 ? "; CBR bitrate setter not exercised" : ""}` +
             `${matchedTestGenerators === 0 ? "; test generator profile consumer not exercised" : ""}` +
             `${stored.get("mpegEncodeAudioProfiles").length === 0 ? "; audio profiles not exercised" : ""}` +
             `${stored.get("mpegEncodeVideoProfiles").length === 0 ? "; video profiles not exercised" : ""}` +

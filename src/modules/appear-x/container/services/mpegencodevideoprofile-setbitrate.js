@@ -2,6 +2,7 @@
 
 const mongoSingle = require("@core/mongo-single");
 const mpegEncodeVideoProfileUpdate = require("@utils/mpegencodevideoprofile-update");
+const getVideoBitrate = require("@utils/mpegencodevideobitrate-get");
 const logger = require("@core/logger")(module);
 
 module.exports = async (videoProfileId, bitrate) => {
@@ -18,8 +19,14 @@ module.exports = async (videoProfileId, bitrate) => {
             return false;
         }
 
-        // change values
-        mpegEncodeVideoProfile.value.bitrate = parseInt(bitrate);
+        if (getVideoBitrate(mpegEncodeVideoProfile.value.bitrate).mode !== "CBR") {
+            throw new Error("Only CBR bitrate can be changed in BUG; use the Appear UI for CVBR");
+        }
+        const newBitrate = Number(bitrate);
+        if (!Number.isInteger(newBitrate) || newBitrate <= 0) {
+            throw new Error("Bitrate must be a positive integer");
+        }
+        mpegEncodeVideoProfile.value.bitrate.cbr = newBitrate;
 
         logger.info(`setting bitrate to ${bitrate} for profile id ${videoProfileId}`);
 

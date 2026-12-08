@@ -1,5 +1,6 @@
 const mongoSingle = require("@core/mongo-single");
 const formatBitrate = require("@utils/format-bitrate");
+const getVideoBitrate = require("@utils/mpegencodevideobitrate-get");
 const mpegEncodeVideoProfileList = require("@services/mpegencodevideoprofile-list");
 const configGet = require("@core/config-get");
 const getConnectorIndex = require("@utils/connectorindex-get");
@@ -50,13 +51,15 @@ module.exports = async () => {
     const filterVideoProfile = (videoProfileId) => {
         const profile = mpegEncodeVideoProfiles?.find((profile) => profile.id === videoProfileId);
         if (profile) {
+            const bitrate = getVideoBitrate(profile.bitrate);
             return {
                 label: profile?.label,
                 bitDepth: profile?.bitDepth,
                 latency: profile?.latency,
                 codec: profile?.codec,
-                bitrate: profile?.bitrate,
-                bitrateText: formatBitrate(profile?.bitrate),
+                bitrate: bitrate.value,
+                bitrateMode: bitrate.mode,
+                bitrateText: `${bitrate.mode === "CVBR" ? "CVBR avg " : ""}${formatBitrate(bitrate.value)}`,
                 chromaSampling: profile?.resolution?.chromaSampling,
                 _chromaSampling: getChromaSampling(profile?.resolution?.chromaSampling),
                 _resolution: profile._resolution,

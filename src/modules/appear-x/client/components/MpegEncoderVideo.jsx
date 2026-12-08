@@ -353,7 +353,8 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                     structure: getGopStucture(codecdata.videoProfile.value.latency),
                     maxBframes: getMaxBframes(codecdata.videoProfile.value.latency),
                     ldb: false,
-                    hierarchical: false,
+                    hierarchical: true,
+                    idrOnSceneChange: codecdata.videoProfile.value.gop.idrOnSceneChange ?? {},
                 };
             } else if (codec === "HEVC") {
                 codecdata.videoProfile.value.cparams = {
@@ -373,7 +374,8 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                     structure: getGopStucture(codecdata.videoProfile.value.latency),
                     maxBframes: getMaxBframes(codecdata.videoProfile.value.latency),
                     ldb: false,
-                    hierarchical: false,
+                    hierarchical: true,
+                    idrOnSceneChange: codecdata.videoProfile.value.gop.idrOnSceneChange ?? {},
                 };
             }
         });
@@ -385,11 +387,14 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
         codecdata?.videoProfile?.value?.resolution.scan
     );
 
-    if (!readOnly && codecdata?.videoProfile?.value?.bitrate / 1000000 < bitrates.min) {
-        codecdata.videoProfile.value.bitrate = bitrates.min * 1000000;
+    const bitrate = codecdata?.videoProfile?.value?.bitrate;
+    const cbr = Number.isInteger(bitrate?.cbr);
+    const bitrateValue = cbr ? bitrate.cbr : bitrate?.cvbr?.averageBitrate;
+    if (!readOnly && cbr && bitrateValue / 1000000 < bitrates.min) {
+        bitrate.cbr = bitrates.min * 1000000;
     }
-    if (!readOnly && codecdata?.videoProfile?.value?.bitrate / 1000000 > bitrates.max) {
-        codecdata.videoProfile.value.bitrate = bitrates.max * 1000000;
+    if (!readOnly && cbr && bitrateValue / 1000000 > bitrates.max) {
+        bitrate.cbr = bitrates.max * 1000000;
     }
 
     return (
@@ -414,19 +419,19 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                         ),
                     },
                     {
-                        name: "Bitrate",
+                        name: cbr ? "Bitrate" : "CVBR Average",
                         value: (
                             <BugTextField
-                                disabled={readOnly}
+                                disabled={readOnly || !cbr}
                                 changeOnBlur
                                 numeric
                                 min={bitrates.min}
                                 max={bitrates.max}
                                 fullWidth
-                                value={codecdata?.videoProfile?.value?.bitrate / 1000000}
+                                value={(cbr ? bitrate.cbr : bitrateValue) / 1000000}
                                 onChange={(event) =>
                                     updateCodecData((codecdata) => {
-                                        codecdata.videoProfile.value.bitrate = parseFloat(event.target.value) * 1000000;
+                                        codecdata.videoProfile.value.bitrate.cbr = parseFloat(event.target.value) * 1000000;
                                     })
                                 }
                                 type="text"

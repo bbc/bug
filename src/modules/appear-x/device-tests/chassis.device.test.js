@@ -43,8 +43,8 @@ test("reads chassis data for its consumers", async () => {
             runTaskExclusive: (task) => task(),
             refreshSession: async () => true,
             post: async ({ path, method }) => {
-                if (method === "mmi:3.6/cards/GetChassisInfo" && path === "mmi/api/jsonrpc") {
-                    chassisInfo = await read(path, "mmi:5.1/cards/GetChassisInfo");
+                if (method === "mmi:5.1/cards/GetChassisInfo" && path === "mmi/api/jsonrpc") {
+                    chassisInfo = await read(path, method);
                     expect(Array.isArray(chassisInfo?.data?.cards)).toBe(true);
                     for (const card of chassisInfo.data.cards) {
                         expect(Array.isArray(card?.value?.features)).toBe(true);
@@ -54,19 +54,15 @@ test("reads chassis data for its consumers", async () => {
                     }
                     return chassisInfo;
                 }
-                if (method === "mmi:3.6/chassis/GetChassisSettings" && path === "mmi/api/jsonrpc") {
-                    chassisSettings = await read(path, "mmi:5.1/chassis/GetChassisSettings");
+                if (method === "mmi:5.1/chassis/GetChassisSettings" && path === "mmi/api/jsonrpc") {
+                    chassisSettings = await read(path, method);
                     return chassisSettings;
                 }
-                const match = /^board\/ui\/board\/(\d+)\/api\/jsonrpc$/.exec(path);
-                if (method === "ipGateway:1.31/ipinterface/GetIpInterfaces" && match) {
-                    const slotNumber = Number(match[1]);
+                const match = /^board\/([0-9a-f]+)\/ui\/firewall-gui\/board\/\1\/api\/jsonrpc$/.exec(path);
+                if (method === "ipGateway:1.56/ipinterface/GetIpInterfaces" && match) {
+                    const slotNumber = parseInt(match[1], 16);
                     queriedSlots.push(slotNumber);
-                    const slot = slotNumber.toString(16);
-                    const result = await read(
-                        `board/${slot}/ui/firewall-gui/board/${slot}/api/jsonrpc`,
-                        "ipGateway:1.56/ipinterface/GetIpInterfaces"
-                    );
+                    const result = await read(path, method);
                     expect(Array.isArray(result?.data)).toBe(true);
                     for (const entry of result.data) {
                         expect(typeof entry?.key).toBe("string");

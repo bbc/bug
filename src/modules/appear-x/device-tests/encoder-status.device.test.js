@@ -47,12 +47,12 @@ test("reads encoder status for the status service", async () => {
             refreshSession: async () => true,
             post: async ({ path, method, params }) => {
                 expect(path).toBe("mmi/service_encoderpool/api/jsonrpc");
-                expect(method).toBe("Xger:2.31/serviceStatus/GetServiceStatus");
+                expect(method).toBe("Xger:2.62/serviceStatus/GetServiceStatus");
                 expect(params.query).toEqual(services.data.map((service) => ({
                     id: service.key,
                     slot: service.value.slot,
                 })));
-                response = await read("Xger:2.62/serviceStatus/GetServiceStatus", params);
+                response = await read(method, params);
                 expect(Array.isArray(response?.data)).toBe(true);
                 return response;
             },
@@ -72,7 +72,7 @@ test("reads encoder status for the status service", async () => {
                 video: { source: { sdi: { connectors: "SDI_1A" } } },
             },
         },
-        videoProfile: { value: { resolution: { vertical: "RES_1080", scan: "PROGRESSIVE", fps: "FPS_25" }, bitrate: 1000000 } },
+        videoProfile: { value: { resolution: { vertical: "RES_1080", scan: "PROGRESSIVE", fps: "FPS_25" }, bitrate: { cbr: 1000000 } } },
         outputs: [],
     }));
 
