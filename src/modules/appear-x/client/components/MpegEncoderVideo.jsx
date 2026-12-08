@@ -2,8 +2,9 @@ import BugDetailsCard from "@core/BugDetailsCard";
 import BugSelect from "@core/BugSelect";
 import BugTextField from "@core/BugTextField";
 import { Box, InputAdornment } from "@mui/material";
-export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, panelId, serviceId }) {
+export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, panelId, serviceId, readOnly }) {
     const updateCodecData = (callback) => {
+        if (readOnly) return;
         const clonedCodecData = { ...codecdata };
         callback(clonedCodecData);
         onChange(clonedCodecData);
@@ -384,10 +385,10 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
         codecdata?.videoProfile?.value?.resolution.scan
     );
 
-    if (codecdata?.videoProfile?.value?.bitrate / 1000000 < bitrates.min) {
+    if (!readOnly && codecdata?.videoProfile?.value?.bitrate / 1000000 < bitrates.min) {
         codecdata.videoProfile.value.bitrate = bitrates.min * 1000000;
     }
-    if (codecdata?.videoProfile?.value?.bitrate / 1000000 > bitrates.max) {
+    if (!readOnly && codecdata?.videoProfile?.value?.bitrate / 1000000 > bitrates.max) {
         codecdata.videoProfile.value.bitrate = bitrates.max * 1000000;
     }
 
@@ -401,6 +402,7 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                         name: "Latency",
                         value: (
                             <BugSelect
+                                disabled={readOnly}
                                 value={codecdata?.videoProfile?.value?.latency}
                                 options={[
                                     { id: "NORMAL", label: "Normal" },
@@ -415,6 +417,7 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                         name: "Bitrate",
                         value: (
                             <BugTextField
+                                disabled={readOnly}
                                 changeOnBlur
                                 numeric
                                 min={bitrates.min}
@@ -437,6 +440,7 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                         name: "Codec",
                         value: (
                             <BugSelect
+                                disabled={readOnly}
                                 value={codecdata?.videoProfile?.value?.codec}
                                 options={[
                                     { id: "AVC", label: "AVC (h264)" },
@@ -451,6 +455,7 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                             name: "AVC Profile",
                             value: (
                                 <BugSelect
+                                    disabled={readOnly}
                                     value={codecdata?.videoProfile?.value?.cparams.avc.profile}
                                     options={getAvcProfiles()}
                                     onChange={(event) =>
@@ -466,6 +471,7 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                             name: "HEVC Profile",
                             value: (
                                 <BugSelect
+                                    disabled={readOnly}
                                     value={codecdata?.videoProfile?.value?.cparams.hevc.profile}
                                     options={getHevcProfiles()}
                                     onChange={(event) =>
@@ -480,6 +486,7 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                         name: "Frame Rate",
                         value: (
                             <BugSelect
+                                disabled={readOnly}
                                 value={codecdata?.videoProfile?.value?.resolution.fps}
                                 options={[
                                     { id: "FPS_25", label: "25 fps" },
@@ -498,12 +505,14 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                         value: (
                             <Box sx={{ display: "flex" }}>
                                 <BugSelect
+                                    disabled={readOnly}
                                     value={codecdata?.videoProfile?.value?.resolution.horizontal}
                                     options={getHorizontalResolutions()}
                                     onChange={(event) => setHorizontalResolution(event.target.value)}
                                 ></BugSelect>
                                 <Box sx={{ padding: "13px" }}> x </Box>
                                 <BugSelect
+                                    disabled={readOnly}
                                     value={codecdata?.videoProfile?.value?.resolution.vertical}
                                     options={getVerticalResolutions()}
                                     onChange={(event) => setVerticalResolution(event.target.value)}
@@ -515,6 +524,7 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                         name: "Scanning Mode",
                         value: (
                             <BugSelect
+                                disabled={readOnly}
                                 value={codecdata?.videoProfile?.value?.resolution.scan}
                                 options={getScanningModes()}
                                 onChange={(event) =>
@@ -530,6 +540,7 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                         value: (
                             <Box sx={{ display: "flex" }}>
                                 <BugSelect
+                                    disabled={readOnly}
                                     value={codecdata?.videoProfile?.value?.resolution.chromaSampling}
                                     options={[
                                         { id: "CS_420", label: "4:2:0" },
@@ -539,6 +550,7 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                                 ></BugSelect>
                                 <Box sx={{ padding: "4px" }}></Box>
                                 <BugSelect
+                                    disabled={readOnly}
                                     value={codecdata?.videoProfile?.value?.bitDepth}
                                     options={[
                                         { id: 8, label: "8 bit" },

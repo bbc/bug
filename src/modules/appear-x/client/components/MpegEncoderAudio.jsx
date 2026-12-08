@@ -2,9 +2,10 @@ import BugDetailsCard from "@core/BugDetailsCard";
 import BugSelect from "@core/BugSelect";
 import { useAlert } from "@utils/Snackbar";
 
-export default function MpegEncoderAudio({ onChange, codecdata, index, audioProfiles, onClose }) {
+export default function MpegEncoderAudio({ onChange, codecdata, index, audioProfiles, onClose, readOnly }) {
     const sendAlert = useAlert();
     const updateOutput = (callback) => {
+        if (readOnly) return;
         const clonedCodecData = { ...codecdata };
         const clonedAudioData = clonedCodecData.encoderService.value.audios[index];
         callback(clonedAudioData);
@@ -56,7 +57,7 @@ export default function MpegEncoderAudio({ onChange, codecdata, index, audioProf
     }
     return (
         <BugDetailsCard
-            closable
+            closable={!readOnly}
             onClose={() => onClose(index)}
             title={`Audio ${index + 1}`}
             width="10rem"
@@ -65,6 +66,7 @@ export default function MpegEncoderAudio({ onChange, codecdata, index, audioProf
                     name: "Source Codec",
                     value: (
                         <BugSelect
+                            disabled={readOnly}
                             value={codecValue}
                             options={[
                                 { id: "PCM", label: "PCM" },
@@ -82,6 +84,7 @@ export default function MpegEncoderAudio({ onChange, codecdata, index, audioProf
                     name: "Source Channels",
                     value: (
                         <BugSelect
+                            disabled={readOnly}
                             value={audioData.main.source.embedded.channel}
                             options={[
                                 { id: 1, label: "Embedded 1-2" },
@@ -106,6 +109,7 @@ export default function MpegEncoderAudio({ onChange, codecdata, index, audioProf
                         name: "Dolby E Program",
                         value: (
                             <BugSelect
+                                disabled={readOnly}
                                 value={audioData.main?.source?.embedded.dolbyEProgNum.value}
                                 options={[
                                     { id: 1, label: "1" },
@@ -129,6 +133,7 @@ export default function MpegEncoderAudio({ onChange, codecdata, index, audioProf
                     name: "Audio Profile",
                     value: (
                         <BugSelect
+                            disabled={readOnly}
                             value={audioData.main?.profile.id.value}
                             onChange={(event) =>
                                 updateOutput((audioData) => {

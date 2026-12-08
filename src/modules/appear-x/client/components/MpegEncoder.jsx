@@ -3,7 +3,7 @@ import BugDetailsCardAdd from "@core/BugDetailsCardAdd";
 import BugLoading from "@core/BugLoading";
 import { useApiPoller } from "@hooks/ApiPoller";
 import { usePanelToolbarEvent } from "@hooks/PanelToolbarEvent";
-import { Grid } from "@mui/material";
+import { Alert, Grid } from "@mui/material";
 import AxiosGet from "@utils/AxiosGet";
 import AxiosPost from "@utils/AxiosPost";
 import { useAlert } from "@utils/Snackbar";
@@ -26,6 +26,7 @@ export default function MpegEncoder({ panelId, serviceId }) {
 
     const showAdvanced = panelConfig?.data.showAdvanced;
     const showCodecDropdown = panelConfig?.data.codecSource;
+    const readOnly = panelConfig?.data?.protectedServices?.includes(serviceId) ?? false;
 
     const audioProfiles = useApiPoller({
         url: `/container/${panelId}/mpegencodeprofile/audio`,
@@ -50,6 +51,7 @@ export default function MpegEncoder({ panelId, serviceId }) {
     };
 
     const onChange = (modifiedCodecData) => {
+        if (readOnly) return;
         // the way we do this is to pass the full codecdata to the control, then receive it back on a change
         // this way we can make large specific changes to the data without any dependencies
         setCodecdata(modifiedCodecData);
@@ -164,6 +166,13 @@ export default function MpegEncoder({ panelId, serviceId }) {
                 padding: "4px",
             }}
         >
+            {readOnly && (
+                <Grid size={12}>
+                    <Alert severity="info">
+                        This service is protected. Unprotect it in the service list to make changes.
+                    </Alert>
+                </Grid>
+            )}
             <Grid size={{ xs: 12, md: 6, xl: 8 }}>
                 <Grid container spacing={1}>
                     <Grid size={{ xs: 12, xl: 6 }}>
@@ -173,6 +182,7 @@ export default function MpegEncoder({ panelId, serviceId }) {
                             showAdvanced={showAdvanced}
                             panelId={panelId}
                             serviceId={serviceId}
+                            readOnly={readOnly}
                         />
                         <MpegEncoderTest
                             codecdata={codecdata}
@@ -180,6 +190,7 @@ export default function MpegEncoder({ panelId, serviceId }) {
                             showAdvanced={showAdvanced}
                             panelId={panelId}
                             serviceId={serviceId}
+                            readOnly={readOnly}
                         />
                         <MpegEncoderVideo
                             codecdata={codecdata}
@@ -187,6 +198,7 @@ export default function MpegEncoder({ panelId, serviceId }) {
                             showAdvanced={showAdvanced}
                             panelId={panelId}
                             serviceId={serviceId}
+                            readOnly={readOnly}
                         />
                     </Grid>
                     <Grid size={{ xs: 12, xl: 6 }}>
@@ -199,9 +211,10 @@ export default function MpegEncoder({ panelId, serviceId }) {
                                 audioProfiles={audioProfiles?.data}
                                 onClose={onAudioClose}
                                 showAdvanced={showAdvanced}
+                                readOnly={readOnly}
                             />
                         ))}
-                        <BugDetailsCardAdd onAdd={onAudioAdd} />
+                        {!readOnly && <BugDetailsCardAdd onAdd={onAudioAdd} />}
                     </Grid>
                 </Grid>
             </Grid>
@@ -248,10 +261,11 @@ export default function MpegEncoder({ panelId, serviceId }) {
                             panelId={panelId}
                             showCodecDropdown={showCodecDropdown}
                             ipInterfaces={ipInterfaces.data}
+                            readOnly={readOnly}
                         />
                     );
                 })}
-                <BugDetailsCardAdd onAdd={onOutputAdd} />
+                {!readOnly && <BugDetailsCardAdd onAdd={onOutputAdd} />}
             </Grid>
         </Grid>
     );

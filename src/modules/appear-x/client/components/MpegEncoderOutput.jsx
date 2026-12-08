@@ -17,6 +17,7 @@ export default function MpegEncoderOutput({
     panelId,
     showCodecDropdown,
     ipInterfaces,
+    readOnly,
 }) {
     const outputData = codecdata.outputs[index];
     const isClonedOutput = Object.hasOwn(outputData.value.transportSettings.udp.output, "cloned");
@@ -63,6 +64,7 @@ export default function MpegEncoderOutput({
     };
 
     const updateOutput = (callback) => {
+        if (readOnly) return;
         const clonedCodecData = { ...codecdata };
         const clonedOutput = clonedCodecData.outputs[index];
         callback(clonedOutput);
@@ -214,7 +216,7 @@ export default function MpegEncoderOutput({
 
     return (
         <BugDetailsCard
-            closable
+            closable={!readOnly}
             onClose={() => onClose(index)}
             title={`Output ${index + 1}`}
             width="11rem"
@@ -223,6 +225,7 @@ export default function MpegEncoderOutput({
                     name: "Enabled",
                     value: (
                         <Switch
+                            disabled={readOnly}
                             checked={outputData?.value.enabled}
                             onChange={(event) =>
                                 updateOutput((output) => {
@@ -236,6 +239,7 @@ export default function MpegEncoderOutput({
                     name: "Name",
                     value: (
                         <BugTextField
+                            disabled={readOnly}
                             changeOnBlur
                             value={outputData?.value?.label}
                             onChange={(event) =>
@@ -250,6 +254,7 @@ export default function MpegEncoderOutput({
                     name: "Output Type",
                     value: (
                         <BugSelect
+                            disabled={readOnly}
                             value={outputType}
                             options={[
                                 { id: "UDP", label: "UDP" },
@@ -265,6 +270,7 @@ export default function MpegEncoderOutput({
                     name: "FEC Columns",
                     value: (
                         <BugSelect
+                            disabled={readOnly}
                             value={fecColumns}
                             onChange={(event) => setFecColumn(event.target.value, fecRows)}
                             options={getDimensions(fecRows)}
@@ -275,6 +281,7 @@ export default function MpegEncoderOutput({
                     name: "FEC Rows",
                     value: (
                         <BugSelect
+                            disabled={readOnly}
                             value={fecRows}
                             onChange={(event) => setFecRow(event.target.value, fecColumns)}
                             options={getDimensions(fecColumns)}
@@ -285,6 +292,7 @@ export default function MpegEncoderOutput({
                     name: "DSCP",
                     value: (
                         <BugTextField
+                            disabled={readOnly}
                             value={outputData?.value?.transportSettings?.udp?.settings?.dscp}
                             onChange={(event) =>
                                 updateOutput((output) => {
@@ -303,6 +311,7 @@ export default function MpegEncoderOutput({
                     name: "TTL",
                     value: (
                         <BugTextField
+                            disabled={readOnly}
                             value={outputData?.value?.transportSettings?.udp?.settings?.ttl}
                             onChange={(event) =>
                                 updateOutput((output) => {
@@ -321,6 +330,7 @@ export default function MpegEncoderOutput({
                     name: "Cloned Output",
                     value: (
                         <Switch
+                            disabled={readOnly}
                             checked={isClonedOutput}
                             onChange={(event) => clonedOutputChanged(event.target.checked)}
                         />
@@ -347,6 +357,7 @@ export default function MpegEncoderOutput({
                     name: "Interface",
                     value: (
                         <BugSelect
+                            disabled={readOnly}
                             value={outputData?.value?.transportSettings?.udp?.output?.single?.interfaceId}
                             onChange={(event) =>
                                 updateOutput((output) => {
@@ -361,6 +372,7 @@ export default function MpegEncoderOutput({
                     name: "IP Address",
                     value: (
                         <BugTextField
+                            disabled={readOnly}
                             changeOnBlur
                             value={outputData?.value?.transportSettings?.udp?.output?.single?.destination?.address}
                             onChange={(event) =>
@@ -376,6 +388,7 @@ export default function MpegEncoderOutput({
                     name: "Port",
                     value: (
                         <BugTextField
+                            disabled={readOnly}
                             changeOnBlur
                             value={outputData?.value?.transportSettings?.udp?.output?.single?.destination?.port}
                             onChange={(event) =>
@@ -402,6 +415,7 @@ export default function MpegEncoderOutput({
                         name: <IndentedName>Interface</IndentedName>,
                         value: (
                             <BugSelect
+                                disabled={readOnly}
                                 value={outputData?.value?.transportSettings?.udp?.output?.cloned?.a?.interfaceId}
                                 onChange={(event) =>
                                     updateOutput((output) => {
@@ -417,6 +431,7 @@ export default function MpegEncoderOutput({
                     name: <IndentedName>IP Address</IndentedName>,
                     value: (
                         <BugTextField
+                            disabled={readOnly}
                             changeOnBlur
                             value={outputData?.value?.transportSettings?.udp?.output?.cloned?.a?.destination?.address}
                             onChange={(event) =>
@@ -432,6 +447,7 @@ export default function MpegEncoderOutput({
                     name: <IndentedName>Port</IndentedName>,
                     value: (
                         <BugTextField
+                            disabled={readOnly}
                             value={outputData?.value?.transportSettings?.udp?.output?.cloned?.a?.destination?.port}
                             onChange={(event) =>
                                 updateOutput((output) => {
@@ -458,6 +474,7 @@ export default function MpegEncoderOutput({
                         name: <IndentedName>Interface</IndentedName>,
                         value: (
                             <BugSelect
+                                disabled={readOnly}
                                 value={outputData?.value?.transportSettings?.udp?.output?.cloned?.b?.interfaceId}
                                 onChange={(event) =>
                                     updateOutput((output) => {
@@ -473,6 +490,7 @@ export default function MpegEncoderOutput({
                     name: <IndentedName>IP Address</IndentedName>,
                     value: (
                         <BugTextField
+                            disabled={readOnly}
                             changeOnBlur
                             value={outputData?.value?.transportSettings?.udp?.output?.cloned?.b?.destination?.address}
                             onChange={(event) =>
@@ -488,6 +506,7 @@ export default function MpegEncoderOutput({
                     name: <IndentedName>Port</IndentedName>,
                     value: (
                         <BugTextField
+                            disabled={readOnly}
                             value={outputData?.value?.transportSettings?.udp?.output?.cloned?.b?.destination?.port}
                             onChange={(event) =>
                                 updateOutput((output) => {

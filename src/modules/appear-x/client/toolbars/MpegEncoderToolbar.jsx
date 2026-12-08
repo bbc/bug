@@ -26,6 +26,7 @@ export default function Toolbar({ panelId, ...props }) {
     });
 
     const isPending = pending.status === "success" && pending.data;
+    const isProtected = panelConfig?.data?.protectedServices?.includes(params.serviceId) ?? false;
     const hasCritical = panel.data._status && panel.data._status.filter((x) => x.type === "critical").length > 0;
 
     const handleLaunchClicked = async (_event, _item) => {
@@ -81,7 +82,7 @@ export default function Toolbar({ panelId, ...props }) {
         <>
             <BugApiButton
                 key="save_button"
-                disabled={!isPending || hasCritical}
+                disabled={!isPending || hasCritical || isProtected}
                 variant="outlined"
                 color={isPending ? "warning" : "primary"}
                 onClick={handleSaveClicked}
@@ -105,7 +106,7 @@ export default function Toolbar({ panelId, ...props }) {
     const menuItems = () => {
         return [
             <Divider key="divider1" />,
-            <MenuItem key="save" disabled={!isPending} onClick={handleSaveClicked}>
+            <MenuItem key="save" disabled={!isPending || isProtected} onClick={handleSaveClicked}>
                 <ListItemIcon>
                     <SaveIcon fontSize="small" />
                 </ListItemIcon>
