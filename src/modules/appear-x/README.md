@@ -53,6 +53,8 @@ The status endpoint checks for fresh chassis data and a worker heartbeat. The wo
 
 ## Troubleshooting
 
+- Encoder saves update the service, profiles and outputs separately. If a save fails, some changes may already be applied; check the device state before retrying. Pending changes are retained unless clearing them was already attempted.
+
 ---
 
 ## Known Limitations

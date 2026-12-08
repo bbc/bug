@@ -1,13 +1,12 @@
-"use strict";
-
 const appearXApi = require("@utils/appearx-api");
 const configGet = require("@core/config-get");
+const logger = require("@core/logger")(module);
 
 module.exports = async (testGeneratorProfile) => {
     try {
         const config = await configGet();
         if (!config) {
-            return false;
+            throw new Error("Device configuration is unavailable");
         }
 
         // connect to API
@@ -17,21 +16,24 @@ module.exports = async (testGeneratorProfile) => {
             password: config.password,
         });
 
-        if (await XApi.connect()) {
-            console.log(`updating service id ${testGeneratorProfile.key}`);
-            // post value to device
-            return await XApi.post({
-                path: "mmi/service_encoderpool/api/jsonrpc",
-                method: "Xger:2.31/testGeneratorProfile/SetTestGeneratorProfiles",
-                params: {
-                    data: [testGeneratorProfile],
-                },
-                id: "SetTestGeneratorProfiles",
-            });
+        if (!(await XApi.connect())) {
+            throw new Error("Device connection failed");
         }
+        logger.info(`Updating test generator profile ${testGeneratorProfile.key}`);
+        const result = await XApi.post({
+            path: "mmi/service_encoderpool/api/jsonrpc",
+            method: "Xger:2.31/testGeneratorProfile/SetTestGeneratorProfiles",
+            params: {
+                data: [testGeneratorProfile],
+            },
+            id: "SetTestGeneratorProfiles",
+        });
+        if (!result) {
+            throw new Error("Device did not confirm the test generator profile update");
+        }
+        return result;
     } catch (error) {
-        console.log(error);
-        console.log(JSON.stringify(testGeneratorProfile, null, 2));
-        return false;
+        logger.error(`Failed to update test generator profile: ${error?.stack || error?.message || error}`);
+        throw error;
     }
 };

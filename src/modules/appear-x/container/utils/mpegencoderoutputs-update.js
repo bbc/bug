@@ -3,12 +3,12 @@ const configGet = require("@core/config-get");
 const isEditableOutput = require("@utils/mpegencoderoutput-editable");
 const logger = require("@core/logger")(module);
 
-module.exports = async (outputs, existingOutputs) => {
+module.exports = async (outputs, existingOutputs, onCompleted = () => {}) => {
+    let operation = "connect to the device for outputs";
     try {
         const config = await configGet();
         if (!config) {
-            logger.warning("Cannot update outputs without device configuration");
-            return false;
+            throw new Error("Device configuration is unavailable");
         }
 
         // console.dir(outputs, { depth: null });
@@ -47,6 +47,7 @@ module.exports = async (outputs, existingOutputs) => {
 
             // update/add outputs
             for (const [cardIndex, eachObject] of Object.entries(outputsBySlot)) {
+                operation = `update outputs on card ${cardIndex}`;
                 logger.info(`Updating outputs on card ${cardIndex}`);
 
                 // post value to device
@@ -65,13 +66,14 @@ module.exports = async (outputs, existingOutputs) => {
                         id: "SetOutputs",
                     }))
                 ) {
-                    logger.warning(`Failed to update outputs on card ${cardIndex}`);
-                    return false;
+                    throw new Error("Device did not confirm the output update");
                 }
+                onCompleted(`outputs updated on card ${cardIndex}`);
             }
 
             // delete any remaining
             for (const [cardIndex, outputIdArray] of Object.entries(outputIdsToDeleteByCard)) {
+                operation = `delete outputs on card ${cardIndex}`;
                 logger.info(`Deleting ${outputIdArray.length} output(s) on card ${cardIndex}`);
 
                 // post value to device
@@ -85,17 +87,16 @@ module.exports = async (outputs, existingOutputs) => {
                         id: "DeleteOutputs",
                     }))
                 ) {
-                    logger.warning(`Failed to delete outputs on card ${cardIndex}`);
-                    return false;
+                    throw new Error("Device did not confirm the output deletion");
                 }
+                onCompleted(`outputs deleted on card ${cardIndex}`);
             }
 
             return outputIdsToDelete;
         }
-        logger.warning("Cannot update outputs: device connection failed");
-        return false;
+        throw new Error("Device connection failed");
     } catch (error) {
         logger.error(`Failed to update outputs: ${error?.stack || error?.message || error}`);
-        throw error;
+        throw new Error(`Failed to ${operation}: ${error.message}`, { cause: error });
     }
 };

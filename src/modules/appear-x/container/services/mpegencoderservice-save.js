@@ -16,11 +16,13 @@ const isEditableOutput = require("@utils/mpegencoderoutput-editable");
 const logger = require("@core/logger")(module);
 
 module.exports = async (serviceId) => {
+    let step = "validate pending changes";
+    let deviceWriteInProgress = false;
+    const completed = [];
     try {
         const localdata = await localdataGet(serviceId);
         if (!localdata) {
-            logger.warning("no localdata to save");
-            return false;
+            throw new Error("No pending changes to save");
         }
         if (!Array.isArray(localdata.outputs)) {
             throw new Error("Output data is missing from the pending changes; revert changes and try again");
@@ -70,48 +72,66 @@ module.exports = async (serviceId) => {
             editableOutputs.push(output);
         }
 
-        // update encoderService first
-        if (
-            !(await mpegEncoderServiceUpdate(localdata.encoderService)) ||
-            !(await dbItemUpdate("mpegEncoderServices", [localdata.encoderService]))
-        ) {
-            logger.warning("failed to update mpeg service");
-            return false;
+        step = "update encoder service on the device";
+        deviceWriteInProgress = true;
+        await mpegEncoderServiceUpdate(localdata.encoderService);
+        completed.push("encoder service");
+        deviceWriteInProgress = false;
+        step = "update the encoder service cache";
+        if (!(await dbItemUpdate("mpegEncoderServices", [localdata.encoderService]))) {
+            throw new Error("Cache update was not confirmed");
         }
 
-        // update video profile
-        if (
-            !(await mpegEncodeVideoProfileUpdate(localdata.videoProfile)) ||
-            !(await dbItemUpdate("mpegEncodeVideoProfiles", [localdata.videoProfile]))
-        ) {
-            logger.warning("failed to update video profile");
-            return false;
+        step = "update video profile on the device";
+        deviceWriteInProgress = true;
+        await mpegEncodeVideoProfileUpdate(localdata.videoProfile);
+        completed.push("video profile");
+        deviceWriteInProgress = false;
+        step = "update the video profile cache";
+        if (!(await dbItemUpdate("mpegEncodeVideoProfiles", [localdata.videoProfile]))) {
+            throw new Error("Cache update was not confirmed");
         }
 
-        // update test
-        if (
-            localdata.testGeneratorProfile != null &&
-            (!(await mpegTestGeneratorProfileProfileUpdate(localdata.testGeneratorProfile)) ||
-                !(await dbItemUpdate("mpegEncodeTestGeneratorProfiles", [localdata.testGeneratorProfile])))
-        ) {
-            logger.warning("failed to update test generator profile");
-            return false;
+        if (localdata.testGeneratorProfile != null) {
+            step = "update test generator profile on the device";
+            deviceWriteInProgress = true;
+            await mpegTestGeneratorProfileProfileUpdate(localdata.testGeneratorProfile);
+            completed.push("test generator profile");
+            deviceWriteInProgress = false;
+            step = "update the test generator profile cache";
+            if (!(await dbItemUpdate("mpegEncodeTestGeneratorProfiles", [localdata.testGeneratorProfile]))) {
+                throw new Error("Cache update was not confirmed");
+            }
         }
 
-        // update outputs
-        const idsToDelete = await mpegEncoderOutputsUpdate(editableOutputs, existingOutputs);
-        if (
-            idsToDelete === false ||
-            !(await dbItemUpdate("mpegIpOutputs", editableOutputs, true)) ||
-            !(await dbItemDelete("mpegIpOutputs", idsToDelete))
-        ) {
-            logger.warning("failed to update mpeg outputs");
-            return false;
+        step = "update outputs on the device";
+        deviceWriteInProgress = true;
+        const idsToDelete = await mpegEncoderOutputsUpdate(editableOutputs, existingOutputs, (operation) =>
+            completed.push(operation)
+        );
+        deviceWriteInProgress = false;
+        step = "update the output cache";
+        if (!(await dbItemUpdate("mpegIpOutputs", editableOutputs, true))) {
+            throw new Error("Cache update was not confirmed");
+        }
+        step = "remove deleted outputs from the cache";
+        if (!(await dbItemDelete("mpegIpOutputs", idsToDelete))) {
+            throw new Error("Cache deletion was not confirmed");
         }
 
-        return await localdataRevert(serviceId);
+        step = "clear pending changes";
+        const result = await localdataRevert(serviceId);
+        if (!result) {
+            throw new Error("Pending changes could not be cleared");
+        }
+        return result;
     } catch (error) {
         logger.error(`Failed to save encoder service ${serviceId}: ${error?.stack || error?.message || error}`);
-        throw error;
+        const confirmed = completed.length ? ` Confirmed device updates: ${completed.join(", ")}.` : "";
+        const uncertain = deviceWriteInProgress ? " The attempted device update may also have been applied." : "";
+        const advice = completed.length || deviceWriteInProgress ? " Check the device state before retrying." : "";
+        throw new Error(`Failed to ${step}: ${error.message.replace(/\.+$/, "")}.${confirmed}${uncertain}${advice}`, {
+            cause: error,
+        });
     }
 };

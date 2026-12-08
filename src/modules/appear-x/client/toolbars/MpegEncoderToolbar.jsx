@@ -56,7 +56,7 @@ export default function Toolbar({ panelId, ...props }) {
                 `/container/${panelId}/mpegencoderservice/save/${encodeURIComponent(params.serviceId)}`
             );
             if (response.data?.status !== "success") {
-                throw new Error("Failed to save service config");
+                throw new Error("Save was not confirmed. Check the device state before retrying.");
             }
             triggerPanelEvent("refresh");
             sendAlert("Saved service config", {
@@ -64,8 +64,9 @@ export default function Toolbar({ panelId, ...props }) {
                 variant: "success",
             });
         } catch (error) {
-            sendAlert(error.response?.data?.message || "Failed to save service config", {
+            sendAlert(error.response?.data?.message || "Save was not confirmed. Check the device state before retrying.", {
                 variant: "error",
+                autoHideDuration: 30000,
             });
         }
     };
