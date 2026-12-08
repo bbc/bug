@@ -91,12 +91,15 @@ module.exports = async () => {
                     for (const eachService of matchingInputService.value.sources) {
                         // find any IP outputs which have been created from this DVB service
                         const matchingOutputs = mpegIpOutputs.filter((ipo) => {
+                            const multiplex = ipo.value?.outputSettings?.tsWhitelistMode?.dvbMode?.source?.multiplex;
                             return (
-                                ipo.value.outputSettings.tsWhitelistMode.dvbMode.source.multiplex[0].service.source ===
-                                eachService.key
+                                Array.isArray(multiplex) &&
+                                multiplex.some((entry) => entry?.service?.source === eachService.key)
                             );
                         });
-                        outputs = outputs.concat(matchingOutputs);
+                        outputs = outputs.concat(
+                            matchingOutputs.filter((output) => !outputs.some((o) => o.key === output.key))
+                        );
                     }
                 }
 
@@ -136,6 +139,10 @@ module.exports = async () => {
                     outputs: outputs
                         .filter((o) => o.value.enabled)
                         .map((o) => {
+                            const udp = o.value.transportSettings?.udp;
+                            if (!udp?.settings || !(udp?.output?.single || udp?.output?.cloned)) {
+                                return { interfaces: [], label: o.value.label || "Output (see Appear UI)" };
+                            }
                             const returnedOutput = {
                                 isRtp: o.value.transportSettings.udp.settings.rtp,
                                 interfaces: [],

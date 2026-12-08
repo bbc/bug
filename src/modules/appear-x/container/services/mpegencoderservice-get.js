@@ -1,8 +1,6 @@
-"use strict";
-
 const mongoSingle = require("@core/mongo-single");
 const localdataGet = require("@services/localdata-get");
-const inputServiceKeysGet = require("./inputservicekeys-get");
+const inputServiceSourcesGet = require("./inputservicesources-get");
 const ipOutputsFilter = require("./ipoutputs-filter");
 const logger = require("@core/logger")(module);
 
@@ -29,8 +27,7 @@ module.exports = async (serviceId, useLocalData = true) => {
         throw error;
     }
     const ipOutputCards =
-        chassisInfo &&
-        chassisInfo.cards
+        chassisInfo?.cards
             .filter((c) => c.value.features.includes("ipoutput"))
             .map((c) => {
                 return c.value.slot;
@@ -51,7 +48,7 @@ module.exports = async (serviceId, useLocalData = true) => {
         logger.error(`Failed to get encoder service ${serviceId}: ${error?.stack || error?.message || error}`);
         throw error;
     }
-    returnObject.encoderService = allEncoderServices && allEncoderServices.find((e) => e.key === serviceId);
+    returnObject.encoderService = allEncoderServices?.find((e) => e.key === serviceId);
 
     if (returnObject.encoderService) {
         // fetch stuff from the database
@@ -67,20 +64,20 @@ module.exports = async (serviceId, useLocalData = true) => {
 
         // get video profile
         returnObject.videoProfile =
-            mpegEncodeVideoProfiles &&
-            mpegEncodeVideoProfiles.find(
+            mpegEncodeVideoProfiles?.find(
                 (profile) => profile.key === returnObject.encoderService?.value?.video?.profile?.id
             );
 
         // get test generator profile
         returnObject.testGeneratorProfile =
-            mpegEncodeTestGeneratorProfiles &&
-            mpegEncodeTestGeneratorProfiles.find(
+            mpegEncodeTestGeneratorProfiles?.find(
                 (profile) => profile.key === returnObject.encoderService?.value?.testGenerator?.value?.profile?.id
             );
 
         // fetch the guid of the matching input service
-        returnObject.inputServiceKeys = await inputServiceKeysGet(returnObject.encoderService);
+        const { inputServiceKeys, outputServiceKeys } = await inputServiceSourcesGet(returnObject.encoderService);
+        returnObject.inputServiceKeys = inputServiceKeys;
+        returnObject.outputServiceKeys = outputServiceKeys;
 
         // and now use that to fetch any matching outputs
         returnObject.outputs = await ipOutputsFilter(returnObject.inputServiceKeys);

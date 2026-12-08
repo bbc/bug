@@ -375,6 +375,7 @@ export default function EncoderServicesList({ panelId }) {
                                     </Box>
                                 )}
                                 <Box>
+                                    {o.label}
                                     {o.interfaces.map((i, index) => (
                                         <Box key={index}>
                                             {i.address}:{i.port}

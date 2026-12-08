@@ -56,5 +56,6 @@ The status endpoint checks for fresh chassis data and a worker heartbeat. The wo
 ## Known Limitations
 
 - This module is still in development.
+- BUG can add outputs only when an encoder has exactly one input service. Multi-service and unsupported output types are read-only; manage them in the Appear UI.
 - The plan is to add MPEG decode, JPEG-XS encode and JPEG-XS decode in the future.
 - The API is very fussy. Some specific combinations of settings can cause unpredictable results. Please report any issues via Github.

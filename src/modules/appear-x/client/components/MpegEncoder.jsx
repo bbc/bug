@@ -1,3 +1,4 @@
+import BugDetailsCard from "@core/BugDetailsCard";
 import BugDetailsCardAdd from "@core/BugDetailsCardAdd";
 import BugLoading from "@core/BugLoading";
 import { useApiPoller } from "@hooks/ApiPoller";
@@ -23,8 +24,8 @@ export default function MpegEncoder({ panelId, serviceId }) {
     const timer = React.useRef();
     const sendAlert = useAlert();
 
-    const showAdvanced = panelConfig && panelConfig.data.showAdvanced;
-    const showCodecDropdown = panelConfig && panelConfig.data.codecSource;
+    const showAdvanced = panelConfig?.data.showAdvanced;
+    const showCodecDropdown = panelConfig?.data.codecSource;
 
     const audioProfiles = useApiPoller({
         url: `/container/${panelId}/mpegencodeprofile/audio`,
@@ -99,7 +100,27 @@ export default function MpegEncoder({ panelId, serviceId }) {
     };
 
     const onOutputAdd = async () => {
-        const d1InterfaceId = ipInterfaces.data.find((i) => i.name === "D1")?.id;
+        if (!Array.isArray(codecdata.outputServiceKeys)) {
+            sendAlert("Input services are unavailable. Revert pending changes and try again.", { variant: "error" });
+            return;
+        }
+        if (
+            codecdata.outputServiceKeys.length !== 1 ||
+            typeof codecdata.outputServiceKeys[0] !== "string" ||
+            !codecdata.outputServiceKeys[0].trim()
+        ) {
+            sendAlert("Cannot add an output: exactly one input service is required. Use the Appear UI instead.", {
+                variant: "error",
+            });
+            return;
+        }
+        const d1InterfaceId = ipInterfaces.data?.find((i) => i.name === "D1")?.id;
+        if (!d1InterfaceId || codecdata.ipOutputCards?.[0] == null) {
+            sendAlert("Cannot add an output: the D1 interface or IP output card is unavailable.", {
+                variant: "error",
+            });
+            return;
+        }
         const clonedCodecData = { ...codecdata };
 
         const newOutput = output({
@@ -108,7 +129,7 @@ export default function MpegEncoder({ panelId, serviceId }) {
                 codecdata.outputs.length + 1
             }`,
             interfaceId: d1InterfaceId,
-            sourceId: codecdata.inputServiceKey,
+            sourceId: codecdata.outputServiceKeys[0],
             slot: codecdata?.ipOutputCards?.[0],
         });
 
@@ -164,27 +185,56 @@ export default function MpegEncoder({ panelId, serviceId }) {
                         />
                     </Grid>
                     <Grid size={{ xs: 12, xl: 6 }}>
-                        {codecdata &&
-                            codecdata?.encoderService?.value?.audios?.map((audio, index) => (
-                                <MpegEncoderAudio
-                                    key={index}
-                                    codecdata={codecdata}
-                                    index={index}
-                                    onChange={onChange}
-                                    audioProfiles={audioProfiles?.data}
-                                    onClose={onAudioClose}
-                                    showAdvanced={showAdvanced}
-                                />
-                            ))}
+                        {codecdata?.encoderService?.value?.audios?.map((audio, index) => (
+                            <MpegEncoderAudio
+                                key={audio.main.uid}
+                                codecdata={codecdata}
+                                index={index}
+                                onChange={onChange}
+                                audioProfiles={audioProfiles?.data}
+                                onClose={onAudioClose}
+                                showAdvanced={showAdvanced}
+                            />
+                        ))}
                         <BugDetailsCardAdd onAdd={onAudioAdd} />
                     </Grid>
                 </Grid>
             </Grid>
             <Grid size={{ xs: 12, md: 6, xl: 4 }}>
-                {codecdata &&
-                    codecdata.outputs.map((output, index) => (
+                {codecdata?.outputs.map((output, index) => {
+                    const multiplex = output.value?.outputSettings?.tsWhitelistMode?.dvbMode?.source?.multiplex;
+                    const udp = output.value?.transportSettings?.udp;
+                    if (
+                        !Array.isArray(multiplex) ||
+                        multiplex.length !== 1 ||
+                        !multiplex[0]?.service ||
+                        !udp?.settings ||
+                        !(udp?.output?.single || udp?.output?.cloned)
+                    ) {
+                        const destinations = udp?.output?.single
+                            ? [udp.output.single]
+                            : [udp?.output?.cloned?.a, udp?.output?.cloned?.b].filter(Boolean);
+                        return (
+                            <BugDetailsCard
+                                key={output.key}
+                                title={`Output ${index + 1}`}
+                                items={[
+                                    { name: "Name", value: output.value?.label },
+                                    { name: "Enabled", value: output.value?.enabled ? "Yes" : "No" },
+                                    ...destinations
+                                        .filter((item) => item.destination)
+                                        .map((item) => ({
+                                            name: "Destination",
+                                            value: `${item.destination.address}:${item.destination.port}`,
+                                        })),
+                                ]}
+                                footerAlert={{ message: "Manage this output in the Appear UI." }}
+                            />
+                        );
+                    }
+                    return (
                         <MpegEncoderOutput
-                            key={index}
+                            key={output.key}
                             codecdata={codecdata}
                             index={index}
                             onChange={onChange}
@@ -194,7 +244,8 @@ export default function MpegEncoder({ panelId, serviceId }) {
                             showCodecDropdown={showCodecDropdown}
                             ipInterfaces={ipInterfaces.data}
                         />
-                    ))}
+                    );
+                })}
                 <BugDetailsCardAdd onAdd={onOutputAdd} />
             </Grid>
         </Grid>

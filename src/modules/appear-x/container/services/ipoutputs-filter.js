@@ -3,14 +3,15 @@
 const mongoSingle = require("@core/mongo-single");
 const logger = require("@core/logger")(module);
 
-module.exports = async (inputServiceKeys) => {
+module.exports = async (inputServiceKeys, outputs) => {
     try {
-        const mpegIpOutputs = await mongoSingle.get("mpegIpOutputs");
+        const mpegIpOutputs = outputs ?? (await mongoSingle.get("mpegIpOutputs"));
 
         // find any IP outputs which have been created from this DVB service
         return mpegIpOutputs.filter((ipo) => {
-            return inputServiceKeys.includes(
-                ipo.value.outputSettings.tsWhitelistMode.dvbMode.source.multiplex[0].service.source
+            const multiplex = ipo.value?.outputSettings?.tsWhitelistMode?.dvbMode?.source?.multiplex;
+            return (
+                Array.isArray(multiplex) && multiplex.some((entry) => inputServiceKeys.includes(entry?.service?.source))
             );
         });
     } catch (error) {

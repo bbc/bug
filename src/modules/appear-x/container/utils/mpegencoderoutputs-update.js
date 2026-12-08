@@ -1,12 +1,13 @@
 const appearXApi = require("@utils/appearx-api");
 const configGet = require("@core/config-get");
-const inputServiceKeysGet = require("@services/inputservicekeys-get");
-const ipOutputsFilter = require("@services/ipoutputs-filter");
+const isEditableOutput = require("@utils/mpegencoderoutput-editable");
+const logger = require("@core/logger")(module);
 
-module.exports = async (encoderService, outputs) => {
+module.exports = async (outputs, existingOutputs) => {
     try {
         const config = await configGet();
         if (!config) {
+            logger.warning("Cannot update outputs without device configuration");
             return false;
         }
 
@@ -32,15 +33,9 @@ module.exports = async (encoderService, outputs) => {
             // so ... this is a little more complex than I first thought. We need to compare this updated list to the existing, and
             // pathologically delete any missing outputs. Any new ones will just get created by the POST update request
 
-            // fetch the guid of the matching input service
-            const inputServiceKeys = await inputServiceKeysGet(encoderService);
-
-            // and now use that to fetch any matching outputs
-            const existingOutputs = await ipOutputsFilter(inputServiceKeys);
-
             const outputIdsToDelete = [];
             const outputIdsToDeleteByCard = {};
-            for (const eachOutput of existingOutputs) {
+            for (const eachOutput of existingOutputs.filter(isEditableOutput)) {
                 if (!outputs.find((o) => o.key === eachOutput.key)) {
                     if (!outputIdsToDeleteByCard[eachOutput["slot"]]) {
                         outputIdsToDeleteByCard[eachOutput["slot"]] = [];
@@ -52,7 +47,7 @@ module.exports = async (encoderService, outputs) => {
 
             // update/add outputs
             for (const [cardIndex, eachObject] of Object.entries(outputsBySlot)) {
-                console.log(`updating outputs on card ${cardIndex}`);
+                logger.info(`Updating outputs on card ${cardIndex}`);
 
                 // post value to device
                 if (
@@ -70,15 +65,14 @@ module.exports = async (encoderService, outputs) => {
                         id: "SetOutputs",
                     }))
                 ) {
+                    logger.warning(`Failed to update outputs on card ${cardIndex}`);
                     return false;
                 }
             }
 
             // delete any remaining
             for (const [cardIndex, outputIdArray] of Object.entries(outputIdsToDeleteByCard)) {
-                console.log(
-                    `deleting ${outputIdArray.length} output(s) on card ${cardIndex}`
-                );
+                logger.info(`Deleting ${outputIdArray.length} output(s) on card ${cardIndex}`);
 
                 // post value to device
                 if (
@@ -91,15 +85,17 @@ module.exports = async (encoderService, outputs) => {
                         id: "DeleteOutputs",
                     }))
                 ) {
+                    logger.warning(`Failed to delete outputs on card ${cardIndex}`);
                     return false;
                 }
             }
 
             return outputIdsToDelete;
         }
-    } catch (error) {
-        console.log(error);
-        console.log(JSON.stringify(encoderService, null, 2));
+        logger.warning("Cannot update outputs: device connection failed");
         return false;
+    } catch (error) {
+        logger.error(`Failed to update outputs: ${error?.stack || error?.message || error}`);
+        throw error;
     }
 };

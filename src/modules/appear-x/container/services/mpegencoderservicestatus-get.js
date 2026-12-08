@@ -1,5 +1,3 @@
-"use strict";
-
 const mongoSingle = require("@core/mongo-single");
 const formatBps = require("@core/format-bps");
 const mpegEncoderServiceGet = require("@services/mpegencoderservice-get");
@@ -51,7 +49,7 @@ module.exports = async (panelId, serviceId) => {
         logger.error(`Failed to get status for encoder service ${serviceId}: ${error?.stack || error?.message || error}`);
         throw error;
     }
-    const serviceStatus = serviceStatuses && serviceStatuses.find((s) => s.key === serviceId);
+    const serviceStatus = serviceStatuses?.find((s) => s.key === serviceId);
 
     if (!mpegEncoderService) {
         return [];
@@ -70,7 +68,7 @@ module.exports = async (panelId, serviceId) => {
     const connectorIndex = getConnectorIndex(mpegEncoderService?.encoderService);
     statusBlocks.push({
         image: `/container/${panelId}/thumb/${mpegEncoderService?.encoderService?.value?.slot
-            }/${connectorIndex}?${new Date().getTime()}`,
+            }/${connectorIndex}?${Date.now()}`,
     });
 
     //TODO make this work for Quad-link
@@ -104,7 +102,16 @@ module.exports = async (panelId, serviceId) => {
     });
 
     for (const eachOutput of mpegEncoderService.outputs) {
-        if (eachOutput.value.transportSettings.udp.output.hasOwnProperty("cloned")) {
+        const udp = eachOutput.value.transportSettings?.udp;
+        if (!udp?.settings || !(udp?.output?.single || udp?.output?.cloned)) {
+            statusBlocks.push({
+                label: "Output",
+                state: serviceEnabled && eachOutput.value.enabled ? "success" : "inactive",
+                items: [eachOutput.value.label || "See Appear UI"],
+            });
+            continue;
+        }
+        if (Object.hasOwn(eachOutput.value.transportSettings.udp.output, "cloned")) {
             statusBlocks.push({
                 label: "Output",
                 state: serviceEnabled && eachOutput.value.enabled ? "success" : "inactive",

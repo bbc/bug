@@ -10,14 +10,14 @@ import { Button, Divider, ListItemIcon, ListItemText, MenuItem } from "@mui/mate
 import AxiosCommand from "@utils/AxiosCommand";
 import AxiosPut from "@utils/AxiosPut";
 import { useAlert } from "@utils/Snackbar";
+import axios from "axios";
 import { useSelector } from "react-redux";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 export default function Toolbar({ panelId, ...props }) {
     const sendAlert = useAlert();
     const panelConfig = useSelector((state) => state.panelConfig);
     const panel = useSelector((state) => state.panel);
     const params = useParams();
-    const navigate = useNavigate();
     const triggerPanelEvent = usePanelToolbarEventTrigger();
 
     const pending = useApiPoller({
@@ -28,7 +28,7 @@ export default function Toolbar({ panelId, ...props }) {
     const isPending = pending.status === "success" && pending.data;
     const hasCritical = panel.data._status && panel.data._status.filter((x) => x.type === "critical").length > 0;
 
-    const handleLaunchClicked = async (event, item) => {
+    const handleLaunchClicked = async (_event, _item) => {
         if (panelConfig?.data?.address) {
             const url = `https://${panelConfig.data.address}`;
             const newWindow = window.open(url, "_blank", "noopener,noreferrer");
@@ -36,7 +36,7 @@ export default function Toolbar({ panelId, ...props }) {
         }
     };
 
-    const handleCancelClicked = async (event, item) => {
+    const handleCancelClicked = async (_event, _item) => {
         if (await AxiosCommand(`/container/${panelId}/localdata/revert/${encodeURIComponent(params.serviceId)}`)) {
             triggerPanelEvent("refresh");
         } else {
@@ -46,32 +46,36 @@ export default function Toolbar({ panelId, ...props }) {
         }
     };
 
-    const handleSaveClicked = async (event, item) => {
+    const handleSaveClicked = async (_event, _item) => {
         sendAlert("Saving service config ... please wait", {
             variant: "info",
         });
-        if (
-            await AxiosCommand(`/container/${panelId}/mpegencoderservice/save/${encodeURIComponent(params.serviceId)}`)
-        ) {
+        try {
+            const response = await axios.get(
+                `/container/${panelId}/mpegencoderservice/save/${encodeURIComponent(params.serviceId)}`
+            );
+            if (response.data?.status !== "success") {
+                throw new Error("Failed to save service config");
+            }
             triggerPanelEvent("refresh");
             sendAlert("Saved service config", {
                 broadcast: "true",
                 variant: "success",
             });
-        } else {
-            sendAlert("Failed to save service config", {
+        } catch (error) {
+            sendAlert(error.response?.data?.message || "Failed to save service config", {
                 variant: "error",
             });
         }
     };
 
-    const handleShowAdvancedClicked = async (event, item) => {
+    const handleShowAdvancedClicked = async (_event, _item) => {
         await AxiosPut(`/api/panelconfig/${panelId}`, {
             showAdvanced: !panelConfig?.data?.showAdvanced,
         });
     };
 
-    let toolbarProps = { ...props };
+    const toolbarProps = { ...props };
 
     const buttons = () => (
         <>
@@ -127,8 +131,8 @@ export default function Toolbar({ panelId, ...props }) {
         ];
     };
 
-    toolbarProps["buttons"] = buttons();
-    toolbarProps["menuItems"] = menuItems();
-    toolbarProps["onClick"] = null;
+    toolbarProps.buttons = buttons();
+    toolbarProps.menuItems = menuItems();
+    toolbarProps.onClick = null;
     return <BugToolbarWrapper {...toolbarProps} />;
 }
