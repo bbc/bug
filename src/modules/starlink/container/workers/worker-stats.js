@@ -25,6 +25,7 @@ parentPort.postMessage({
 });
 
 const main = async () => {
+    let writeApi;
     try {
         await mongoDb.connect(workerData.id);
 
@@ -38,13 +39,12 @@ const main = async () => {
 
         const starlinkClient = new starlink(workerData.address, workerData.port);
 
-        let writeApi;
         if (workerData.telemetry) {
             const writeApi = new InfluxDB({
                 url: workerData.telemetryUrl,
                 token: workerData.telemetryToken,
                 writeOptions: {
-                    batchSize: 50,
+                    batchSize: 10,
                     flushInterval: 5000, // milliseconds
                 },
             }).getWriteApi(workerData.telemetryOrganization, workerData.telemetryBucket, "ns");
@@ -153,6 +153,10 @@ const main = async () => {
             await delay(parseInt(workerData.interval) * 1000);
         }
     } catch (err) {
+        if (writeApi) {
+            writeApi.flush();
+            writeApi.close();
+        }
         logger.error("fatal error");
         logger.error(err.stack || err.message || err);
         process.exit();
