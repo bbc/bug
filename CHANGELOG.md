@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.112
+
+- 2026-12-08: overhaul appear module (1st slice) (#418) ([4018bd8](https://github.com/bbc/bug/commit/4018bd8ef91752e53ebafc2ec00eb8decde1d62f))
+
 ### version 3.1.111
 
 - 2026-12-08: Bump the dependencies group with 11 updates (#416) ([a910c50](https://github.com/bbc/bug/commit/a910c506e9caaee9e62bf1551bf328d87a3c8b69))

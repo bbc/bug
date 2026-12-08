@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.0.9
+
+- 2026-12-08: overhaul appear module (1st slice) (#418) ([4018bd8](https://github.com/bbc/bug/commit/4018bd8ef91752e53ebafc2ec00eb8decde1d62f))
+
 ### version 1.0.8
 
 - 2026-12-03: Broadcon 2255 (#410) ([356185c](https://github.com/bbc/bug/commit/356185c0a4fe45c9a7b886099164b0a0c1f8bea0))
