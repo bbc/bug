@@ -65,6 +65,11 @@ export default function MpegEncoder({ panelId, serviceId }) {
     };
 
     const onAudioAdd = async () => {
+        const profileId = audioProfiles?.data?.[0]?.id;
+        if (!profileId) {
+            sendAlert("Cannot add audio: no audio profile is available.", { variant: "error" });
+            return;
+        }
         const clonedCodecData = { ...codecdata };
         clonedCodecData.encoderService.value.audios.push({
             main: {
@@ -84,7 +89,7 @@ export default function MpegEncoder({ panelId, serviceId }) {
                 levelAdjustment: {},
                 loudness: {},
                 passthrough: false,
-                profile: { id: { value: "5dd9b4ab-5f1d-48d2-9600-8b25a79d1246" }, cpy: {} },
+                profile: { id: { value: profileId }, cpy: {} },
                 destination: { ts: { language: "eng", pid: 201, audioType: "UNDEFINED" } },
             },
             backup: {},
@@ -139,7 +144,7 @@ export default function MpegEncoder({ panelId, serviceId }) {
 
     const updateBackend = async (codecdata) => {
         // and send to backend to persist
-        let url = `/container/${encodeURIComponent(panelId)}/localdata/${encodeURIComponent(serviceId)}`;
+        const url = `/container/${encodeURIComponent(panelId)}/localdata/${encodeURIComponent(serviceId)}`;
         if (!(await AxiosPost(url, codecdata))) {
             sendAlert(`Changes could not be saved`, { variant: "error" });
         } else {

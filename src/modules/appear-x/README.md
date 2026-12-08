@@ -41,6 +41,7 @@ This module follows BUG’s standard capabilities model. For more information, s
 
 - we recommend adding a specific 'BUG' user with write (but not admin) privileges
 - BUG assumes that you have a separate video profile defined for each encode and decode service. Sharing them between services will get confusing ...
+- Adding audio or selecting an encoding source requires an audio profile. BUG initially selects the first available profile; you can choose another in the audio controls.
 - Configure and select each service's test generator profile in the Appear UI before using its test generator controls in BUG. BUG cannot change or clear the selected test generator profile.
 
 ## Status Checks

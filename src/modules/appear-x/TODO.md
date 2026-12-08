@@ -3,7 +3,6 @@
 - only integer bitrates are currently supported
 - only supports ipv4
 - we don't support multiple IP cards when creating outputs (yet)
-- audio add profile id is hardcoded
 - add JPEG-XS encoder tab
 - add JPEG-XS decoder tab
 - add ability to change LED color
@@ -32,7 +31,7 @@
 ## Recommended Plan
 
 1. Confirm supported device/firmware versions and decide whether MPEG decode, LED color, multi-IP-card outputs, IPv6, broader resolutions, and fractional bitrates are in scope. Keep out-of-scope limitations documented; JPEG-XS encode/decode is in scope, J2K is not.
-2. Close user-visible gaps: replace the hard-coded audio profile ID, implement or remove live-validation hooks, and show operation failures against the affected item where practical.
+2. Close user-visible gaps: implement or remove live-validation hooks, and show operation failures against the affected item where practical.
 3. Standardize routes, services, and utilities on thin async routes, explicit service errors, and the shared logger; remove filename-style log prefixes.
 4. Verify scheduled-task failure/recovery behavior, and settle heartbeat and device-scoped local-data behavior.
 5. Add focused Docker-run Jest tests, then update the module README/changelog as behavior changes.
