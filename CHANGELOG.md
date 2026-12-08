@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.111
+
+- 2026-12-08: Bump the dependencies group with 11 updates (#416) ([a910c50](https://github.com/bbc/bug/commit/a910c506e9caaee9e62bf1551bf328d87a3c8b69))
+
 ### version 3.1.110
 
 - 2026-12-03: Gh1 (#413) ([4849a19](https://github.com/bbc/bug/commit/4849a190c3c5b5c0d7680b4c8708f86ab880008a))
