@@ -38,8 +38,9 @@ module.exports = async (serviceId) => {
 
         // update test
         if (
-            !(await mpegTestGeneratorProfileProfileUpdate(localdata.testGeneratorProfile)) ||
-            !(await dbItemUpdate("mpegEncodeTestGeneratorProfiles", [localdata.testGeneratorProfile]))
+            localdata.testGeneratorProfile != null &&
+            (!(await mpegTestGeneratorProfileProfileUpdate(localdata.testGeneratorProfile)) ||
+                !(await dbItemUpdate("mpegEncodeTestGeneratorProfiles", [localdata.testGeneratorProfile])))
         ) {
             logger.warning("failed to update test generator profile");
             return false;
