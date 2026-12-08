@@ -8,6 +8,29 @@ The Appear UI can be fiddly to use, and difficult to adjust quickly. With this m
 
 ![Screenshot](./assets/screenshot.png)
 
+## API Versions
+
+Appear maintains backwards compatibility between API versions. Ensure your device provides at least the following API package versions:
+
+| Package | Minimum version |
+| ------- | --------------- |
+| Xger (H.264/H.265 encoding) | 2.65 |
+| hipTsEnc | 1.14 |
+| hipTsDec | 1.10 |
+| ipGateway | 1.56 |
+| mmi | 5.1 |
+| sdi | 1.28 |
+
+These are API package versions, not firmware version numbers. Device tests do not establish full compatibility; see their limitations below.
+
+## Device Tests
+
+Run `npm run test:device -- appear-x` and enter the device address, username and password when prompted. The password is not saved; the session token is passed to the tests through the Jest process environment. The Appear API client accepts unverified HTTPS certificates, so use a trusted network.
+
+These read-only checks request chassis information, chassis settings and active alarms using MMI 5.1; IP interfaces and outputs using ipGateway 1.56; and encoder profiles, services and status using Xger 2.65. They also request board 4.0 input services using the worker's existing board endpoint, which has not yet been verified on a device.
+
+The tests exercise the chassis, alarm, encoder-status and encoder workers and their consumers with device data. They report which input and matched output variants were exercised; variants absent from the chassis are not tested. Encoder edit and save services use mocked writes and persistence, including read-only output protection checks when applicable; those checks deliberately log expected save errors. Device write payloads and UI interactions are not tested. Session refresh is not tested. Passing checks do not prove full BUG compatibility.
+
 ## Configuration
 
 | Field               | Default Value                                                                                                       | Description                                                              |
@@ -41,15 +64,31 @@ This module follows BUG’s standard capabilities model. For more information, s
 
 - we recommend adding a specific 'BUG' user with write (but not admin) privileges
 - BUG assumes that you have a separate video profile defined for each encode and decode service. Sharing them between services will get confusing ...
+- CBR video bitrate can be changed in BUG. CVBR average bitrate is displayed, but bitrate changes must be made in the Appear UI.
+- Video bitrate limits depend on the profile's codec, resolution, scan, latency, GOP and HEVC tier. Unsupported configurations must be adjusted in the Appear UI. Changing format or latency may require adjusting bitrate before saving; BUG does not silently change it.
+- Hardware capabilities cannot yet be reliably determined. Full UHD support is planned for the future; select new UHD formats and UHD frame rates in the Appear UI. Existing UHD formats remain visible in BUG. Other video options may be rejected by the device if the hardware does not support them.
+- Protecting a service makes its BUG controls read-only. This is a UI safeguard only; API requests and the Appear UI can still change it.
+- BUG adds audio as PCM passthrough using an unused SDI channel pair. Selecting an encoding source requires an audio profile; BUG uses the current profile or the first available one.
+- BUG edits standard SDI audio pairs at normal or low latency. Custom mappings, backup audio, IP audio and other unsupported configurations are read-only; manage them in the Appear UI. Available codec and profile combinations also depend on device hardware.
+- Configure and select each service's test generator profile in the Appear UI before using its test generator controls in BUG. BUG cannot change or clear the selected test generator profile.
+- Pending encoder edits are discarded when the worker restarts. BUG does not detect conflicting changes made in the Appear UI before saving.
+
+## Status Checks
+
+The status endpoint checks for fresh chassis data and a worker heartbeat. The worker refreshes its Appear X API session every 5 seconds and records a heartbeat after a successful refresh. If no successful heartbeat is recorded for 15 seconds, the module reports a critical status.
 
 ---
 
 ## Troubleshooting
+
+- Encoder saves update the service, profiles and outputs separately. If a save fails, some changes may already be applied; check the device state before retrying. Pending changes are retained unless clearing them was already attempted.
 
 ---
 
 ## Known Limitations
 
 - This module is still in development.
+- BUG can add outputs only when an encoder has exactly one input service. Multi-service, redundant-source, non-DVB mapping and unsupported transport configurations are read-only; manage them in the Appear UI.
+- Output discovery uses the SDI connector's input service and only shows outputs referencing its discovered source IDs. Other outputs may exist. For other inputs, or when that input service is unavailable, BUG cannot list or change associated outputs; manage them in the Appear UI. SDI thumbnails and input status are not available for other inputs.
 - The plan is to add MPEG decode, JPEG-XS encode and JPEG-XS decode in the future.
 - The API is very fussy. Some specific combinations of settings can cause unpredictable results. Please report any issues via Github.

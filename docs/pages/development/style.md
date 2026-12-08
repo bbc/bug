@@ -1,7 +1,7 @@
 ---
 title: Coding Style
-parent: Development
-nav_order: 2
+parent: Module Authoring
+nav_order: 10
 layout: page
 ---
 
@@ -33,7 +33,7 @@ This page covers both coding conventions and frontend UI guidelines specific to 
 - Write code that is self-explanatory; comments are only necessary for non-obvious logic or clarifications.
 - Keep functions small and focused; ideally, each function should do one thing.
 - Prefer async/await syntax over raw promises for clarity in asynchronous code.
-- Consistently handle errors by logging and rethrowing or returning structured error objects.
+- Consistently handle errors by using the shared BUG logger and rethrowing or returning structured error objects. See [Module Logging]({{ site.baseurl }}/pages/development/logging.html).
 
 ---
 

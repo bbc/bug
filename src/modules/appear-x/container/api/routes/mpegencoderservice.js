@@ -10,35 +10,25 @@ const mpegEncoderServiceSetVideoProfile = require("@services/mpegencoderservice-
 const mpegEncoderServiceStatusGet = require("@services/mpegencoderservicestatus-get");
 const asyncHandler = require("express-async-handler");
 
-router.all("/", async function (req, res, next) {
-    try {
+router.all(
+    "/",
+    asyncHandler(async (req, res) => {
         res.json({
             status: "success",
             data: await mpegEncoderServiceList(req?.body?.sortField, req?.body?.sortDirection, req?.body?.filters),
         });
-    } catch (error) {
-        console.log(error);
-        res.json({
-            status: "error",
-            message: "Failed to get encoder service list",
-        });
-    }
-});
+    })
+);
 
-router.get("/status/:panelId/:serviceId", async function (req, res, next) {
-    try {
+router.get(
+    "/status/:panelId/:serviceId",
+    asyncHandler(async (req, res) => {
         res.json({
             status: "success",
             data: await mpegEncoderServiceStatusGet(req.params.panelId, req.params.serviceId),
         });
-    } catch (error) {
-        console.log(error);
-        res.json({
-            status: "error",
-            message: "Failed to get encoder service status",
-        });
-    }
-});
+    })
+);
 
 router.get(
     "/disable/:serviceId",

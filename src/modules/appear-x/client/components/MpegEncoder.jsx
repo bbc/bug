@@ -1,8 +1,9 @@
+import BugDetailsCard from "@core/BugDetailsCard";
 import BugDetailsCardAdd from "@core/BugDetailsCardAdd";
 import BugLoading from "@core/BugLoading";
 import { useApiPoller } from "@hooks/ApiPoller";
 import { usePanelToolbarEvent } from "@hooks/PanelToolbarEvent";
-import { Grid } from "@mui/material";
+import { Alert, Grid } from "@mui/material";
 import AxiosGet from "@utils/AxiosGet";
 import AxiosPost from "@utils/AxiosPost";
 import { useAlert } from "@utils/Snackbar";
@@ -23,8 +24,9 @@ export default function MpegEncoder({ panelId, serviceId }) {
     const timer = React.useRef();
     const sendAlert = useAlert();
 
-    const showAdvanced = panelConfig && panelConfig.data.showAdvanced;
-    const showCodecDropdown = panelConfig && panelConfig.data.codecSource;
+    const showAdvanced = panelConfig?.data.showAdvanced;
+    const showCodecDropdown = panelConfig?.data.codecSource;
+    const readOnly = panelConfig?.data?.protectedServices?.includes(serviceId) ?? false;
 
     const audioProfiles = useApiPoller({
         url: `/container/${panelId}/mpegencodeprofile/audio`,
@@ -49,6 +51,7 @@ export default function MpegEncoder({ panelId, serviceId }) {
     };
 
     const onChange = (modifiedCodecData) => {
+        if (readOnly) return;
         // the way we do this is to pass the full codecdata to the control, then receive it back on a change
         // this way we can make large specific changes to the data without any dependencies
         setCodecdata(modifiedCodecData);
@@ -64,27 +67,64 @@ export default function MpegEncoder({ panelId, serviceId }) {
     };
 
     const onAudioAdd = async () => {
-        const clonedCodecData = { ...codecdata };
+        const service = codecdata.encoderService.value;
+        if (!service.video?.source?.sdi || !["NORMAL", "LOW"].includes(codecdata.videoProfile?.value?.latency)) {
+            sendAlert("Cannot add audio for this configuration. Use the Appear UI instead.", { variant: "error" });
+            return;
+        }
+        const components = service.audios.flatMap((audio) => [audio.main, audio.backup?.value].filter(Boolean));
+        if (components.some((component) =>
+            !Number.isInteger(component.uid) ||
+            !Number.isInteger(component.destination?.ts?.pid) ||
+            !Array.isArray(component.source?.embedded?.channels?.channels) ||
+            component.source.embedded.channels.channels.some((channel) =>
+                !Number.isInteger(channel.channel) || channel.audioEssenceId?.value
+            )
+        )) {
+            sendAlert("Cannot determine available audio channels or PIDs. Use the Appear UI instead.", {
+                variant: "error",
+            });
+            return;
+        }
+        const usedChannels = new Set(components.flatMap((component) =>
+            component.source.embedded.channels.channels.map((channel) => channel.channel)
+        ));
+        const channel = Array.from({ length: 8 }, (_, i) => i * 2 + 1)
+            .find((first) => !usedChannels.has(first) && !usedChannels.has(first + 1));
+        const pid = Math.max(200, ...components.map((component) => component.destination.ts.pid)) + 1;
+        if (!channel || pid > 8190) {
+            sendAlert("No audio channel pair or PID is available. Use the Appear UI instead.", { variant: "error" });
+            return;
+        }
+        const uid = Math.max(-1, ...components.map((component) => component.uid)) + 1;
+        const clonedCodecData = structuredClone(codecdata);
         clonedCodecData.encoderService.value.audios.push({
             main: {
-                uid: 0,
+                uid,
                 source: {
                     embedded: {
-                        codec: "PCM",
-                        channel: clonedCodecData.encoderService.value.audios.length * 2 + 1,
-                        dolbyEProgNum: {},
+                        codec: { value: "PCM" },
+                        channels: {
+                            channels: [
+                                { channel, audioEssenceId: {} },
+                                { channel: channel + 1, audioEssenceId: {} },
+                            ],
+                            isCustom: false,
+                        },
+                        depdec: {},
                         channelMode: { value: "STEREO" },
-                        channelMapping: { value: "LR" },
-                        audioEssenceId: {},
+                        channelMapping: {},
+                        componentPriorityList: {},
                     },
                 },
                 numAuPerPes: {},
                 lipSyncAdjustment: {},
+                latencyAdjustment: {},
                 levelAdjustment: {},
                 loudness: {},
-                passthrough: false,
-                profile: { id: { value: "5dd9b4ab-5f1d-48d2-9600-8b25a79d1246" }, cpy: {} },
-                destination: { ts: { language: "eng", pid: 201, audioType: "UNDEFINED" } },
+                passthrough: true,
+                profile: { id: {}, cpy: {} },
+                destination: { ts: { language: "eng", pid, audioType: "UNDEFINED" } },
             },
             backup: {},
         });
@@ -99,7 +139,31 @@ export default function MpegEncoder({ panelId, serviceId }) {
     };
 
     const onOutputAdd = async () => {
-        const d1InterfaceId = ipInterfaces.data.find((i) => i.name === "D1")?.id;
+        if (!codecdata.outputsKnown) {
+            sendAlert("Output mapping is unavailable. Manage outputs in the Appear UI.", { variant: "error" });
+            return;
+        }
+        if (!Array.isArray(codecdata.outputServiceKeys)) {
+            sendAlert("Input services are unavailable. Revert pending changes and try again.", { variant: "error" });
+            return;
+        }
+        if (
+            codecdata.outputServiceKeys.length !== 1 ||
+            typeof codecdata.outputServiceKeys[0] !== "string" ||
+            !codecdata.outputServiceKeys[0].trim()
+        ) {
+            sendAlert("Cannot add an output: exactly one input service is required. Use the Appear UI instead.", {
+                variant: "error",
+            });
+            return;
+        }
+        const d1InterfaceId = ipInterfaces.data?.find((i) => i.name === "D1")?.id;
+        if (!d1InterfaceId || codecdata.ipOutputCards?.[0] == null) {
+            sendAlert("Cannot add an output: the D1 interface or IP output card is unavailable.", {
+                variant: "error",
+            });
+            return;
+        }
         const clonedCodecData = { ...codecdata };
 
         const newOutput = output({
@@ -108,17 +172,18 @@ export default function MpegEncoder({ panelId, serviceId }) {
                 codecdata.outputs.length + 1
             }`,
             interfaceId: d1InterfaceId,
-            sourceId: codecdata.inputServiceKey,
+            sourceId: codecdata.outputServiceKeys[0],
             slot: codecdata?.ipOutputCards?.[0],
         });
 
         clonedCodecData.outputs.push(newOutput);
+        clonedCodecData.editableOutputKeys = [...(codecdata.editableOutputKeys || []), newOutput.key];
         onChange(clonedCodecData);
     };
 
     const updateBackend = async (codecdata) => {
         // and send to backend to persist
-        let url = `/container/${encodeURIComponent(panelId)}/localdata/${encodeURIComponent(serviceId)}`;
+        const url = `/container/${encodeURIComponent(panelId)}/localdata/${encodeURIComponent(serviceId)}`;
         if (!(await AxiosPost(url, codecdata))) {
             sendAlert(`Changes could not be saved`, { variant: "error" });
         } else {
@@ -138,6 +203,13 @@ export default function MpegEncoder({ panelId, serviceId }) {
                 padding: "4px",
             }}
         >
+            {readOnly && (
+                <Grid size={12}>
+                    <Alert severity="info">
+                        This service is protected. Unprotect it in the service list to make changes.
+                    </Alert>
+                </Grid>
+            )}
             <Grid size={{ xs: 12, md: 6, xl: 8 }}>
                 <Grid container spacing={1}>
                     <Grid size={{ xs: 12, xl: 6 }}>
@@ -147,6 +219,7 @@ export default function MpegEncoder({ panelId, serviceId }) {
                             showAdvanced={showAdvanced}
                             panelId={panelId}
                             serviceId={serviceId}
+                            readOnly={readOnly}
                         />
                         <MpegEncoderTest
                             codecdata={codecdata}
@@ -154,6 +227,7 @@ export default function MpegEncoder({ panelId, serviceId }) {
                             showAdvanced={showAdvanced}
                             panelId={panelId}
                             serviceId={serviceId}
+                            readOnly={readOnly}
                         />
                         <MpegEncoderVideo
                             codecdata={codecdata}
@@ -161,30 +235,68 @@ export default function MpegEncoder({ panelId, serviceId }) {
                             showAdvanced={showAdvanced}
                             panelId={panelId}
                             serviceId={serviceId}
+                            readOnly={readOnly}
                         />
                     </Grid>
                     <Grid size={{ xs: 12, xl: 6 }}>
-                        {codecdata &&
-                            codecdata?.encoderService?.value?.audios?.map((audio, index) => (
-                                <MpegEncoderAudio
-                                    key={index}
-                                    codecdata={codecdata}
-                                    index={index}
-                                    onChange={onChange}
-                                    audioProfiles={audioProfiles?.data}
-                                    onClose={onAudioClose}
-                                    showAdvanced={showAdvanced}
-                                />
-                            ))}
-                        <BugDetailsCardAdd onAdd={onAudioAdd} />
+                        {codecdata?.encoderService?.value?.audios?.map((audio, index) => (
+                            <MpegEncoderAudio
+                                key={audio.main.uid}
+                                codecdata={codecdata}
+                                index={index}
+                                onChange={onChange}
+                                audioProfiles={audioProfiles?.data}
+                                onClose={onAudioClose}
+                                showAdvanced={showAdvanced}
+                                readOnly={readOnly}
+                            />
+                        ))}
+                        {!readOnly && <BugDetailsCardAdd onAdd={onAudioAdd} />}
                     </Grid>
                 </Grid>
             </Grid>
             <Grid size={{ xs: 12, md: 6, xl: 4 }}>
-                {codecdata &&
-                    codecdata.outputs.map((output, index) => (
+                {!codecdata.outputsKnown && (
+                    <Alert severity="info">
+                        Output mapping is unavailable for this input. Manage outputs in the Appear UI.
+                    </Alert>
+                )}
+                {codecdata.outputsKnown && codecdata.outputs.length === 0 && (
+                    <Alert severity="info">
+                        No matching outputs found. Other outputs may be configured in the Appear UI.
+                    </Alert>
+                )}
+                {codecdata?.outputs.map((output, index) => {
+                    const udp = output.value?.transportSettings?.udp;
+                    if (!codecdata.editableOutputKeys?.includes(output.key)) {
+                        const destinations = udp?.output?.single
+                            ? [udp.output.single]
+                            : [udp?.output?.cloned?.a, udp?.output?.cloned?.b].filter(Boolean);
+                        const transport = Object.keys(output.value?.transportSettings || {}).join(", ").toUpperCase() || "Unknown";
+                        const mapping = Object.keys(output.value?.outputSettings || {}).join(", ") || "Unknown";
+                        return (
+                            <BugDetailsCard
+                                key={output.key}
+                                title={`Output ${index + 1}`}
+                                items={[
+                                    { name: "Name", value: output.value?.label },
+                                    { name: "Enabled", value: output.value?.enabled ? "Yes" : "No" },
+                                    { name: "Transport", value: transport },
+                                    { name: "Mapping", value: mapping },
+                                    ...destinations
+                                        .filter((item) => item.destination?.address != null && item.destination?.port != null)
+                                        .map((item) => ({
+                                            name: "Destination",
+                                            value: `${item.destination.address}:${item.destination.port}`,
+                                        })),
+                                ]}
+                                footerAlert={{ message: "Manage this output in the Appear UI." }}
+                            />
+                        );
+                    }
+                    return (
                         <MpegEncoderOutput
-                            key={index}
+                            key={output.key}
                             codecdata={codecdata}
                             index={index}
                             onChange={onChange}
@@ -193,9 +305,11 @@ export default function MpegEncoder({ panelId, serviceId }) {
                             panelId={panelId}
                             showCodecDropdown={showCodecDropdown}
                             ipInterfaces={ipInterfaces.data}
+                            readOnly={readOnly}
                         />
-                    ))}
-                <BugDetailsCardAdd onAdd={onOutputAdd} />
+                    );
+                })}
+                {!readOnly && codecdata.outputsKnown && <BugDetailsCardAdd onAdd={onOutputAdd} />}
             </Grid>
         </Grid>
     );
