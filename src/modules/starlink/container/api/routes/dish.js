@@ -6,6 +6,7 @@ const dishStow = require("@services/dish-stow");
 const dishUnstow = require("@services/dish-unstow");
 const dishDiagnostics = require("@services/dish-diagnostics");
 const dishStatus = require("@services/dish-status");
+const dishStatusLatest = require("@services/dish-status-latest");
 const dishLocation = require("@services/dish-location");
 const dishObstructions = require("@services/dish-obstructions");
 
@@ -65,6 +66,16 @@ router.get(
         res.json({
             status: "success",
             data: await dishUnstow(),
+        });
+    })
+);
+
+router.get(
+    "/status",
+    asyncHandler(async (req, res) => {
+        res.json({
+            status: "success",
+            data: await dishStatusLatest(),
         });
     })
 );
