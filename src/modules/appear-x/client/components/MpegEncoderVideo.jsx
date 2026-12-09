@@ -212,9 +212,6 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
 
     return (
         <>
-            {codecdata.originalVideoFormat?.vertical !== "V_2160" && (
-                <Alert severity="info">Hardware support for UHD is unknown. Select UHD in the Appear UI.</Alert>
-            )}
             {!bitrates && <Alert severity="warning">This video configuration is not supported for bitrate changes in BUG. Use the Appear UI.</Alert>}
             {bitrates && !validBitrate(profile) && <Alert severity="warning">The bitrate is outside the permitted range. Adjust it before saving, or use the Appear UI for CVBR.</Alert>}
             <BugDetailsCard
