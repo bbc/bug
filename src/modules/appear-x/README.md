@@ -75,7 +75,9 @@ This module follows BUG’s standard capabilities model. For more information, s
 
 ## Status Checks
 
-The status endpoint checks for fresh chassis data and a worker heartbeat. The worker refreshes its Appear X API session every 5 seconds and records a heartbeat after a successful refresh. If no successful heartbeat is recorded for 15 seconds, the module reports a critical status.
+The status endpoint checks for fresh chassis data and a connection heartbeat. The worker refreshes its Appear X API session every 5 seconds and records a heartbeat after a successful refresh. If no successful heartbeat is recorded for 15 seconds, the module reports a critical status.
+
+For chassis with MPEG encoders, the module also reports a critical status if no complete encoder data poll has succeeded in 60 seconds. This check is separate from the connection heartbeat.
 
 ---
 
