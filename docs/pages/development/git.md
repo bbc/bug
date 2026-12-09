@@ -1,7 +1,7 @@
 ---
 title: Git
 parent: Development
-nav_order: 2
+nav_order: 6
 layout: page
 ---
 

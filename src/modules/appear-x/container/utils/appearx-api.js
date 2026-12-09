@@ -1,9 +1,9 @@
-"use strict";
 const axios = require("axios");
-const https = require("https");
+const https = require("node:https");
+const logger = require("@core/logger")(module);
 
 module.exports = class AppearXAPI {
-    constructor({ protocol = "https", host, port = 443, username, password, debug = false }) {
+    constructor({ protocol = "https", host, port = 443, username, password, debug = false, logConnection = true }) {
         this.opts = {
             protocol,
             host,
@@ -11,15 +11,27 @@ module.exports = class AppearXAPI {
             username,
             password,
             debug,
+            logConnection,
         };
 
         this.token = "";
+        this.taskQueue = Promise.resolve();
         this.agent = new https.Agent({
             rejectUnauthorized: false,
         });
     }
 
+    runTaskExclusive = (task) => {
+        const result = this.taskQueue.then(task);
+        this.taskQueue = result.catch(() => { });
+        return result;
+    };
+
     refreshSession = async () => {
+        if (!this.token) {
+            return this.connect();
+        }
+
         const url = `${this.opts.protocol}://${this.opts.host}:${this.opts.port}/api/jsonrpc`;
         const jsonBody = {
             jsonrpc: "2.0",
@@ -27,18 +39,31 @@ module.exports = class AppearXAPI {
             params: {},
             id: "login",
         };
+        let response;
         try {
-            const response = await axios.post(url, jsonBody, {
+            response = await axios.post(url, jsonBody, {
                 httpsAgent: this.agent,
                 timeout: 5000,
                 headers: { Authorization: `Bearer ${this.token}` },
             });
-            this.token = response?.data?.result?.accessToken;
-            return true;
         } catch (error) {
-            console.log(error.response);
-            return false;
+            if (error?.response?.status !== 401) {
+                throw error;
+            }
+            this.token = "";
+            logger.warning("Appear X session refresh was unauthorized; starting a new session");
+            return this.connect();
         }
+        if (response?.data?.error) {
+            throw new Error(response.data.error.message || "Failed to refresh Appear X API session");
+        }
+
+        const accessToken = response?.data?.result?.accessToken;
+        if (!accessToken) {
+            throw new Error("Failed to refresh Appear X API session: no valid token returned");
+        }
+        this.token = accessToken;
+        return true;
     };
 
     connect = async () => {
@@ -54,20 +79,19 @@ module.exports = class AppearXAPI {
             },
             id: "login",
         };
-        try {
-            const response = await axios.post(url, jsonBody, {
-                httpsAgent: this.agent,
-                timeout: 5000,
-            });
-            console.log(`appearx-api: connected OK to AppearX API at ${url}`);
-            this.token = response?.data?.result?.accessToken;
-        } catch (error) {
-            console.log(`appearx-api: failed to connect to AppearX API at ${url}: ${error.message}`);
-            return false;
+        const response = await axios.post(url, jsonBody, {
+            httpsAgent: this.agent,
+            timeout: 5000,
+        });
+        if (response?.data?.error) {
+            throw new Error(response.data.error.message || "Failed to connect to Appear X API");
         }
+
+        this.token = response?.data?.result?.accessToken;
         if (!this.token) {
             throw new Error("Failed to connect to AppearX API - no valid token returned");
         }
+        if (this.opts.logConnection) logger.debug("connected to Appear X API");
         return true;
     };
 
@@ -80,21 +104,26 @@ module.exports = class AppearXAPI {
             id: id,
         };
 
+        let response;
         try {
-            const response = await axios.post(url, jsonBody, {
+            response = await axios.post(url, jsonBody, {
                 httpsAgent: this.agent,
                 timeout: 5000,
                 headers: { Authorization: `Bearer ${this.token}` },
             });
-            return response?.data?.result;
         } catch (error) {
-            if (error?.response?.data?.error?.message) {
-                console.log(`appearx-api: failed to POST - ${error.response.data.error.message}`);
-            } else {
-                console.log(error?.response?.data);
+            if (error?.response?.status === 401) {
+                this.token = "";
+                logger.warning(`Appear X request ${method} was unauthorized; the next task will start a new session`);
             }
-            console.log(JSON.stringify(jsonBody));
-            return false;
+            throw error;
         }
+        if (response?.data?.error) {
+            throw new Error(response.data.error.message || `Appear X API request failed: ${method}`);
+        }
+        if (!Object.hasOwn(response?.data || {}, "result")) {
+            throw new Error(`Appear X API response did not contain a result: ${method}`);
+        }
+        return response.data.result;
     };
 };

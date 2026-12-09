@@ -9,11 +9,13 @@ layout: page
 
 All the information you need to get started developing BUG modules can be found here.
 
+If you are building a module, start with the [Module Authoring Guide]({{ site.baseurl }}/pages/development/module-authoring.html). It gives an end-to-end path through the module-specific references in the navigation.
+
 First off you'll need to get a development instance up and running. Both production and development versions of BUG run in Docker.
 
 The development version has live mount and runs `nodemon` and `vite` meaning the app reloads on each file save for both the frontend and backend. You develop on your development machine's filesystem and the files are mounted into the running bug container.
 
-Running BUG for production? You probably want [these instructions](/bug/pages/installation) instead.
+Running BUG for production? You probably want [these instructions]({{ site.baseurl }}/pages/installation) instead.
 
 ## Installation
 

@@ -4,7 +4,7 @@ import BugTextField from "@core/BugTextField";
 import { useApiPoller } from "@hooks/ApiPoller";
 import { Switch } from "@mui/material";
 
-export default function MpegEncoderService({ codecdata, onChange, showAdvanced, panelId, serviceId }) {
+export default function MpegEncoderService({ codecdata, onChange, showAdvanced, panelId, serviceId, readOnly }) {
     const videoProfiles = useApiPoller({
         url: `/container/${panelId}/mpegencodeprofile/video`,
         interval: 20000,
@@ -16,14 +16,18 @@ export default function MpegEncoderService({ codecdata, onChange, showAdvanced, 
     });
 
     const updateOutput = (callback) => {
+        if (readOnly) return;
         const clonedCodecData = { ...codecdata };
         callback(clonedCodecData);
         onChange(clonedCodecData);
     };
 
-    const slotPort = `Slot ${codecdata?.encoderService?.value?.slot} / Port ${
-        codecdata?.encoderService?.value?.video?.source?.sdi?.connectors.split("_")[1]
-    }`;
+    const source = codecdata?.encoderService?.value?.video?.source;
+    const connector = source?.sdi?.connectors?.split("_")[1];
+    const sourceType = Object.keys(source || {}).join(", ").toUpperCase() || "Unknown";
+    const slotPort = connector
+        ? `Slot ${codecdata?.encoderService?.value?.slot} / Port ${connector}`
+        : `Slot ${codecdata?.encoderService?.value?.slot} / ${sourceType}`;
 
     return (
         <>
@@ -35,6 +39,7 @@ export default function MpegEncoderService({ codecdata, onChange, showAdvanced, 
                         name: "Enabled",
                         value: (
                             <Switch
+                                disabled={readOnly}
                                 checked={codecdata?.encoderService.value.enabled}
                                 onChange={(event) =>
                                     updateOutput((codecdata) => {
@@ -52,6 +57,7 @@ export default function MpegEncoderService({ codecdata, onChange, showAdvanced, 
                         name: "Name",
                         value: (
                             <BugTextField
+                                disabled={readOnly}
                                 changeOnBlur
                                 value={codecdata?.encoderService.value.label}
                                 placeholder={codecdata?.encoderService?.value?.output?.ts?.serviceName}
@@ -67,6 +73,7 @@ export default function MpegEncoderService({ codecdata, onChange, showAdvanced, 
                         name: "Video Profile",
                         value: (
                             <BugSelect
+                                disabled={readOnly}
                                 value={codecdata?.encoderService?.value?.video?.profile?.id}
                                 onChange={(event) =>
                                     updateOutput((codecdata) => {
@@ -81,6 +88,7 @@ export default function MpegEncoderService({ codecdata, onChange, showAdvanced, 
                         name: "Color Profile",
                         value: (
                             <BugSelect
+                                disabled={readOnly}
                                 value={codecdata?.encoderService?.value?.color?.value?.profile?.id}
                                 onChange={(event) =>
                                     updateOutput((codecdata) => {
@@ -96,6 +104,7 @@ export default function MpegEncoderService({ codecdata, onChange, showAdvanced, 
                         name: "On Signal Loss",
                         value: (
                             <BugSelect
+                                disabled={readOnly}
                                 value={codecdata?.encoderService.value.signalLoss}
                                 onChange={(event) =>
                                     updateOutput((codecdata) => {
@@ -116,7 +125,7 @@ export default function MpegEncoderService({ codecdata, onChange, showAdvanced, 
                         value: (
                             <Switch
                                 checked={codecdata?.testGeneratorProfile?.value?.enable}
-                                disabled={!codecdata?.testGeneratorProfile}
+                                disabled={readOnly || !codecdata?.testGeneratorProfile}
                                 onChange={(event) =>
                                     updateOutput((codecdata) => {
                                         codecdata.testGeneratorProfile.value.enable = event.target.checked;
