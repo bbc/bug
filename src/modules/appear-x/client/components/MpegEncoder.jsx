@@ -73,7 +73,8 @@ export default function MpegEncoder({ panelId, serviceId }) {
             return;
         }
         const components = service.audios.flatMap((audio) => [audio.main, audio.backup?.value].filter(Boolean));
-        if (components.some((component) =>
+        const reservedPids = [service.video?.destination?.ts?.pid, service.output?.ts?.pcrPid, service.output?.ts?.pmtPid];
+        if (reservedPids.some((pid) => !Number.isInteger(pid)) || components.some((component) =>
             !Number.isInteger(component.uid) ||
             !Number.isInteger(component.destination?.ts?.pid) ||
             !Array.isArray(component.source?.embedded?.channels?.channels) ||
@@ -91,7 +92,14 @@ export default function MpegEncoder({ panelId, serviceId }) {
         ));
         const channel = Array.from({ length: 8 }, (_, i) => i * 2 + 1)
             .find((first) => !usedChannels.has(first) && !usedChannels.has(first + 1));
-        const pid = Math.max(200, ...components.map((component) => component.destination.ts.pid)) + 1;
+        const audioPids = components.map((component) => component.destination.ts.pid);
+        const usedPids = new Set([...reservedPids, ...audioPids]);
+        let pid = Math.max(200, ...audioPids) + 1;
+        while (pid <= 8190 && usedPids.has(pid)) pid++;
+        if (pid > 8190) {
+            pid = 32;
+            while (pid <= 8190 && usedPids.has(pid)) pid++;
+        }
         if (!channel || pid > 8190) {
             sendAlert("No audio channel pair or PID is available. Use the Appear UI instead.", { variant: "error" });
             return;
