@@ -17,7 +17,7 @@ export default {
                 </>
             ),
             description: {
-                component: `A simple select dropdown with BUG styling. Options are passed as an array of objects, each requiring an <b>id</b> and <b>label</b>.`,
+                component: `A simple select dropdown with BUG styling. Options are passed as an array of objects, each requiring an <b>id</b> and <b>label</b>. Set an option's <b>disabled</b> property to disable that option without disabling the whole dropdown.`,
             },
         },
         controls: { sort: "requiredFirst" },
@@ -38,7 +38,7 @@ export default {
 
     argTypes: {
         options: {
-            description: "An array of objects. Each item must have an **id** and a **label** property.",
+            description: "An array of objects. Each item must have an **id** and a **label**; set **disabled: true** to disable an individual option.",
             table: {
                 type: { summary: "array" },
                 defaultValue: { summary: "[]" },

@@ -35,12 +35,11 @@ const BugSelect = ({
                 ...sx,
             }}
         >
-            {options &&
-                options.map((option) => (
-                    <MenuItem key={option.id} value={option.id}>
-                        {renderItem ? renderItem(option) : option.label}
-                    </MenuItem>
-                ))}
+            {options?.map((option) => (
+                <MenuItem key={option.id} value={option.id} disabled={option.disabled}>
+                    {renderItem ? renderItem(option) : option.label}
+                </MenuItem>
+            ))}
         </TextField>
     );
 };
