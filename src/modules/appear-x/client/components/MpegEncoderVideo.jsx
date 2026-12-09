@@ -171,7 +171,7 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                     avc: {
                         profile: getAvcProfile(profile.resolution.chromaSampling, profile.bitDepth),
                         level: "AUTO",
-                        codingMode: "FRAME",
+                        codingMode: "AUTO",
                         idrFrequency: 4,
                         cabac: false,
                     },
