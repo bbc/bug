@@ -1,5 +1,3 @@
-"use strict";
-
 require("module-alias/register");
 
 jest.mock("@core/mongo-single", () => ({ get: jest.fn(), set: jest.fn() }));
@@ -13,6 +11,7 @@ const mongoSingle = require("@core/mongo-single");
 
 const host = process.env.APPEAR_X_TEST_HOST;
 const token = process.env.APPEAR_X_TEST_TOKEN;
+const discovery = JSON.parse(process.env.APPEAR_X_TEST_DISCOVERY);
 delete process.env.APPEAR_X_TEST_HOST;
 delete process.env.APPEAR_X_TEST_TOKEN;
 if (!host || !token) throw new Error("Device test session is unavailable.");
@@ -28,19 +27,22 @@ async function read(method, params = {}) {
     }
 }
 
-test("reads encoder status for the status service", async () => {
-    const services = await read("Xger:2.65/coderService/GetCoderServices");
+let services;
+let stored;
+let response;
+
+beforeAll(async () => {
+    services = await read("Xger:2.65/coderService/GetCoderServices");
     expect(Array.isArray(services?.data)).toBe(true);
     for (const service of services.data) {
         expect(typeof service?.key).toBe("string");
         expect(Number.isInteger(service?.value?.slot)).toBe(true);
     }
 
-    const stored = new Map([["mpegEncoderServices", services.data]]);
+    stored = new Map([["mpegEncoderServices", services.data]]);
     mongoSingle.get.mockImplementation(async (key) => stored.get(key));
     mongoSingle.set.mockImplementation(async (key, value) => stored.set(key, value));
 
-    let response;
     await encoderStatusTask({
         api: {
             runTaskExclusive: (task) => task(),
@@ -59,9 +61,6 @@ test("reads encoder status for the status service", async () => {
         },
         mongoSingle,
     });
-    expect(response).toBeDefined();
-    expect(stored.get("mpegEncoderServiceStatus") === response.data).toBe(true);
-
     encoderServiceGet.mockImplementation(async (serviceId) => ({
         encoderService: {
             key: serviceId,
@@ -74,45 +73,43 @@ test("reads encoder status for the status service", async () => {
         },
         videoProfile: { value: { resolution: { vertical: "RES_1080", scan: "PROGRESSIVE", fps: "FPS_25" }, bitrate: { cbr: 1000000 } } },
         outputs: [],
+        outputsKnown: false,
     }));
+}, 120000);
 
-    let matched = 0;
-    let sdiInputs = 0;
-    let nonSdiInputs = 0;
-    for (const service of services.data) {
-        const status = response.data.find((entry) => entry?.key === service.key);
-        const source = service.value.video?.source;
-        const sdiStatus = source?.sdi && status?.value?.sdi?.[0]?.value;
-        if (status) {
-            matched++;
+test("polls and caches encoder service status", () => {
+    expect(response).toBeDefined();
+    expect(stored.get("mpegEncoderServiceStatus")).toBe(response.data);
+});
+
+for (const [type, available] of [["SDI", discovery.sdiServices], ["non-SDI", discovery.nonSdiServices]]) {
+    (available ? test : test.skip)(`maps ${type} input status`, async () => {
+        const selected = services.data.filter((service) =>
+            type === "SDI" ? !!service.value.video?.source?.sdi : !service.value.video?.source?.sdi
+        );
+        if (!selected.length) throw new Error(`${type} encoder services are no longer available.`);
+        for (const service of selected) {
+            const status = response.data.find((entry) => entry?.key === service.key);
+            const source = service.value.video?.source;
+            const sdiStatus = source?.sdi && status?.value?.sdi?.[0]?.value;
             if (sdiStatus) {
-                sdiInputs++;
                 expect(typeof sdiStatus.videoLockInput).toBe("boolean");
                 expect(typeof sdiStatus.videoMode).toBe("string");
             }
-        }
 
-        const blocks = await encoderStatusGet("device-test", service.key);
-        if (!source?.sdi) {
-            nonSdiInputs++;
-            expect(blocks.some((block) => block.image)).toBe(false);
+            const blocks = await encoderStatusGet("device-test", service.key);
+            if (!source?.sdi) {
+                expect(blocks.some((block) => block.image)).toBe(false);
+            }
+            const input = blocks.find((block) => block.label === "Input");
+            expect(input).toBeDefined();
+            expect(input.state).toBe(sdiStatus?.videoLockInput ? "success" : "inactive");
+            if (!sdiStatus) {
+                expect(input.items).toEqual([Object.keys(source || {}).join(", ").toUpperCase() || "Unknown", "Status unknown"]);
+            } else {
+                expect(input.items[0]).toBe("SDI");
+                expect(typeof input.items[1]).toBe("string");
+            }
         }
-        const input = blocks.find((block) => block.label === "Input");
-        expect(input).toBeDefined();
-        expect(input.state).toBe(sdiStatus?.videoLockInput ? "success" : "inactive");
-        if (!sdiStatus) {
-            expect(input.items).toEqual([Object.keys(source || {}).join(", ").toUpperCase() || "Unknown", "Status unknown"]);
-        } else {
-            expect(input.items[0]).toBe("SDI");
-            expect(typeof input.items[1]).toBe("string");
-        }
-    }
-
-    console.log(
-        `encoder services: ${services.data.length}, matching statuses: ${matched}, SDI statuses checked: ${sdiInputs}, non-SDI inputs checked: ${nonSdiInputs}` +
-            `${services.data.length === 0 ? "; status consumer not exercised" : ""}` +
-            `${services.data.length > 0 && matched === 0 ? "; matching status fields not exercised" : ""}` +
-            `${matched > 0 && sdiInputs === 0 ? "; SDI status fields not exercised" : ""}` +
-            `${nonSdiInputs === 0 ? "; non-SDI input status not exercised" : ""}`
-    );
-}, 120000);
+    });
+}

@@ -5,4 +5,5 @@ module.exports = {
     setupFiles: ["<rootDir>/device-test-shared/logging.js"],
     testMatch: ["<rootDir>/device-tests/**/*.device.test.js"],
     testTimeout: 10000,
+    verbose: true,
 };

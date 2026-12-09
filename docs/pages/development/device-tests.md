@@ -21,7 +21,7 @@ npm run test:device -- <module-name>
 
 The command builds the module's test image and runs Jest interactively. Enter the connection details requested by the module. Secret input is not echoed. A failing test returns a non-zero exit code; Jest failure reports omit code excerpts and stack traces.
 
-Device tests should be read-only. When testing services that would otherwise change device settings, mock persistence and device writes. This is a test-design requirement; the launcher does not enforce read-only access.
+Device tests should be read-only by default. When testing services that would otherwise change device settings, mock persistence and device writes unless the user explicitly opts in to a device write. The launcher does not enforce read-only access.
 
 Do not pass credentials in command-line arguments, save them in the repository or include them in logs. Credentials or session tokens held in a test process's environment may be visible to other processes with sufficient access.
 
