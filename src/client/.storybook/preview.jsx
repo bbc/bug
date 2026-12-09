@@ -43,7 +43,7 @@ const preview = {
                                                 style={{
                                                     backgroundColor: "#181818",
                                                     color: "#ffffff",
-                                                    fontFamily: "Roboto",
+                                                    fontFamily: appTheme.typography.fontFamily,
                                                     fontSize: "14px",
                                                     lineHeight: 1.5,
                                                 }}
