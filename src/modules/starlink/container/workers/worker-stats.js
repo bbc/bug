@@ -41,14 +41,14 @@ const main = async () => {
         const starlinkClient = new starlink(workerData.address, workerData.port);
 
         if (workerData.telemetry) {
-            const writeApi = new InfluxDB({
+            writeApi = new InfluxDB({
                 url: workerData.telemetryUrl,
                 token: workerData.telemetryToken,
                 writeOptions: {
-                    batchSize: 10,
-                    flushInterval: 5000, // milliseconds
+                    flushInterval: parseInt(workerData.interval) * 1000 || 5000,
+                    maxRetries: 5,
                 },
-            }).getWriteApi(workerData.telemetryOrganization, workerData.telemetryBucket, "ns");
+            }).getWriteApi(workerData.telemetryOrganization, workerData.telemetryBucket, "ms");
 
             writeApi.useDefaultTags({
                 panelId: workerData?.id,
@@ -79,8 +79,8 @@ const main = async () => {
             delete starlinkStatus.uplinkThroughputBps;
 
             if (writeApi) {
-                writeApi.writePoint(
-                    new Point("starlink-status")
+                await writeApi.writePoint(
+                    await new Point("starlink-status")
                         .tag("hardwareDishId", starlinkStatus?.hardware?.id || "unknown")
                         .tag("hardwareVersion", starlinkStatus?.deviceInfo?.hardwareVersion || "unknown")
                         .tag("softwareVersion", starlinkStatus?.deviceInfo?.softwareVersion || "unknown")
@@ -94,8 +94,8 @@ const main = async () => {
                         .intField("timeToFirstNonemptySlot", starlinkStatus.secondsToFirstNonemptySlot)
                 );
 
-                writeApi.writePoint(
-                    new Point("starlink-diagnostics")
+                await writeApi.writePoint(
+                    await new Point("starlink-diagnostics")
                         .tag("hardwareDishId", starlinkStatus?.id || "unknown")
                         .tag("hardwareVersion", starlinkStatus?.hardwareVersion || "unknown")
                         .tag("softwareVersion", starlinkStatus?.hardwareVersion || "unknown")
@@ -162,8 +162,8 @@ const main = async () => {
         }
     } catch (err) {
         if (writeApi) {
-            writeApi.flush();
-            writeApi.close();
+            await writeApi.flush();
+            await writeApi.close();
         }
         logger.error("fatal error");
         logger.error(err.stack || err.message || err);
