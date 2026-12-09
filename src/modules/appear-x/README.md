@@ -70,7 +70,7 @@ This module follows BUG’s standard capabilities model. For more information, s
 - Protecting a service makes its BUG controls read-only. This is a UI safeguard only; API requests and the Appear UI can still change it.
 - BUG adds audio as PCM passthrough using an unused SDI channel pair. Selecting an encoding source requires an audio profile; BUG uses the current profile or the first available one.
 - BUG edits standard SDI audio pairs at normal or low latency. Custom mappings, backup audio, IP audio and other unsupported configurations are read-only; manage them in the Appear UI. Available codec and profile combinations also depend on device hardware.
-- Configure and select each service's test generator profile in the Appear UI before using its test generator controls in BUG. BUG cannot change or clear the selected test generator profile.
+- Configure and select each service's test generator profile in the Appear UI before using its test generator controls or selecting Test Generator for signal loss in BUG. BUG cannot change or clear the selected test generator profile.
 - Pending encoder edits are discarded when the worker restarts. BUG does not detect conflicting changes made in the Appear UI before saving.
 
 ## Status Checks
