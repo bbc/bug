@@ -90,8 +90,6 @@ export default function BugChart({ url, mockApiData = null, sx = {} , series = [
         return filteredSeries[0];
     }
 
-    const chartHeight = windowSize.height < 650 ? windowSize.height - 200 : 400;
-
     const getTooltipContent = ({ active, payload }) => {
 
     if (active && payload?.length) {
@@ -144,10 +142,13 @@ export default function BugChart({ url, mockApiData = null, sx = {} , series = [
                 "& .recharts-legend-item": {
                     marginLeft: "16px",
                 },
-                ...sx,
+                display: 'flex',
+                flexDirection: 'column',
+                width: '100%',
+                ...sx
             }}
         >
-            <ResponsiveContainer width="100%" height={chartHeight}>
+            <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart barGap={1} data={stats} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
                     {series.map(line=>{
                         return <Line key={line.key} isAnimationActive={false} dataKey={line.key} stroke={line.color} />
@@ -191,6 +192,7 @@ export default function BugChart({ url, mockApiData = null, sx = {} , series = [
                     display: "flex",
                     justifyContent: "center",
                     alignItems: "center",
+                    marginTop: -10
                 }}
             >
                 <Button

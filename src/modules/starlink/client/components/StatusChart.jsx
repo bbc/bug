@@ -2,7 +2,7 @@ import BugCard from "@core/BugCard";
 import { CardContent, CardHeader } from "@mui/material";
 import BugChart from "@core/BugChart";
 
-export default function StatusChart({ panelId }) {
+export default function StatusChart({ panelId, height = "18rem" }) {
     return (
         <BugCard>
             <CardHeader title={"Performance History"} />
@@ -12,9 +12,11 @@ export default function StatusChart({ panelId }) {
                     "&.MuiCardContent-root:last-child": {
                         paddingBottom: 0,
                     },
+                    height,
                 }}
             >
                 <BugChart
+                    sx={{ height: 300 }}
                     url={`/container/${panelId}/dish/status`}
                     series={[
                         {

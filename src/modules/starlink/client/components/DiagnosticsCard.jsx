@@ -3,7 +3,7 @@ import { useApiPoller } from "@hooks/ApiPoller";
 import { CardContent, CardHeader } from "@mui/material";
 import BugDetailsCard from "@core/BugDetailsCard";
 
-export default function DiagnosticsCard({ panelId }) {
+export default function DiagnosticsCard({ panelId, height = "18rem" }) {
     const diagnostics = useApiPoller({
         polling: true,
         url: `/container/${panelId}/dish/diagnostics`,
@@ -19,6 +19,7 @@ export default function DiagnosticsCard({ panelId }) {
                     "&.MuiCardContent-root:last-child": {
                         paddingBottom: 0,
                     },
+                    height,
                 }}
             >
                 <BugDetailsCard

@@ -5,6 +5,7 @@ import Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { MapContainer, Marker, TileLayer, ImageOverlay } from "react-leaflet";
 import { Box, Typography } from "@mui/material";
+import { height } from "@mui/system";
 
 const getImageBounds = (center, widthMeters, heightMeters) => {
     const [lat, lng] = center;
@@ -25,7 +26,7 @@ const markerIcon = new Leaflet.Icon({
     iconSize: [34, 40],
 });
 
-export default function MapCard({ panelId }) {
+export default function MapCard({ panelId, height = "18rem" }) {
     const location = useApiPoller({
         polling: true,
         url: `/container/${panelId}/dish/location`,
@@ -47,7 +48,7 @@ export default function MapCard({ panelId }) {
                     "&.MuiCardContent-root:last-child": {
                         paddingBottom: 0,
                     },
-                    height: "19.25rem",
+                    height,
                 }}
             >
                 <div
