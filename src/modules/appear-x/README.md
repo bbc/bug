@@ -76,7 +76,7 @@ This module follows BUG’s standard capabilities model. For more information, s
 - BUG edits standard SDI audio pairs at normal or low latency. Custom mappings, backup audio, IP audio and other unsupported configurations are read-only; manage them in the Appear UI. Available codec and profile combinations also depend on device hardware.
 - Configure and select each service's test generator profile in the Appear UI before using its test generator controls or selecting Test Generator for signal loss in BUG. BUG cannot change or clear the selected test generator profile.
 - Pending encoder edits are discarded when the worker restarts. BUG does not detect conflicting changes made in the Appear UI before saving.
-- MPEG decoder services, video profiles and IP inputs are polled independently of encoders. The read-only decoder API groups decoder outputs by IP input; a decoder interface is not yet available.
+- The MPEG Decoders tab lists configured IP inputs and their associated decoder outputs. It is read-only; discovered service names are not necessarily the services selected by a decoder.
 
 ## Status Checks
 
@@ -98,5 +98,5 @@ Encoder configuration is polled every 15 seconds, so changes made in the Appear 
 - This module is still in development.
 - BUG can add outputs only when an encoder has exactly one input service. Multi-service, redundant-source, non-DVB mapping and unsupported transport configurations are read-only; manage them in the Appear UI.
 - Output discovery uses the SDI connector's input service and only shows outputs referencing its discovered source IDs. Other outputs may exist. For other inputs, or when that input service is unavailable, BUG cannot list or change associated outputs; manage them in the Appear UI. SDI thumbnails and input status are not available for other inputs.
-- The plan is to add MPEG decode, JPEG-XS encode and JPEG-XS decode in the future.
+- MPEG decoder status, thumbnails and controls are not yet available. JPEG-XS encode and decode are planned for the future.
 - The API is very fussy. Some specific combinations of settings can cause unpredictable results. Please report any issues via Github.
