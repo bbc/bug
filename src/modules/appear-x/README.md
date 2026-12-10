@@ -76,7 +76,7 @@ This module follows BUG’s standard capabilities model. For more information, s
 - BUG edits standard SDI audio pairs at normal or low latency. Custom mappings, backup audio, IP audio and other unsupported configurations are read-only; manage them in the Appear UI. Available codec and profile combinations also depend on device hardware.
 - Configure and select each service's test generator profile in the Appear UI before using its test generator controls or selecting Test Generator for signal loss in BUG. BUG cannot change or clear the selected test generator profile.
 - Pending encoder edits are discarded when the worker restarts. BUG does not detect conflicting changes made in the Appear UI before saving.
-- MPEG decoder services, video profiles and IP inputs are polled independently of encoders; a decoder interface is not yet available.
+- MPEG decoder services, video profiles and IP inputs are polled independently of encoders. The read-only decoder API groups decoder outputs by IP input; a decoder interface is not yet available.
 
 ## Status Checks
 
