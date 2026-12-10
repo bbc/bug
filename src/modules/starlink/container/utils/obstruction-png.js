@@ -32,7 +32,5 @@ module.exports = async (data, width = 123, height = 123) => {
                 break;
         }
     }
-
-    console.log(await PNG.sync.write(png).toString("base64"))
     return await PNG.sync.write(png).toString("base64");
 };
