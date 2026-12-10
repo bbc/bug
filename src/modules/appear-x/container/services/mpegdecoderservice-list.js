@@ -1,6 +1,7 @@
 "use strict";
 
 const mongoSingle = require("@core/mongo-single");
+const getConnectorIndex = require("@utils/connectorindex-get");
 const logger = require("@core/logger")(module);
 
 module.exports = async () => {
@@ -80,12 +81,17 @@ module.exports = async () => {
                     enabled: decoder.value.enabled,
                     slot: decoder.value.slot,
                     connector,
+                    connectorIndex: getConnectorIndex(decoder, "destination"),
                     slotPort: port && Number.isInteger(decoder.value.slot)
                         ? `Slot ${decoder.value.slot} Port ${port}`
                         : null,
                     videoProfileId: decoder.value.video?.profile?.id,
                 };
             });
+            const thumbnailOutput = outputs
+                .filter((output) => output.enabled === true && Number.isInteger(output.slot) && output.connectorIndex !== null)
+                .sort((a, b) => a.slot - b.slot || a.connectorIndex - b.connectorIndex ||
+                    String(a.id || "").localeCompare(String(b.id || "")))[0];
 
             return {
                 id: input.key,
@@ -98,6 +104,11 @@ module.exports = async () => {
                 addresses,
                 outputsKnown,
                 outputs,
+                thumbnail: thumbnailOutput ? {
+                    slot: thumbnailOutput.slot,
+                    connectorIndex: thumbnailOutput.connectorIndex,
+                    slotPort: thumbnailOutput.slotPort,
+                } : null,
             };
         }).sort((a, b) => (a.label || "").localeCompare(b.label || "", "en", { sensitivity: "base" }));
     } catch (error) {

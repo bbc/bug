@@ -1,9 +1,32 @@
 import BugApiTable from "@core/BugApiTable";
 import BugNoData from "@core/BugNoData";
+import { useInterval } from "@hooks/Interval";
 import LinearScaleIcon from "@mui/icons-material/LinearScale";
 import { Box, Typography } from "@mui/material";
+import { useState } from "react";
+
+function DecoderThumbnail({ panelId, thumbnail, thumbnailTime }) {
+    const [unavailable, setUnavailable] = useState(false);
+
+    return (
+        <>
+            <Box
+                component="img"
+                src={`/container/${panelId}/thumb/${thumbnail.slot}/${thumbnail.connectorIndex}?${thumbnailTime}`}
+                alt={`${thumbnail.slotPort || "Decoder output"} thumbnail`}
+                onLoad={() => setUnavailable(false)}
+                onError={() => setUnavailable(true)}
+                sx={{ width: "80px", display: unavailable ? "none" : "block" }}
+            />
+            {unavailable && <Typography variant="body2">Thumbnail unavailable</Typography>}
+        </>
+    );
+}
 
 export default function MpegDecoderServicesList({ panelId }) {
+    const [thumbnailTime, setThumbnailTime] = useState(Date.now);
+    useInterval(() => setThumbnailTime(Date.now()), 5000);
+
     return (
         <BugApiTable
             apiUrl={`/container/${panelId}/mpegdecoderservice`}
@@ -11,6 +34,19 @@ export default function MpegDecoderServicesList({ panelId }) {
             rowHeight="68px"
             noData={<BugNoData title="No IP inputs found" showConfigButton={false} />}
             columns={[
+                {
+                    title: "Image",
+                    width: "112px",
+                    minWidth: "112px",
+                    hideWidth: 302,
+                    content: (item) => item.thumbnail && (
+                        <DecoderThumbnail
+                            panelId={panelId}
+                            thumbnail={item.thumbnail}
+                            thumbnailTime={thumbnailTime}
+                        />
+                    ),
+                },
                 {
                     title: "State",
                     content: (item) => item.enabled === true ? "Enabled" : item.enabled === false ? "Disabled" : "Unknown",

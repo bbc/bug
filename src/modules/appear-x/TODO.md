@@ -13,6 +13,7 @@
 - Config fields advertise live validation but no validation route is mounted.
 - Prevent encoder writes based on stale cached configuration from overwriting changes made in the Appear UI.
 - Prevent in-flight encoder polls from overwriting newer BUG writes in the cache.
+- Verify paired decoder SDI port-to-thumbnail mappings with live video.
 
 ## Review: What Is Already in Place
 
