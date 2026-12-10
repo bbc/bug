@@ -61,6 +61,7 @@ const main = async () => {
         while (true) {
             logger.info("Collecting Starlink stats...");
 
+            const now = new Date()
             const starlinkStatus = await starlinkClient.getStatus();
             const starlinkDiagnostics = await starlinkClient.getDiagnostics();
             const starlinkHistory = await starlinkClient.getHistory();
@@ -92,6 +93,7 @@ const main = async () => {
                         .intField("popPingLatencyMs", starlinkStatus.popPingLatencyMs)
                         .intField("fractionObstructed", starlinkStatus.fractionObstructed || 0)
                         .intField("timeToFirstNonemptySlot", starlinkStatus.secondsToFirstNonemptySlot)
+                        .timestamp(now)
                 );
 
                 await writeApi.writePoint(
@@ -137,6 +139,7 @@ const main = async () => {
                             starlinkDiagnostics?.alerts?.movingTooFastForPolicy
                         )
                         .booleanField("alerts.obstructed", starlinkDiagnostics?.alerts?.obstructed)
+                        .timestamp(now)
                 );
             }
 
@@ -149,14 +152,53 @@ const main = async () => {
             await mongoSingle.set("obstructions", starlinkObstructions);
 
             await starlinkStatusCollection.insertOne({
-                timestamp: new Date(),
+                timestamp: now,
                 ...starlinkStatus,
             });
 
-            await starlinkHistoryCollection.insertOne({
-                timestamp: new Date(),
-                ...starlinkHistory,
-            });
+            const latestArrayIndex = starlinkHistory.current % 900;
+            const startArrayIndex = latestArrayIndex - parseInt(workerData.interval);
+            const starlinkHistoryNew = []
+
+            // 900 samples in the arrays, 1 for every second up to 15 minutes
+            for (let i = startArrayIndex; i < latestArrayIndex; i++) {
+                starlinkHistoryNew.push({
+                    popPingDropRate: starlinkHistory?.popPingDropRate[i],
+                    popPingLatencyMs: starlinkHistory?.popPingLatencyMs[i],
+                    downlinkThroughputBps: starlinkHistory?.downlinkThroughputBps[i],
+                    uplinkThroughputBps: starlinkHistory?.uplinkThroughputBps[i],
+                    snr: starlinkHistory?.snr[i],
+                    scheduled: starlinkHistory?.scheduled[i],
+                    obstructed: starlinkHistory?.obstructed[i],
+                    timestamp: new Date(now - (parseInt(workerData.interval) - starlinkHistoryNew.length) * 1000),
+                })
+            }
+
+            for (let starlinkHistoryNewItem of starlinkHistoryNew) {
+                await starlinkHistoryCollection.insertOne({
+                    ...starlinkHistoryNewItem,
+                });
+            }
+
+            if (writeApi) {
+                for (let starlinkHistoryNewItem of starlinkHistoryNew) {
+                    await writeApi.writePoint(
+                        await new Point("starlink-history")
+                            .tag("hardwareDishId", starlinkStatus?.hardware?.id || "unknown")
+                            .tag("hardwareVersion", starlinkStatus?.deviceInfo?.hardwareVersion || "unknown")
+                            .tag("softwareVersion", starlinkStatus?.deviceInfo?.softwareVersion || "unknown")
+                            .tag("countryCode", starlinkStatus?.deviceInfo?.countryCode || "unknown")
+                            .floatField("popPingDropRate", starlinkHistoryNewItem.popPingDropRate || 0)
+                            .floatField("popPingLatencyMs", starlinkHistoryNewItem.popPingLatencyMs || 0)
+                            .floatField("downlinkThroughputBps", starlinkHistoryNewItem.downlinkThroughputBps || 0)
+                            .floatField("uplinkThroughputBps", starlinkHistoryNewItem.uplinkThroughputBps || 0)
+                            .floatField("snr", starlinkHistoryNewItem.snr || 0)
+                            .floatField("scheduled", starlinkHistoryNewItem.scheduled || 0)
+                            .floatField("obstructed", starlinkHistoryNewItem.obstructed || 0)
+                            .timestamp(starlinkHistoryNewItem.timestamp)
+                    );
+                };
+            }
 
             await delay(parseInt(workerData.interval) * 1000);
         }
