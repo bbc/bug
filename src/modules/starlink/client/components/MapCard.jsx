@@ -71,7 +71,7 @@ export default function MapCard({ panelId, height = "18rem" }) {
                             <ImageOverlay
                                 url={`data:image/png;base64,${obstructions.data.image}`}
                                 bounds={getImageBounds([51.5138925, -0.230043], 100, 100)}
-                                opacity={0.8}
+                                opacity={0.2}
                             />
                         ) : null}
 

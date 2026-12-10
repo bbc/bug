@@ -13,10 +13,10 @@ module.exports = async (data, width = 123, height = 123) => {
 
         switch (value) {
             case 1:
-                png.data[j] = 51;
-                png.data[j + 1] = 122;
-                png.data[j + 2] = 182;
-                png.data[j + 3] = 0;
+                png.data[j] = 0
+                png.data[j + 1] = 255;
+                png.data[j + 2] = 0;
+                png.data[j + 3] = 255;
                 break;
             case 0:
                 png.data[j] = 0;
@@ -28,10 +28,11 @@ module.exports = async (data, width = 123, height = 123) => {
                 png.data[j] = 255;
                 png.data[j + 1] = 0;
                 png.data[j + 2] = 0;
-                png.data[j + 3] = 0;
+                png.data[j + 3] = 255;
                 break;
         }
     }
 
+    console.log(await PNG.sync.write(png).toString("base64"))
     return await PNG.sync.write(png).toString("base64");
 };
