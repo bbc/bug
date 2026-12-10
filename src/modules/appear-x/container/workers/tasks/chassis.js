@@ -32,6 +32,8 @@ module.exports = async ({ api, mongoSingle }) =>
                 ipInterfaces.push(...(settings?.data || []));
             }
             await mongoSingle.set("ipInterfaces", ipInterfaces, 60);
+            const cardCount = Array.isArray(chassisInfo?.data?.cards) ? chassisInfo.data.cards.length : "unknown";
+            logger.debug(`updated chassis data: ${cardCount} cards, ${ipInterfaces.length} IP interfaces`);
         } catch (err) {
             logger.error(err.stack || err.message || err);
             throw err;

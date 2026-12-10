@@ -76,12 +76,14 @@ This module follows BUG’s standard capabilities model. For more information, s
 - BUG edits standard SDI audio pairs at normal or low latency. Custom mappings, backup audio, IP audio and other unsupported configurations are read-only; manage them in the Appear UI. Available codec and profile combinations also depend on device hardware.
 - Configure and select each service's test generator profile in the Appear UI before using its test generator controls or selecting Test Generator for signal loss in BUG. BUG cannot change or clear the selected test generator profile.
 - Pending encoder edits are discarded when the worker restarts. BUG does not detect conflicting changes made in the Appear UI before saving.
+- MPEG decoder services, video profiles and IP inputs are polled independently of encoders; a decoder interface is not yet available.
 
 ## Status Checks
 
 The status endpoint checks for fresh chassis data and a connection heartbeat. The worker refreshes its Appear X API session every 5 seconds and records a heartbeat after a successful refresh. If no successful heartbeat is recorded for 15 seconds, the module reports a critical status.
 
 For chassis with MPEG encoders, the module also reports a critical status if no complete encoder data poll has succeeded in 60 seconds. This check is separate from the connection heartbeat.
+Encoder configuration is polled every 15 seconds, so changes made in the Appear UI may take longer to appear in BUG.
 
 ---
 

@@ -19,6 +19,8 @@ module.exports = async ({ api, mongoSingle }) =>
                     params: { query: serviceIds },
                 });
                 await mongoSingle.set("mpegEncoderServiceStatus", status.data || [], 60);
+                const statusCount = Array.isArray(status.data) ? status.data.length : "unknown";
+                logger.debug(`updated status for ${statusCount} MPEG encoder services`);
             }
         } catch (err) {
             logger.error(err.stack || err.message || err);

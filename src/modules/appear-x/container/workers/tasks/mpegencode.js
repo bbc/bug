@@ -90,6 +90,12 @@ module.exports = async ({ api, mongoSingle }) =>
                         );
                     }
                     await mongoSingle.set("mpegIpOutputs", ipOutputsArray, 60);
+                    logger.debug(
+                        `updated MPEG encoder data: ${mpegEncoderServices.data.length} services, ` +
+                        `${mpegEncodeVideoProfiles.data.length} video profiles, ${mpegEncodeAudioProfiles.data.length} audio profiles, ` +
+                        `${mpegEncodeColorProfiles.data.length} color profiles, ${mpegEncodeTestGeneratorProfiles.data.length} test generator profiles, ` +
+                        `${inputServicesArray.length} input services, ${ipOutputsArray.length} IP outputs`
+                    );
                 }
             }
             await heartbeat.set({ collectionName: "mpegEncoderHeartbeat" });

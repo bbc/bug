@@ -11,13 +11,15 @@
 - errors relating to endpoints should show against the item in the UI, not globally
 - codex integration
 - Config fields advertise live validation but no validation route is mounted.
+- Prevent encoder writes based on stale cached configuration from overwriting changes made in the Appear UI.
+- Prevent in-flight encoder polls from overwriting newer BUG writes in the cache.
 
 ## Review: What Is Already in Place
 
 - The client/container structure, config panel, Appear X API client, chassis discovery, MPEG encoder UI, and controls for bitrate, color, latency, audio, and outputs exist.
 - Service protection is implemented through config, API routes, and UI controls. The `add protectedservices feature` bullet is complete.
 - Alarm collection/ignore configuration and status checks for chassis data, alarms, services, and config exist.
-- Each polling worker now schedules its polling through a task handler in `workers/tasks/`; the existing poll intervals and config restart triggers are retained.
+- Each polling worker now schedules its polling through a task handler in `workers/tasks/`; config restart triggers are retained.
 - A Docker-based test command is configured, but there are no tracked `appear-x` test files, so it currently skips Jest.
 
 ## Review: Partial or Unverified
