@@ -10,7 +10,7 @@
 [![Documentation](https://github.com/bbc/bug/actions/workflows/documentation.yml/badge.svg)](https://github.com/bbc/bug/actions/workflows/documentation.yml)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
-[Documentation](https://bbc.github.io/bug) · [Installation](https://bbc.github.io/bug/pages/installation/) · [Module Library](https://bbc.github.io/bug/modules) · [Contributing](https://bbc.github.io/bug/pages/development/)
+[Documentation](https://bbc.github.io/bug) · [Installation](https://bbc.github.io/bug/pages/installation/) · [Module Library](https://bbc.github.io/bug/pages/modules/) · [Contributing](https://bbc.github.io/bug/pages/development/)
 
 </div>
 
@@ -26,7 +26,7 @@ Run BUG on any server in your network. From one page, operators can add **panels
 
 ## Features
 
-- **44+ ready-made modules** covering switches, codecs, matrices, clocks, and more
+- **45+ ready-made modules** covering switches, codecs, matrices, clocks, and more
 - **Panel-based UI** — add, arrange, and configure devices without writing code
 - **Docker-native** — each module runs in its own isolated container
 - **Swagger API** — every action and status is accessible via a documented REST API
@@ -88,6 +88,7 @@ Development and beta modules may be unstable.
 | `ross-ultrix` | Control Ross Ultrix matrices using the Probel SWP-08 protocol | beta |
 | `rss-feed` | Show the latest posts from an RSS feed | stable |
 | `speedtest-net` | Speedtest.net test from your server to determine upload and download speed | stable |
+| `starlink` | Monitor and control SpaceX Starlink dishes | beta |
 | `tieline-gateway` | Control and monitor Tieline Gateway codecs | stable |
 | `tsl-mdu` | Monitoring and control of TSL MDUs | stable |
 | `turtle-chazy` | Turtle Chazy Dante Controller | stable |

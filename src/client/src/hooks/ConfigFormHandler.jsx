@@ -3,7 +3,7 @@ import React from "react";
 import { useForm } from "react-hook-form";
 
 export function useConfigFormHandler({ panelId = null }) {
-    const { register, handleSubmit, control, formState, setError, getValues, clearErrors, reset, setValue } = useForm();
+    const { register, handleSubmit, control, formState, setError, getValues, clearErrors, reset, setValue, watch } = useForm();
     const [validatedFields, setValidatedFields] = React.useState({});
     const timer = React.useRef();
 
@@ -194,5 +194,6 @@ export function useConfigFormHandler({ panelId = null }) {
         reset: reset,
         validateServer: validateServer,
         setValue: setValue,
+        watch: watch,
     };
 }
