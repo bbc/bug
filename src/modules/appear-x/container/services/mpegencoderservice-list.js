@@ -88,87 +88,88 @@ module.exports = async () => {
         return mpegEncoderServices;
     }
     return (await Promise.all(mpegEncoderServices
-            .map(async (es) => {
-                const connectorIndex = getConnectorIndex(es);
-                const source = es?.value?.video?.source;
-                const sourceType = Object.keys(source || {}).join(", ").toUpperCase() || "Unknown";
-                const connector = source?.sdi?.connectors?.split("_")[1];
-                const inputServiceKey = connectorIndex === null ? null : `${es?.value?.slot}:${connectorIndex}`;
+        .map(async (es) => {
+            const connectorIndex = getConnectorIndex(es);
+            const source = es?.value?.video?.source;
+            const sourceType = Object.keys(source || {}).join(", ").toUpperCase() || "Unknown";
+            const connector = source?.sdi?.connectors?.split("_")[1];
+            const inputServiceKey = connectorIndex === null ? null : `${es?.value?.slot}:${connectorIndex}`;
 
-                // check input services
-                const matchingInputService = inputServiceKey === null
-                    ? null
-                    : mpegInputServices?.find((is) => is.value.name === inputServiceKey);
-                const sources = matchingInputService?.value?.sources;
-                const outputsKnown = Array.isArray(sources) && sources.length > 0 &&
-                    sources.every((source) => typeof source?.key === "string" && source.key.trim()) &&
-                    Array.isArray(mpegIpOutputs);
+            // check input services
+            const matchingInputService = inputServiceKey === null
+                ? null
+                : mpegInputServices?.find((is) => is.value.name === inputServiceKey);
+            const sources = matchingInputService?.value?.sources;
+            const outputsKnown = Array.isArray(sources) && sources.length > 0 &&
+                sources.every((source) => typeof source?.key === "string" && source.key.trim()) &&
+                Array.isArray(mpegIpOutputs);
 
-                // check outputs
-                const outputs = outputsKnown ? await ipOutputsFilter(sources.map((source) => source.key), mpegIpOutputs) : [];
+            // check outputs
+            const outputs = outputsKnown ? await ipOutputsFilter(sources.map((source) => source.key), mpegIpOutputs) : [];
 
-                return {
-                    id: es?.key,
-                    label: es?.value?.label,
-                    enabled: es?.value?.enabled,
-                    sdiType: source?.sdi?.sdiType?.split("_")[1],
-                    connector: connector,
-                    connectorIndex: connectorIndex,
-                    inputServiceKey: inputServiceKey,
-                    slot: es?.value?.slot,
-                    slotPort: connectorIndex === null
-                        ? `${es?.value?.slot} / ${sourceType}`
-                        : `${es?.value?.slot} / ${connector}`,
-                    outputsKnown: outputsKnown,
-                    videoProfileId: es?.value?.video?.profile?.id,
-                    videoProfile: filterVideoProfile(es?.value?.video?.profile?.id),
-                    audios:
-                        es?.value?.audios?.map((audio) => {
-                            return {
-                                codec: audio?.main?.source?.embedded?.codec?.value,
-                                channel: audio?.main?.source?.embedded?.channels?.channels?.[0]?.channel,
-                                passthrough: audio?.main?.passthrough,
-                                audioProfile: audio?.main?.profile?.id?.value,
-                            };
-                        }) ?? es?.value?.audios,
-                    serviceName: es?.value?.output?.ts?.serviceName,
-                    serviceProvider: es?.value?.output?.ts?.serviceProvider,
-                    colorProfileId: es?.value?.color?.value?.profile?.id,
-                    vancs:
-                        es?.value?.vancs?.map((vanc) => {
-                            return vanc?.profile?.id;
-                        }) ?? es?.value?.vancs,
-                    signalLoss: es?.value?.signalLoss,
-                    lock: es?.value?.lock?.source === true,
-                    additionalLatency: es?.value?.additionalLatency?.value,
-                    testGeneratorProfileId: es?.value?.testGenerator?.value?.profile?.id,
-                    testGeneratorEnabled: es?.value?.testGenerator?.value?.enable === true,
-                    outputs: outputs
-                        .filter((o) => o.value.enabled)
-                        .map((o) => {
-                            const udp = o.value.transportSettings?.udp;
-                            const paths = udp?.output?.single
-                                ? [udp.output.single]
-                                : [udp?.output?.cloned?.a, udp?.output?.cloned?.b];
-                            if (Object.keys(o.value.transportSettings || {}).length === 1 &&
-                                Object.keys(udp?.output || {}).length === 1 &&
-                                typeof udp?.settings?.rtp === "boolean" && paths.every((path) =>
+            return {
+                id: es?.key,
+                label: es?.value?.label,
+                enabled: es?.value?.enabled,
+                sdiType: source?.sdi?.sdiType?.split("_")[1],
+                connector: connector,
+                connectorIndex: connectorIndex,
+                inputServiceKey: inputServiceKey,
+                slot: es?.value?.slot,
+                slotPort: connectorIndex === null
+                    ? `${es?.value?.slot} / ${sourceType}`
+                    : `${es?.value?.slot} / ${connector}`,
+                outputsKnown: outputsKnown,
+                videoProfileId: es?.value?.video?.profile?.id,
+                videoProfile: filterVideoProfile(es?.value?.video?.profile?.id),
+                audios:
+                    es?.value?.audios?.map((audio) => {
+                        return {
+                            codec: audio?.main?.source?.embedded?.codec?.value,
+                            channel: audio?.main?.source?.embedded?.channels?.channels?.[0]?.channel,
+                            passthrough: audio?.main?.passthrough,
+                            audioProfile: audio?.main?.profile?.id?.value,
+                        };
+                    }) ?? es?.value?.audios,
+                serviceName: es?.value?.output?.ts?.serviceName,
+                serviceProvider: es?.value?.output?.ts?.serviceProvider,
+                colorProfileId: es?.value?.color?.value?.profile?.id,
+                vancs:
+                    es?.value?.vancs?.map((vanc) => {
+                        return vanc?.profile?.id;
+                    }) ?? es?.value?.vancs,
+                signalLoss: es?.value?.signalLoss,
+                lock: es?.value?.lock?.source === true,
+                additionalLatency: es?.value?.additionalLatency?.value,
+                testGeneratorProfileId: es?.value?.testGenerator?.value?.profile?.id,
+                testGeneratorEnabled: es?.value?.testGenerator?.value?.enable === true,
+                outputs: outputs
+                    .filter((o) => o.value.enabled)
+                    .map((o) => {
+                        const udp = o.value.transportSettings?.udp;
+                        const paths = udp?.output?.single
+                            ? [udp.output.single]
+                            : [udp?.output?.cloned?.a, udp?.output?.cloned?.b];
+                        if (Object.keys(o.value.transportSettings || {}).length === 1 &&
+                            Object.keys(udp?.output || {}).length === 1 &&
+                            typeof udp?.settings?.rtp === "boolean" && paths.every((path) =>
                                 path?.destination?.address != null && path?.destination?.port != null
                             )) {
-                                return {
-                                    isRtp: udp.settings.rtp,
-                                    interfaces: paths.map((path) => ({
-                                        interfaceId: path.interfaceId,
-                                        address: path.destination.address,
-                                        port: path.destination.port,
-                                    })),
-                                };
-                            }
-                            const transport = Object.keys(o.value.transportSettings || {}).join(", ").toUpperCase() || "Unknown";
-                            return { interfaces: [], label: `${o.value.label || "Output"} (${transport}; see Appear UI)` };
-                        }),
-                    _protected: config?.protectedServices?.includes(es?.key),
-                };
-            })))
-            .sort((a, b) => a.slotPort.localeCompare(b.slotPort, "en", { sensitivity: "base" }));
+                            return {
+                                isRtp: udp.settings.rtp,
+                                interfaces: paths.map((path) => ({
+                                    interfaceId: path.interfaceId,
+                                    address: path.destination.address,
+                                    port: path.destination.port,
+                                })),
+                                key: o.key,
+                            };
+                        }
+                        const transport = Object.keys(o.value.transportSettings || {}).join(", ").toUpperCase() || "Unknown";
+                        return { interfaces: [], label: `${o.value.label || "Output"} (${transport}; see Appear UI)` };
+                    }),
+                _protected: config?.protectedServices?.includes(es?.key),
+            };
+        })))
+        .sort((a, b) => a.slotPort.localeCompare(b.slotPort, "en", { sensitivity: "base" }));
 };

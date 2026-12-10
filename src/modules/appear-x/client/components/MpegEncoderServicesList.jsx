@@ -358,8 +358,8 @@ export default function EncoderServicesList({ panelId }) {
                         if (item.outputs.length === 0) {
                             return "No enabled matching outputs";
                         }
-                        return item.outputs.map((o, index) => (
-                            <Box key={index} sx={{ display: "flex", padding: "4px" }}>
+                        return item.outputs.map((o) => (
+                            <Box key={o.key} sx={{ display: "flex", padding: "4px" }}>
                                 {o.interfaces.length === 2 ? (
                                     <Box sx={{ display: "flex", alignItems: "center", padding: "4px", width: "32px" }}>
                                         <ShareIcon sx={{ color: "primary.main" }} />
@@ -380,7 +380,12 @@ export default function EncoderServicesList({ panelId }) {
                                 <Box>
                                     {o.label}
                                     {o.interfaces.map((i, index) => (
-                                        <Box key={index}>
+                                        <Box
+                                            key={`interface-${
+                                                // biome-ignore lint/suspicious/noArrayIndexKey: No key available other than index
+                                                index
+                                            }-${o.key}`}
+                                        >
                                             {i.address}:{i.port}
                                         </Box>
                                     ))}
