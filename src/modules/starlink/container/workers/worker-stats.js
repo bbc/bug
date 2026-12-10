@@ -32,11 +32,11 @@ const main = async () => {
         const starlinkStatusCollection = await mongoCollection("status");
         const starlinkHistoryCollection = await mongoCollection("history");
 
-        // await starlinkStatusCollection.deleteMany({});
-        // await starlinkHistoryCollection.deleteMany({});
-        // await mongoSingle.clear("location");
-        // await mongoSingle.clear("diagnostics");
-        // await mongoSingle.clear("obstructions");
+        await starlinkStatusCollection.deleteMany({});
+        await starlinkHistoryCollection.deleteMany({});
+        await mongoSingle.clear("location");
+        await mongoSingle.clear("diagnostics");
+        await mongoSingle.clear("obstructions");
 
         const starlinkClient = new starlink(workerData.address, workerData.port);
 
@@ -52,7 +52,7 @@ const main = async () => {
 
             writeApi.useDefaultTags({
                 panelId: workerData?.id,
-                panelName: workerData?.name,
+                panelName: workerData?.title || ""
             });
 
             logger.info("Connected to InfluxDB to send telemetry");
@@ -86,11 +86,11 @@ const main = async () => {
                         .tag("softwareVersion", starlinkStatus?.deviceInfo?.softwareVersion || "unknown")
                         .tag("countryCode", starlinkStatus?.deviceInfo?.countryCode || "unknown")
                         .intField("uptime", starlinkStatus.deviceState.uptimeS)
-                        .intField("snr", starlinkStatus.snr)
+                        .intField("snr", starlinkStatus.snr || 0)
                         .floatField("downlinkThroughputMps", starlinkStatus.downlinkThroughputMps)
                         .floatField("uplinkThroughputMps", starlinkStatus.uplinkThroughputMps)
                         .intField("popPingLatencyMs", starlinkStatus.popPingLatencyMs)
-                        .intField("fractionObstructed", starlinkStatus.fractionObstructed)
+                        .intField("fractionObstructed", starlinkStatus.fractionObstructed || 0)
                         .intField("timeToFirstNonemptySlot", starlinkStatus.secondsToFirstNonemptySlot)
                 );
 
@@ -100,7 +100,7 @@ const main = async () => {
                         .tag("hardwareVersion", starlinkStatus?.hardwareVersion || "unknown")
                         .tag("softwareVersion", starlinkStatus?.hardwareVersion || "unknown")
                         .tag("countryCode", starlinkStatus?.deviceInfo?.countryCode || "unknown")
-                        .intField("utcOffsetS", starlinkDiagnostics?.utcOffsetS)
+                        .intField("utcOffsetS", starlinkDiagnostics?.utcOffsetS || 0)
                         .booleanField("stowed", starlinkDiagnostics?.stowed)
                         .floatField(
                             "alignment.boresightAzimuthDeg",
