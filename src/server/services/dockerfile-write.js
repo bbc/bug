@@ -16,7 +16,7 @@ module.exports = async (filepath, moduleName) => {
         const relCorePath = `src/server/core`;
 
         const fileArray = [
-            "FROM node:22-alpine",
+            "FROM node:26-alpine",
             `WORKDIR ${moduleHome}`,
 
             // copy the shared core folder first
