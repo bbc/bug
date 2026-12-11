@@ -19,8 +19,6 @@ export default function DiagnosticsCard({ panelId, height = "18rem" }) {
         interval: 5000,
     });
 
-    console.log(status);
-
     return (
         <BugCard>
             <CardHeader title={"Diagnostics"} />
