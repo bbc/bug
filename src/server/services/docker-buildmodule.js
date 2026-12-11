@@ -71,7 +71,7 @@ module.exports = async (moduleName, updateProgressCallback) => {
 // returns a human-readable status based on Docker build output
 function parseStepProgress(input) {
     const textMaps = {
-        "FROM node:22": "Installing OS",
+        "FROM node:26": "Installing OS",
         "WORKDIR": "Setting up folder",
         "RUN apk": "Installing utilities",
         "COPY src/server/core": "Copying core files",

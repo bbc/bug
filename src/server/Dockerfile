@@ -1,4 +1,4 @@
-FROM node:22-alpine
+FROM node:26-alpine
 
 # remove default node user
 RUN deluser --remove-home node
