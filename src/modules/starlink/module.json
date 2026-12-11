@@ -4,7 +4,7 @@
     "description": "Monitor and control SpaceX Starlink dishes",
     "capabilities": [],
     "notes": "",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "icon": "mdi-satellite-uplink",
     "author": "Ryan McCartney",
     "license": "Apache-2.0",

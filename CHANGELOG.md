@@ -1,5 +1,11 @@
 ## Changelog
 
+### version 3.1.113
+
+- 2026-12-11: Update Node.js Version to 26 LTS (#422) ([747e655](https://github.com/bbc/bug/commit/747e655d17adbab3716debdfe97059b12593a480))
+- 2026-12-11: Improve Starlink Map (#421) ([983e280](https://github.com/bbc/bug/commit/983e280969f5775a63db782eb1093eec567174ea))
+- 2026-12-10: Starlink Module (#415) ([42b2814](https://github.com/bbc/bug/commit/42b281452cbd7a68c03a9c9348ec053cb1e2e0a3))
+
 ### version 3.1.112
 
 - 2026-12-08: overhaul appear module (1st slice) (#418) ([4018bd8](https://github.com/bbc/bug/commit/4018bd8ef91752e53ebafc2ec00eb8decde1d62f))
