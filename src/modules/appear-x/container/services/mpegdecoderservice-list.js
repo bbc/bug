@@ -15,6 +15,8 @@ const getDecoderOutput = (decoder, videoProfiles, serviceStatuses) => {
     const videoProfile = Array.isArray(videoProfiles)
         ? videoProfiles.find((profile) => profile?.key === videoProfileId)?.value
         : null;
+    const serviceStatus = serviceStatuses?.find((status) => status.key === decoder.key)?.value;
+    const inputVideo = serviceStatus?.video?.value?.input?.input?.ts?.es;
     return {
         id: decoder.key,
         label: decoder.value.label,
@@ -26,7 +28,8 @@ const getDecoderOutput = (decoder, videoProfiles, serviceStatuses) => {
             ? `${decoder.value.slot} | ${port}`
             : null,
         videoProfileId,
-        videoResolution: getVideoResolution(serviceStatuses?.find((status) => status.key === decoder.key)?.value),
+        inputCodec: inputVideo?.valid === true && typeof inputVideo.codec === "string" ? inputVideo.codec : null,
+        videoResolution: getVideoResolution(serviceStatus),
         videoProfile: videoProfile ? {
             bitDepth: videoProfile.bitDepth,
             chromaSampling: videoProfile.resolution?.chromaSampling,

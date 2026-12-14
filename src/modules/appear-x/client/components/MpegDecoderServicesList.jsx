@@ -107,6 +107,24 @@ export default function MpegDecoderServicesList({ panelId }) {
                     content: (item) => item.outputs.map((output) => <Box key={output.id}>{output.slotPort || ""}</Box>),
                 },
                 {
+                    title: "Bitrate",
+                    minWidth: "80px",
+                    noWrap: true,
+                    content: (item) =>
+                        !item.addressesInternal && (
+                            <>
+                                <LabelValueRows
+                                    rows={item.addresses.map((address, index) => ({
+                                        id: `${address.interfaceId}-${address.address}-${address.port}-${index}`,
+                                        label: address.interfaceName || "Unknown interface",
+                                        values: [getBitrateLabel(address.bitrate)],
+                                    }))}
+                                />
+                                {!item.addressesKnown && <Box>Unavailable</Box>}
+                            </>
+                        ),
+                },
+                {
                     minWidth: "60px",
                     noWrap: true,
                     hideWidth: 1210,
@@ -142,6 +160,14 @@ export default function MpegDecoderServicesList({ panelId }) {
                         item.outputs.map((output) => <VideoResolution key={output.id} {...output.videoResolution} />),
                 },
                 {
+                    minWidth: "70px",
+                    noWrap: true,
+                    hideWidth: 1540,
+                    title: "Codec",
+                    content: (item) =>
+                        item.outputs.map((output) => <Box key={output.id}>{output.inputCodec}</Box>),
+                },
+                {
                     title: "Input",
                     minWidth: "180px",
                     content: (item) =>
@@ -158,24 +184,6 @@ export default function MpegDecoderServicesList({ panelId }) {
                                     }))}
                                 />
                                 {!item.addressesKnown && <Box>Unavailable; see Appear UI</Box>}
-                            </>
-                        ),
-                },
-                {
-                    title: "Bitrate",
-                    minWidth: "150px",
-                    noWrap: true,
-                    content: (item) =>
-                        !item.addressesInternal && (
-                            <>
-                                <LabelValueRows
-                                    rows={item.addresses.map((address, index) => ({
-                                        id: `${address.interfaceId}-${address.address}-${address.port}-${index}`,
-                                        label: address.interfaceName || "Unknown interface",
-                                        values: [getBitrateLabel(address.bitrate)],
-                                    }))}
-                                />
-                                {!item.addressesKnown && <Box>Unavailable</Box>}
                             </>
                         ),
                 },
