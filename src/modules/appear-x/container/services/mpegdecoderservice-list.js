@@ -42,18 +42,37 @@ module.exports = async () => {
         const decoders = Array.isArray(decoderServices)
             ? decoderServices.filter((service) => service?.value?.coderType === "DECODER")
             : [];
-        const sourceOwners = new Map();
+        const sourceDetails = new Map();
         for (const service of Array.isArray(inputServices) ? inputServices : []) {
             const ownerType = service?.value?.nodeType;
-            if (typeof service?.key === "string") sourceOwners.set(service.key, ownerType);
+            if (typeof service?.key === "string") {
+                sourceDetails.set(service.key, { ownerType, name: service.value?.name });
+            }
             for (const source of Array.isArray(service?.value?.sources) ? service.value.sources : []) {
-                if (typeof source?.key === "string") sourceOwners.set(source.key, ownerType);
+                if (typeof source?.key === "string") {
+                    sourceDetails.set(source.key, { ownerType, name: source.value?.name });
+                }
             }
         }
         const hasInternalSource = (decoder) => {
             const sources = decoder.value.video?.source?.ts?.sources;
             return Array.isArray(sources) && sources.some((source) =>
-                sourceOwners.get(source?.value) === "Flow::FlowSource::CoderOutput::"
+                sourceDetails.get(source?.value)?.ownerType === "Flow::FlowSource::CoderOutput::"
+            );
+        };
+        const getInternalServiceNames = (decoder) => {
+            const sources = decoder.value.video?.source?.ts?.sources;
+            return [...new Set((Array.isArray(sources) ? sources : [])
+                .map((source) => sourceDetails.get(source?.value))
+                .filter((source) => source?.ownerType === "Flow::FlowSource::CoderOutput::" &&
+                    typeof source.name === "string")
+                .map((source) => source.name.split(" - ", 1)[0].trim())
+                .filter(Boolean))];
+        };
+        const hasAutoFirstSource = (decoder) => {
+            const sources = decoder.value.video?.source?.ts?.sources;
+            return Array.isArray(sources) && sources.some((source) =>
+                sourceDetails.get(source?.value)?.name === "Auto First Service"
             );
         };
         const decoderSourcesKnown = Array.isArray(decoderServices) && decoderServices.every((service) => {
@@ -100,10 +119,11 @@ module.exports = async () => {
                 isRtp: path.rtp,
             }));
 
-            const outputs = decoders.filter((decoder) => {
+            const matchingDecoders = decoders.filter((decoder) => {
                 const decoderSources = decoder.value.video?.source?.ts?.sources;
                 return Array.isArray(decoderSources) && decoderSources.some((source) => sourceKeys.has(source?.value));
-            }).map(getDecoderOutput).filter((output) => output.slotPort);
+            });
+            const outputs = matchingDecoders.map(getDecoderOutput).filter((output) => output.slotPort);
             const thumbnailOutput = outputs
                 .filter((output) => output.enabled === true && Number.isInteger(output.slot) && output.connectorIndex !== null)
                 .sort((a, b) => a.slot - b.slot || a.connectorIndex - b.connectorIndex ||
@@ -115,6 +135,7 @@ module.exports = async () => {
                 enabled: input.value?.enabled,
                 slot: input.slot,
                 serviceNames,
+                autoFirst: matchingDecoders.some(hasAutoFirstSource),
                 transport: Object.keys(transportSettings || {}).join(", ").toUpperCase() || "Unknown",
                 addressesKnown,
                 addresses,
@@ -147,7 +168,8 @@ module.exports = async () => {
                 label: decoder.value.label,
                 enabled: decoder.value.enabled,
                 slot: decoder.value.slot,
-                serviceNames: [],
+                serviceNames: getInternalServiceNames(decoder),
+                autoFirst: hasAutoFirstSource(decoder),
                 transport: "Unknown",
                 addressesInternal,
                 addressesKnown: addressesInternal,

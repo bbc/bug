@@ -62,6 +62,11 @@ export default function MpegDecoderServicesList({ panelId }) {
                                     {name}
                                 </Typography>
                             ))}
+                            {item.autoFirst && (
+                                <Typography variant="body2" color="text.secondary">
+                                    Auto First
+                                </Typography>
+                            )}
                         </>
                     ),
                 },
