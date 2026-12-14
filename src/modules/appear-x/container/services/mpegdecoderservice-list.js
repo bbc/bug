@@ -4,6 +4,7 @@ const mongoSingle = require("@core/mongo-single");
 const getConnectorIndex = require("@utils/connectorindex-get");
 const getVideoResolution = require("@utils/video-resolution");
 const getChromaSampling = require("@utils/chroma-sampling-format");
+const getAudioStatus = require("@utils/audio-status");
 const logger = require("@core/logger")(module);
 
 const getDecoderDetails = (decoder, videoProfiles, serviceStatuses) => {
@@ -30,15 +31,7 @@ const getDecoderDetails = (decoder, videoProfiles, serviceStatuses) => {
         videoProfileId,
         inputCodec: inputVideo?.valid === true && typeof inputVideo.codec === "string" ? inputVideo.codec : null,
         videoResolution: getVideoResolution(serviceStatus),
-        audio: Array.isArray(decoder.value.audios) ? {
-            configured: decoder.value.audios.reduce((count, audio) => count + (audio.backup?.value ? 2 : 1), 0),
-            running: serviceStatus
-                ? (serviceStatus.audio?.value?.audios ?? [])
-                    .flatMap((audio) => [audio.main, audio.backup?.value])
-                    .filter((audio) => audio?.output?.cannotEncode === false &&
-                        audio.source?.cannotDecode?.value !== true).length
-                : null,
-        } : null,
+        audio: getAudioStatus(decoder.value.audios, serviceStatus),
         videoProfile: videoProfile ? {
             bitDepth: videoProfile.bitDepth,
             chromaSampling: videoProfile.resolution?.chromaSampling,

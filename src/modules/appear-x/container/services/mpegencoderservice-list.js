@@ -8,6 +8,7 @@ const ipOutputsFilter = require("@services/ipoutputs-filter");
 const chassisIpInterfaces = require("@services/chassis-ipinterfaces");
 const getVideoResolution = require("@utils/video-resolution");
 const getChromaSampling = require("@utils/chroma-sampling-format");
+const getAudioStatus = require("@utils/audio-status");
 const logger = require("@core/logger")(module);
 
 module.exports = async () => {
@@ -91,6 +92,7 @@ module.exports = async () => {
     }
     return (await Promise.all(mpegEncoderServices
         .map(async (es) => {
+            const serviceStatus = serviceStatuses?.find((status) => status.key === es.key)?.value;
             const connectorIndex = getConnectorIndex(es);
             const source = es?.value?.video?.source;
             const sourceType = Object.keys(source || {}).join(", ").toUpperCase() || "Unknown";
@@ -124,7 +126,8 @@ module.exports = async () => {
                 outputsKnown: outputsKnown,
                 videoProfileId: es?.value?.video?.profile?.id,
                 videoProfile: filterVideoProfile(es?.value?.video?.profile?.id),
-                videoResolution: getVideoResolution(serviceStatuses?.find((status) => status.key === es.key)?.value),
+                videoResolution: getVideoResolution(serviceStatus),
+                audio: getAudioStatus(es?.value?.audios, serviceStatus),
                 audios:
                     es?.value?.audios?.map((audio) => {
                         return {

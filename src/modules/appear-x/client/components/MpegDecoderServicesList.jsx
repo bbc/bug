@@ -97,10 +97,11 @@ export default function MpegDecoderServicesList({ panelId }) {
                     ),
                 },
                 {
-                    minWidth: "6rem",
+                    minWidth: "7rem",
                     hideWidth: 1334,
-                    width: "6rem",
+                    width: "7rem",
                     noWrap: true,
+                    align: "center",
                     title: "Slot/port",
                     content: (item) => item.slotPort || "",
                 },
@@ -132,6 +133,7 @@ export default function MpegDecoderServicesList({ panelId }) {
                     title: "Color",
                     content: (item) => (
                         <BugTableLinkButton
+                            sx={{ textAlign: "center", marginInline: "auto" }}
                             // disabled={item._protected}
                             // onClick={(event) => handleColorClicked(event, item)}
                         >
@@ -159,6 +161,7 @@ export default function MpegDecoderServicesList({ panelId }) {
                     minWidth: "70px",
                     noWrap: true,
                     hideWidth: 1540,
+                    align: "center",
                     title: "Codec",
                     content: (item) => item.inputCodec,
                 },
@@ -166,6 +169,7 @@ export default function MpegDecoderServicesList({ panelId }) {
                     title: "Audio",
                     minWidth: "80px",
                     noWrap: true,
+                    align: "center",
                     content: (item) =>
                         item.audio && (
                             <Box

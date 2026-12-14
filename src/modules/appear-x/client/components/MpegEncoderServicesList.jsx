@@ -272,6 +272,7 @@ export default function EncoderServicesList({ panelId }) {
                     minWidth: "6rem",
                     hideWidth: 1334,
                     width: "6rem",
+                    align: "center",
                     noWrap: true,
                     title: "Slot/port",
                     content: (item) => item.slotPort,
@@ -280,10 +281,12 @@ export default function EncoderServicesList({ panelId }) {
                     minWidth: "70px",
                     noWrap: true,
                     hideWidth: 920,
+                    align: "center",
                     title: "Bitrate",
                     content: (item) => (
                         <>
                             <BugTableLinkButton
+                                sx={{ textAlign: "center", marginInline: "auto" }}
                                 disabled={item._protected || item?.videoProfile?.bitrateMode !== "CBR"}
                                 onClick={(event) => handleBitrateClicked(event, item)}
                             >
@@ -296,10 +299,12 @@ export default function EncoderServicesList({ panelId }) {
                     minWidth: "60px",
                     noWrap: true,
                     hideWidth: 1210,
+                    align: "center",
                     title: "Color",
                     content: (item) => (
                         <>
                             <BugTableLinkButton
+                                sx={{ textAlign: "center", marginInline: "auto" }}
                                 disabled={item._protected}
                                 onClick={(event) => handleColorClicked(event, item)}
                             >
@@ -314,15 +319,15 @@ export default function EncoderServicesList({ panelId }) {
                     noWrap: true,
                     hideWidth: 1090,
                     title: "Latency",
+                    align: "center",
                     content: (item) => (
-                        <>
-                            <BugTableLinkButton
-                                disabled={item._protected}
-                                onClick={(event) => handleLatencyClicked(event, item)}
-                            >
-                                {getLatencyLabel(item)}
-                            </BugTableLinkButton>
-                        </>
+                        <BugTableLinkButton
+                            sx={{ textAlign: "center", marginInline: "auto" }}
+                            disabled={item._protected}
+                            onClick={(event) => handleLatencyClicked(event, item)}
+                        >
+                            {getLatencyLabel(item)}
+                        </BugTableLinkButton>
                     ),
                 },
                 {
@@ -334,6 +339,7 @@ export default function EncoderServicesList({ panelId }) {
                 },
                 {
                     minWidth: "70px",
+                    align: "center",
                     noWrap: true,
                     hideWidth: 1540,
                     title: "Codec",
@@ -343,8 +349,21 @@ export default function EncoderServicesList({ panelId }) {
                     minWidth: "70px",
                     noWrap: true,
                     hideWidth: 990,
+                    align: "center",
                     title: "Audio",
-                    content: (item) => (item?.audios.length ? item?.audios.length : ""),
+                    content: (item) =>
+                        item.enabled === true && item.audio && (
+                            <Box
+                                sx={{
+                                    color:
+                                        item.audio.running !== null && item.audio.configured > item.audio.running
+                                            ? "warning.main"
+                                            : "text.primary",
+                                }}
+                            >
+                                {item.audio.running ?? "Unavailable"} / {item.audio.configured}
+                            </Box>
+                        ),
                 },
                 {
                     minWidth: "180px",
