@@ -34,7 +34,6 @@ const main = async () => {
         const accountingCollection = await mongoCollection("accounting");
         await accountingCollection.deleteMany({});
         await accountingCollection.createIndexes([
-            { key: { router: 1, startTime: -1 } },
             { key: { srcIp: 1, startTime: -1 } },
             { key: { dstIp: 1, startTime: -1 } },
             { key: { service: 1, startTime: -1 } },
@@ -63,7 +62,7 @@ const main = async () => {
         const interfaces = await routerOsApi.run("/interface/print");
         for (let i in interfaces) {
             if (interfaces[i].name == workerData.uplinkInterfaceName) {
-                uplinkInterface = i;
+                uplinkInterface = parseInt(i);
             }
         }
 

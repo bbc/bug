@@ -26,7 +26,7 @@ Run BUG on any server in your network. From one page, operators can add **panels
 
 ## Features
 
-- **45+ ready-made modules** covering switches, codecs, matrices, clocks, and more
+- **46+ ready-made modules** covering switches, codecs, matrices, clocks, and more
 - **Panel-based UI** — add, arrange, and configure devices without writing code
 - **Docker-native** — each module runs in its own isolated container
 - **Swagger API** — every action and status is accessible via a documented REST API
@@ -74,6 +74,7 @@ Development and beta modules may be unstable.
 | `magewell-ndi-decoder` | Control NDI Sources on Magewell Devices | stable |
 | `mikrotik-dhcp` | View and manage DHCP leases on Mikrotik routers | stable |
 | `mikrotik-interfaces` | Monitoring and control of mikrotik interfaces | stable |
+| `mikrotik-netflow` | Monitor traffic flows on a MikroTik router | beta |
 | `mikrotik-sdwan` | Multiple WAN manager for Mikrotik routers | stable |
 | `mikrotik-traceroute` | Run a Traceroute from your MikroTik Router | stable |
 | `ndi-discovery` | Get a list of NDI sources on a network from your nearest discovery server | stable |
