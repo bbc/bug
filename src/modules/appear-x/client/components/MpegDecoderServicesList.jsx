@@ -2,9 +2,39 @@ import BugApiSwitch from "@core/BugApiSwitch";
 import BugApiTable from "@core/BugApiTable";
 import BugNoData from "@core/BugNoData";
 import { useInterval } from "@hooks/Interval";
-import LinearScaleIcon from "@mui/icons-material/LinearScale";
 import { Box, Typography } from "@mui/material";
 import { useState } from "react";
+import LabelValueRows from "./LabelValueRows";
+
+const getColorDepth = (videoProfile) => {
+    if (!Number.isInteger(videoProfile?.bitDepth)) return "Unknown";
+
+    const sampling =
+        typeof videoProfile?.chromaSampling === "string" ? videoProfile.chromaSampling.split("_").pop() : null;
+    const chromaSampling = /^\d{3}$/.test(sampling || "") ? sampling.split("").join(":") : null;
+
+    return `${videoProfile.bitDepth} bit${chromaSampling ? ` / ${chromaSampling}` : ""}`;
+};
+
+const getLatencyLabel = (latency) => {
+    switch (latency) {
+        case "ULL":
+            return "Ultra Low";
+        case "LOW":
+            return "Low";
+        case "NORMAL":
+            return "Normal";
+        default:
+            return "Unknown";
+    }
+};
+
+const getBitrateLabel = (bitrate) => {
+    if (!Number.isFinite(bitrate) || bitrate <= 0) return "";
+
+    const gigabits = bitrate >= 1024 ** 3;
+    return `${(bitrate / 1024 ** (gigabits ? 3 : 2)).toFixed(2)} ${gigabits ? "Gb/s" : "Mb/s"}`;
+};
 
 function DecoderThumbnail({ panelId, thumbnail, thumbnailTime }) {
     const [unavailable, setUnavailable] = useState(false);
@@ -60,7 +90,9 @@ export default function MpegDecoderServicesList({ panelId }) {
                     minWidth: "140px",
                     content: (item) => (
                         <>
-                            <Box>{item.label || "Unnamed input"}</Box>
+                            {item.outputs.map((output) => (
+                                <Box key={output.id}>{output.label || "Decoder output"}</Box>
+                            ))}
                             {item.serviceNames.map((name) => (
                                 <Typography key={name} variant="body2" color="text.secondary">
                                     {name}
@@ -83,49 +115,60 @@ export default function MpegDecoderServicesList({ panelId }) {
                     content: (item) => item.outputs.map((output) => <Box key={output.id}>{output.slotPort || ""}</Box>),
                 },
                 {
-                    title: "Addresses",
+                    minWidth: "120px",
+                    noWrap: true,
+                    hideWidth: 1210,
+                    title: "Color Depth",
+                    content: (item) =>
+                        item.outputs.map((output) => <Box key={output.id}>{getColorDepth(output.videoProfile)}</Box>),
+                },
+                {
+                    minWidth: "100px",
+                    noWrap: true,
+                    hideWidth: 1090,
+                    title: "Latency",
+                    content: (item) =>
+                        item.outputs.map((output) => (
+                            <Box key={output.id}>{getLatencyLabel(output.videoProfile?.latency)}</Box>
+                        )),
+                },
+                {
+                    title: "Input",
                     minWidth: "180px",
                     content: (item) =>
                         item.addressesInternal ? (
                             <Box>Internal</Box>
                         ) : (
                             <>
-                                {item.addresses.map((address, index) => (
-                                    <Box
-                                        key={`${address.interfaceId}-${address.address}-${address.port}-${
-                                            // biome-ignore lint/suspicious/noArrayIndexKey: no other id
-                                            index
-                                        }`}
-                                    >
-                                        {address.address}:{address.port}
-                                    </Box>
-                                ))}
+                                <LabelValueRows
+                                    align={["right", "left"]}
+                                    rows={item.addresses.map((address, index) => ({
+                                        id: `${address.interfaceId}-${address.address}-${address.port}-${index}`,
+                                        label: address.interfaceName || "Unknown interface",
+                                        values: [address.address, `:${address.port}`],
+                                    }))}
+                                />
                                 {!item.addressesKnown && <Box>Unavailable; see Appear UI</Box>}
                             </>
                         ),
                 },
                 {
-                    title: "Outputs",
-                    minWidth: "180px",
-                    content: (item) => (
-                        <>
-                            {item.outputs.map((output) => (
-                                <Box key={output.id} sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                                    <LinearScaleIcon sx={{ color: "primary.main", fontSize: "1.2rem" }} />
-                                    <Box>
-                                        <Box>{output.label || "Decoder output"}</Box>
-                                        {output.enabled !== true && (
-                                            <Typography variant="body2" color="text.secondary">
-                                                {output.enabled === false ? "Disabled" : "State unknown"}
-                                            </Typography>
-                                        )}
-                                    </Box>
-                                </Box>
-                            ))}
-                            {!item.outputsKnown && <Box>Unavailable; see Appear UI</Box>}
-                            {item.outputsKnown && item.outputs.length === 0 && <Box>No matching decoders</Box>}
-                        </>
-                    ),
+                    title: "Bitrate",
+                    minWidth: "150px",
+                    noWrap: true,
+                    content: (item) =>
+                        !item.addressesInternal && (
+                            <>
+                                <LabelValueRows
+                                    rows={item.addresses.map((address, index) => ({
+                                        id: `${address.interfaceId}-${address.address}-${address.port}-${index}`,
+                                        label: address.interfaceName || "Unknown interface",
+                                        values: [getBitrateLabel(address.bitrate)],
+                                    }))}
+                                />
+                                {!item.addressesKnown && <Box>Unavailable</Box>}
+                            </>
+                        ),
                 },
             ]}
         />

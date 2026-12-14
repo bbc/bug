@@ -5,6 +5,7 @@ const mpegEncodeVideoProfileList = require("@services/mpegencodevideoprofile-lis
 const configGet = require("@core/config-get");
 const getConnectorIndex = require("@utils/connectorindex-get");
 const ipOutputsFilter = require("@services/ipoutputs-filter");
+const chassisIpInterfaces = require("@services/chassis-ipinterfaces");
 const logger = require("@core/logger")(module);
 
 module.exports = async () => {
@@ -21,6 +22,7 @@ module.exports = async () => {
 
     // fetch video profiles
     const mpegEncodeVideoProfiles = await mpegEncodeVideoProfileList();
+    const ipInterfaces = await chassisIpInterfaces();
 
     // fetch ip outputs
     let mpegIpOutputs;
@@ -159,6 +161,7 @@ module.exports = async () => {
                                 isRtp: udp.settings.rtp,
                                 interfaces: paths.map((path) => ({
                                     interfaceId: path.interfaceId,
+                                    interfaceName: ipInterfaces?.find((ipInterface) => ipInterface.id === path.interfaceId)?.name ?? null,
                                     address: path.destination.address,
                                     port: path.destination.port,
                                 })),

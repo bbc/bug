@@ -52,7 +52,27 @@ module.exports = async ({ api, mongoSingle }) =>
                         path: `board/${hexSlot}/ui/firewall-gui/board/${hexSlot}/api/jsonrpc`,
                         method: "ipGateway:1.56/input/GetInputs",
                     });
-                    ipInputs.push(...requireData(inputs, "GetInputs").map((input) => ({ ...input, slot })));
+                    let inputStatuses;
+                    try {
+                        const status = await api.post({
+                            path: `board/${hexSlot}/ui/firewall-gui/board/${hexSlot}/api/jsonrpc`,
+                            method: "ipGateway:1.47/status/GetIpInputStatus",
+                            params: { ids: [] },
+                        });
+                        if (!status?.data || typeof status.data !== "object") {
+                            throw new Error("GetIpInputStatus did not return status data");
+                        }
+                        inputStatuses = Array.isArray(status.data)
+                            ? Object.fromEntries(status.data.map((entry) => [entry.key, entry.value]))
+                            : status.data;
+                    } catch (error) {
+                        logger.warning(`Failed to get IP input status for slot ${slot}: ${error?.stack || error?.message || error}`);
+                    }
+                    ipInputs.push(...requireData(inputs, "GetInputs").map((input) => ({
+                        ...input,
+                        slot,
+                        status: inputStatuses?.[input.key] ?? null,
+                    })));
                 }
             }
 

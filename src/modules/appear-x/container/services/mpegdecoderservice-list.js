@@ -4,11 +4,15 @@ const mongoSingle = require("@core/mongo-single");
 const getConnectorIndex = require("@utils/connectorindex-get");
 const logger = require("@core/logger")(module);
 
-const getDecoderOutput = (decoder) => {
+const getDecoderOutput = (decoder, videoProfiles) => {
     const destination = decoder.value.video?.destination;
     const connector = destination?.sdi?.connectors;
     const match = typeof connector === "string" && /^SDI_([0-9]+)([A-D])([A-D])?$/.exec(connector);
     const port = match ? `${match[1]}${match[2]}${match[3] ? `/${match[3]}` : ""}` : null;
+    const videoProfileId = decoder.value.video?.profile?.id;
+    const videoProfile = Array.isArray(videoProfiles)
+        ? videoProfiles.find((profile) => profile?.key === videoProfileId)?.value
+        : null;
     return {
         id: decoder.key,
         label: decoder.value.label,
@@ -19,16 +23,23 @@ const getDecoderOutput = (decoder) => {
         slotPort: port && Number.isInteger(decoder.value.slot)
             ? `${decoder.value.slot} | ${port}`
             : null,
-        videoProfileId: decoder.value.video?.profile?.id,
+        videoProfileId,
+        videoProfile: videoProfile ? {
+            bitDepth: videoProfile.bitDepth,
+            chromaSampling: videoProfile.resolution?.chromaSampling,
+            latency: videoProfile.latency,
+        } : null,
     };
 };
 
 module.exports = async () => {
     try {
-        const [ipInputs, inputServices, decoderServices] = await Promise.all([
+        const [ipInputs, inputServices, decoderServices, videoProfiles, ipInterfaces] = await Promise.all([
             mongoSingle.get("mpegIpInputs"),
             mongoSingle.get("mpegDecoderInputServices"),
             mongoSingle.get("mpegDecoderServices"),
+            mongoSingle.get("mpegDecodeVideoProfiles"),
+            mongoSingle.get("ipInterfaces"),
         ]);
         if (!Array.isArray(ipInputs)) {
             throw new Error("IP input data is unavailable");
@@ -109,21 +120,34 @@ module.exports = async () => {
                     typeof path?.destination?.address === "string" && path.destination.address.trim() &&
                     Number.isInteger(path.destination.port)
                 );
-            const addresses = paths.filter((path) =>
-                typeof path?.destination?.address === "string" && path.destination.address.trim() &&
-                Number.isInteger(path.destination.port)
-            ).map((path) => ({
-                interfaceId: path.interfaceId,
-                address: path.destination.address,
-                port: path.destination.port,
-                isRtp: path.rtp,
-            }));
+            const inputStatus = input.status;
+            const addresses = paths.map((path, index) => {
+                const rawBitrate = udp.single
+                    ? inputStatus?.bitrates?.value?.totalFlowBitrate
+                    : inputStatus?.seamlessStatus?.value?.[index === 0 ? "portA" : "portB"]?.value?.bitrate;
+                const bitrate = typeof rawBitrate === "string" && rawBitrate.trim() ? Number(rawBitrate) : rawBitrate;
+                return {
+                    interfaceId: path?.interfaceId,
+                    interfaceName: Array.isArray(ipInterfaces)
+                        ? ipInterfaces.find((ipInterface) => ipInterface.key === path?.interfaceId)?.value?.name ?? null
+                        : null,
+                    address: path?.destination?.address,
+                    port: path?.destination?.port,
+                    isRtp: path?.rtp,
+                    bitrate: Number.isFinite(bitrate) && bitrate >= 0 ? bitrate : null,
+                };
+            }).filter((path) =>
+                typeof path.address === "string" && path.address.trim() &&
+                Number.isInteger(path.port)
+            );
 
             const matchingDecoders = decoders.filter((decoder) => {
                 const decoderSources = decoder.value.video?.source?.ts?.sources;
                 return Array.isArray(decoderSources) && decoderSources.some((source) => sourceKeys.has(source?.value));
             });
-            const outputs = matchingDecoders.map(getDecoderOutput).filter((output) => output.slotPort);
+            const outputs = matchingDecoders
+                .map((decoder) => getDecoderOutput(decoder, videoProfiles))
+                .filter((output) => output.slotPort);
             const thumbnailOutput = outputs
                 .filter((output) => output.enabled === true && Number.isInteger(output.slot) && output.connectorIndex !== null)
                 .sort((a, b) => a.slot - b.slot || a.connectorIndex - b.connectorIndex ||
@@ -151,7 +175,7 @@ module.exports = async () => {
 
         const listedDecoderIds = new Set(inputRows.flatMap((input) => input.outputs.map((output) => output.id)));
         const unlinkedDecoders = decoders.flatMap((decoder) => {
-            const output = getDecoderOutput(decoder);
+            const output = getDecoderOutput(decoder, videoProfiles);
             if (listedDecoderIds.has(output.id) || !output.slotPort) return [];
 
             const addressesInternal = hasInternalSource(decoder);

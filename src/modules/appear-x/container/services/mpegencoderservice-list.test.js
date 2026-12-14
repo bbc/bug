@@ -154,6 +154,10 @@ describe("mpegencoderservice-list", () => {
                     { value: { name: "1:1", sources: [{ key: "source-1" }] } },
                 ],
                 mpegEncoderServices: services,
+                ipInterfaces: [
+                    { key: "interface-a", value: { name: "D3", ipv4: {} } },
+                    { key: "interface-b", value: { name: "D4", ipv4: {} } },
+                ],
             };
             return collections[name];
         });
@@ -192,8 +196,8 @@ describe("mpegencoderservice-list", () => {
                     key: "cloned-output",
                     isRtp: false,
                     interfaces: [
-                        { interfaceId: "interface-a", address: "239.1.1.2", port: 5001 },
-                        { interfaceId: "interface-b", address: "239.1.1.3", port: 5002 },
+                        { interfaceId: "interface-a", interfaceName: "D3", address: "239.1.1.2", port: 5001 },
+                        { interfaceId: "interface-b", interfaceName: "D4", address: "239.1.1.3", port: 5002 },
                     ],
                 },
             ],
@@ -231,7 +235,7 @@ describe("mpegencoderservice-list", () => {
                 {
                     key: "single-output",
                     isRtp: true,
-                    interfaces: [{ interfaceId: "interface-a", address: "239.1.1.1", port: 5000 }],
+                    interfaces: [{ interfaceId: "interface-a", interfaceName: "D3", address: "239.1.1.1", port: 5000 }],
                 },
                 { interfaces: [], label: "Protected output (SRTP; see Appear UI)" },
             ],

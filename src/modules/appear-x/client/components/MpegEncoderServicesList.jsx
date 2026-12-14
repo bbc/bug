@@ -8,9 +8,7 @@ import { useForceRefresh } from "@hooks/ForceRefresh";
 import { useInterval } from "@hooks/Interval";
 import CheckIcon from "@mui/icons-material/Check";
 import EditIcon from "@mui/icons-material/Edit";
-import LinearScaleIcon from "@mui/icons-material/LinearScale";
 import SettingsInputComponentIcon from "@mui/icons-material/SettingsInputComponent";
-import ShareIcon from "@mui/icons-material/Share";
 import ToggleOffIcon from "@mui/icons-material/ToggleOff";
 import ToggleOnIcon from "@mui/icons-material/ToggleOn";
 import { Box } from "@mui/material";
@@ -19,6 +17,7 @@ import { useAlert } from "@utils/Snackbar";
 import { useNavigate } from "react-router-dom";
 import BitrateDialog from "./BitrateDialog";
 import ColorDialog from "./ColorDialog";
+import LabelValueRows from "./LabelValueRows";
 import LatencyDialog from "./LatencyDialog";
 
 export default function EncoderServicesList({ panelId }) {
@@ -351,44 +350,20 @@ export default function EncoderServicesList({ panelId }) {
                     hideWidth: 770,
                     title: "Outputs",
                     content: (item) => {
-                        if (!item.outputsKnown) {
-                            return "Unavailable; see Appear UI";
-                        }
-                        if (item.outputs.length === 0) {
-                            return "No enabled matching outputs";
+                        if (!item.outputsKnown || item.outputs.length === 0) {
+                            return "";
                         }
                         return item.outputs.map((o) => (
-                            <Box key={o.key} sx={{ display: "flex", padding: "4px" }}>
-                                {o.interfaces.length === 2 ? (
-                                    <Box sx={{ display: "flex", alignItems: "center", padding: "4px", width: "32px" }}>
-                                        <ShareIcon sx={{ color: "primary.main" }} />
-                                    </Box>
-                                ) : (
-                                    <Box
-                                        sx={{
-                                            display: "flex",
-                                            alignItems: "center",
-                                            justifyContent: "center",
-                                            padding: "0px",
-                                            width: "32px",
-                                        }}
-                                    >
-                                        <LinearScaleIcon sx={{ color: "primary.main", fontSize: "1.2rem" }} />
-                                    </Box>
-                                )}
-                                <Box>
-                                    {o.label}
-                                    {o.interfaces.map((i, index) => (
-                                        <Box
-                                            key={`interface-${
-                                                // biome-ignore lint/suspicious/noArrayIndexKey: No key available other than index
-                                                index
-                                            }-${o.key}`}
-                                        >
-                                            {i.address}:{i.port}
-                                        </Box>
-                                    ))}
-                                </Box>
+                            <Box key={o.key} sx={{ padding: "4px" }}>
+                                {o.label}
+                                <LabelValueRows
+                                    align={["right", "left"]}
+                                    rows={o.interfaces.map((ipInterface, index) => ({
+                                        id: `${o.key}-${ipInterface.interfaceId}-${index}`,
+                                        label: ipInterface.interfaceName || "Unknown interface",
+                                        values: [ipInterface.address, `:${ipInterface.port}`],
+                                    }))}
+                                />
                             </Box>
                         ));
                     },
