@@ -26,7 +26,6 @@ export default function DevicesTable({ panelId }) {
                 <ButtonGroup variant="outlined" aria-label="Basic button group">
                     <Button
                         color="secondary"
-
                         onClick={() => {
                             setSpan(1 * 60000);
                         }}
@@ -36,7 +35,6 @@ export default function DevicesTable({ panelId }) {
                     </Button>
                     <Button
                         color="secondary"
-
                         onClick={() => {
                             setSpan(15 * 60000);
                         }}
@@ -46,7 +44,6 @@ export default function DevicesTable({ panelId }) {
                     </Button>
                     <Button
                         color="secondary"
-
                         onClick={() => {
                             setSpan(60 * 60000);
                         }}
@@ -56,7 +53,6 @@ export default function DevicesTable({ panelId }) {
                     </Button>
                     <Button
                         color="secondary"
-
                         onClick={() => {
                             setSpan(360 * 60000);
                         }}
@@ -66,7 +62,6 @@ export default function DevicesTable({ panelId }) {
                     </Button>
                     <Button
                         color="secondary"
-
                         onClick={() => {
                             setSpan(1440 * 60000);
                         }}
@@ -133,7 +128,7 @@ export default function DevicesTable({ panelId }) {
                                     >
                                         <SouthIcon sx={{ marginRight: 1 }} fontSize={"small"} />
 
-                                        {formatData(item.latestDownloadBytes)}
+                                        {formatData(item.latestDownloadBytes, true)}
                                     </Box>
                                     <Box
                                         sx={{
@@ -146,7 +141,7 @@ export default function DevicesTable({ panelId }) {
                                     >
                                         <NorthIcon sx={{ marginRight: 1 }} fontSize={"small"} />
 
-                                        {formatData(item.latestUploadBytes)}
+                                        {formatData(item.latestUploadBytes, true)}
                                     </Box>
                                 </>
                             );

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { sankey, sankeyJustify, sankeyLinkHorizontal } from "d3-sankey";
 import { useWindowSize } from "@utils/WindowSize";
 import SankeyTooltip from "./SankeyTooltip";
+import formatData from "./../utils/formatData";
 
 export default ({ height = 500, data }) => {
     const [tooltip, setTooltip] = useState(null);
@@ -128,7 +129,7 @@ export default ({ height = 500, data }) => {
                                     x={node.column === 0 ? node.x0 - 10 : node.x0 + 35}
                                     dy={15}
                                 >
-                                    {`${node.value.toFixed(2)}Mb`}
+                                    {`${formatData(node.value)}`}
                                 </tspan>
                             </text>
                         ))}

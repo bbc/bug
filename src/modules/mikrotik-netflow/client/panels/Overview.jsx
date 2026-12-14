@@ -34,7 +34,6 @@ export default function Overview({ panelId }) {
                 <ButtonGroup variant="outlined" aria-label="Basic button group">
                     <Button
                         color="secondary"
-
                         onClick={() => {
                             setDirection("upload");
                         }}
@@ -44,7 +43,6 @@ export default function Overview({ panelId }) {
                     </Button>
                     <Button
                         color="secondary"
-
                         onClick={() => {
                             setDirection("download");
                         }}
@@ -56,7 +54,6 @@ export default function Overview({ panelId }) {
                 <ButtonGroup variant="outlined" aria-label="Basic button group">
                     <Button
                         color="secondary"
-
                         onClick={() => {
                             setSpan(1 * 60000);
                         }}
@@ -66,7 +63,6 @@ export default function Overview({ panelId }) {
                     </Button>
                     <Button
                         color="secondary"
-
                         onClick={() => {
                             setSpan(15 * 60000);
                         }}
@@ -76,7 +72,6 @@ export default function Overview({ panelId }) {
                     </Button>
                     <Button
                         color="secondary"
-
                         onClick={() => {
                             setSpan(60 * 60000);
                         }}
@@ -86,7 +81,6 @@ export default function Overview({ panelId }) {
                     </Button>
                     <Button
                         color="secondary"
-
                         onClick={() => {
                             setSpan(360 * 60000);
                         }}
@@ -96,7 +90,6 @@ export default function Overview({ panelId }) {
                     </Button>
                     <Button
                         color="secondary"
-
                         onClick={() => {
                             setSpan(1440 * 60000);
                         }}

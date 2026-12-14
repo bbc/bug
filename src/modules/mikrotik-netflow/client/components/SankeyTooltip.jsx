@@ -1,3 +1,5 @@
+import formatData from "./../utils/formatData";
+
 export default ({ tooltip }) => {
     if (!tooltip) return null;
 
@@ -20,12 +22,10 @@ export default ({ tooltip }) => {
         >
             <strong>{tooltip.title}</strong>
 
-            {tooltip.upload !== undefined && (
-                <div style={{ marginTop: 6 }}>Upload: {`${tooltip.upload.toFixed(2)}Mb`}</div>
-            )}
+            {tooltip.upload !== undefined && <div style={{ marginTop: 6 }}>Upload: {formatData(tooltip.upload)}</div>}
 
             {tooltip.download !== undefined && (
-                <div style={{ marginTop: 6 }}>Download: {`${tooltip.upload.toFixed(2)}Mb`}</div>
+                <div style={{ marginTop: 6 }}>Download: {formatData(tooltip.upload)}</div>
             )}
 
             {tooltip.description && <div style={{ marginTop: 4 }}>{tooltip.description}</div>}

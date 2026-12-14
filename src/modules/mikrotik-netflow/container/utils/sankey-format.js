@@ -25,7 +25,7 @@ module.exports = async (result = {}) => {
             target: item._id.service,
             type: "source",
             label: topSources.has(item._id.source) ? item._id.source : `Other`,
-            value: item.bytes / 1e6,
+            value: item.bytes,
         }));
 
         const serviceToDestinationLinks = result.serviceToDestination.map((item) => ({
@@ -33,7 +33,7 @@ module.exports = async (result = {}) => {
             target: topDestinations.has(item._id.destination) ? `dst:${item._id.destination}` : `dst:other`,
             type: "destination",
             label: topDestinations.has(item._id.destination) ? item._id.destination : `Other`,
-            value: item.bytes / 1e6,
+            value: item.bytes,
         }));
 
         // hostname: await dnsLookup(item._id.source),
