@@ -5,6 +5,7 @@ import { useInterval } from "@hooks/Interval";
 import { Box, Typography } from "@mui/material";
 import { useState } from "react";
 import LabelValueRows from "./LabelValueRows";
+import VideoResolution from "./VideoResolution";
 
 const getColorDepth = (videoProfile) => {
     if (!Number.isInteger(videoProfile?.bitDepth)) return "Unknown";
@@ -131,6 +132,15 @@ export default function MpegDecoderServicesList({ panelId }) {
                         item.outputs.map((output) => (
                             <Box key={output.id}>{getLatencyLabel(output.videoProfile?.latency)}</Box>
                         )),
+                },
+                {
+                    title: "Resolution",
+                    minWidth: "170px",
+                    noWrap: true,
+                    hideWidth: 1090,
+                    content: (item) => item.outputs.map((output) => (
+                        <VideoResolution key={output.id} {...output.videoResolution} />
+                    )),
                 },
                 {
                     title: "Input",

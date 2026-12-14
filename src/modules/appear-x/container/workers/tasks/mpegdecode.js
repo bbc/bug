@@ -31,6 +31,22 @@ module.exports = async ({ api, mongoSingle }) =>
                 method: "Xger:2.65/videoProfile/GetVideoProfiles",
             }), "GetVideoProfiles");
 
+            let decoderStatuses = [];
+            const query = decoderServices
+                .filter((service) => service.value.coderType === "DECODER")
+                .map((service) => ({ id: service.key, slot: service.value.slot }));
+            if (query.length > 0) {
+                try {
+                    decoderStatuses = requireData(await api.post({
+                        path: "mmi/service_decoderpool/api/jsonrpc",
+                        method: "Xger:2.65/serviceStatus/GetServiceStatus",
+                        params: { query },
+                    }), "GetServiceStatus");
+                } catch (error) {
+                    logger.warning(`Failed to get decoder video status: ${error?.stack || error?.message || error}`);
+                }
+            }
+
             const ipInputs = [];
             const inputServices = [];
             for (const card of chassisInfo.cards) {
@@ -78,6 +94,7 @@ module.exports = async ({ api, mongoSingle }) =>
 
             await mongoSingle.set("mpegDecoderServices", decoderServices, 60);
             await mongoSingle.set("mpegDecodeVideoProfiles", videoProfiles, 60);
+            await mongoSingle.set("mpegDecoderServiceStatus", decoderStatuses, 60);
             await mongoSingle.set("mpegDecoderInputServices", inputServices, 60);
             await mongoSingle.set("mpegIpInputs", ipInputs, 60);
             logger.debug(

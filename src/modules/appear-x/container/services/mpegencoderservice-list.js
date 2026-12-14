@@ -6,6 +6,7 @@ const configGet = require("@core/config-get");
 const getConnectorIndex = require("@utils/connectorindex-get");
 const ipOutputsFilter = require("@services/ipoutputs-filter");
 const chassisIpInterfaces = require("@services/chassis-ipinterfaces");
+const getVideoResolution = require("@utils/video-resolution");
 const logger = require("@core/logger")(module);
 
 module.exports = async () => {
@@ -89,6 +90,13 @@ module.exports = async () => {
     if (!mpegEncoderServices) {
         return mpegEncoderServices;
     }
+    let serviceStatuses;
+    try {
+        serviceStatuses = await mongoSingle.get("mpegEncoderServiceStatus");
+    } catch (error) {
+        logger.error(`Failed to get encoder video status: ${error?.stack || error?.message || error}`);
+        throw error;
+    }
     return (await Promise.all(mpegEncoderServices
         .map(async (es) => {
             const connectorIndex = getConnectorIndex(es);
@@ -124,6 +132,7 @@ module.exports = async () => {
                 outputsKnown: outputsKnown,
                 videoProfileId: es?.value?.video?.profile?.id,
                 videoProfile: filterVideoProfile(es?.value?.video?.profile?.id),
+                videoResolution: getVideoResolution(serviceStatuses?.find((status) => status.key === es.key)?.value),
                 audios:
                     es?.value?.audios?.map((audio) => {
                         return {

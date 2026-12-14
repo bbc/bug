@@ -2,9 +2,10 @@
 
 const mongoSingle = require("@core/mongo-single");
 const getConnectorIndex = require("@utils/connectorindex-get");
+const getVideoResolution = require("@utils/video-resolution");
 const logger = require("@core/logger")(module);
 
-const getDecoderOutput = (decoder, videoProfiles) => {
+const getDecoderOutput = (decoder, videoProfiles, serviceStatuses) => {
     const destination = decoder.value.video?.destination;
     const connector = destination?.sdi?.connectors;
     const match = typeof connector === "string" && /^SDI_([0-9]+)([A-D])([A-D])?$/.exec(connector);
@@ -24,6 +25,7 @@ const getDecoderOutput = (decoder, videoProfiles) => {
             ? `${decoder.value.slot} | ${port}`
             : null,
         videoProfileId,
+        videoResolution: getVideoResolution(serviceStatuses?.find((status) => status.key === decoder.key)?.value),
         videoProfile: videoProfile ? {
             bitDepth: videoProfile.bitDepth,
             chromaSampling: videoProfile.resolution?.chromaSampling,
@@ -34,12 +36,13 @@ const getDecoderOutput = (decoder, videoProfiles) => {
 
 module.exports = async () => {
     try {
-        const [ipInputs, inputServices, decoderServices, videoProfiles, ipInterfaces] = await Promise.all([
+        const [ipInputs, inputServices, decoderServices, videoProfiles, ipInterfaces, serviceStatuses] = await Promise.all([
             mongoSingle.get("mpegIpInputs"),
             mongoSingle.get("mpegDecoderInputServices"),
             mongoSingle.get("mpegDecoderServices"),
             mongoSingle.get("mpegDecodeVideoProfiles"),
             mongoSingle.get("ipInterfaces"),
+            mongoSingle.get("mpegDecoderServiceStatus"),
         ]);
         if (!Array.isArray(ipInputs)) {
             throw new Error("IP input data is unavailable");
@@ -146,7 +149,7 @@ module.exports = async () => {
                 return Array.isArray(decoderSources) && decoderSources.some((source) => sourceKeys.has(source?.value));
             });
             const outputs = matchingDecoders
-                .map((decoder) => getDecoderOutput(decoder, videoProfiles))
+                .map((decoder) => getDecoderOutput(decoder, videoProfiles, serviceStatuses))
                 .filter((output) => output.slotPort);
             const thumbnailOutput = outputs
                 .filter((output) => output.enabled === true && Number.isInteger(output.slot) && output.connectorIndex !== null)
@@ -175,7 +178,7 @@ module.exports = async () => {
 
         const listedDecoderIds = new Set(inputRows.flatMap((input) => input.outputs.map((output) => output.id)));
         const unlinkedDecoders = decoders.flatMap((decoder) => {
-            const output = getDecoderOutput(decoder, videoProfiles);
+            const output = getDecoderOutput(decoder, videoProfiles, serviceStatuses);
             if (listedDecoderIds.has(output.id) || !output.slotPort) return [];
 
             const addressesInternal = hasInternalSource(decoder);

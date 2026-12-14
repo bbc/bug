@@ -19,6 +19,7 @@ import BitrateDialog from "./BitrateDialog";
 import ColorDialog from "./ColorDialog";
 import LabelValueRows from "./LabelValueRows";
 import LatencyDialog from "./LatencyDialog";
+import VideoResolution from "./VideoResolution";
 
 export default function EncoderServicesList({ panelId }) {
     const sendAlert = useAlert();
@@ -324,11 +325,11 @@ export default function EncoderServicesList({ panelId }) {
                     ),
                 },
                 {
-                    minWidth: "120px",
+                    minWidth: "170px",
                     noWrap: true,
                     hideWidth: 1470,
                     title: "Resolution",
-                    content: (item) => item?.videoProfile?._resolution,
+                    content: (item) => <VideoResolution {...item.videoResolution} />,
                 },
                 {
                     minWidth: "70px",
