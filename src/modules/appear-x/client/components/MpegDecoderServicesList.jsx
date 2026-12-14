@@ -1,3 +1,4 @@
+import BugApiSwitch from "@core/BugApiSwitch";
 import BugApiTable from "@core/BugApiTable";
 import BugNoData from "@core/BugNoData";
 import { useInterval } from "@hooks/Interval";
@@ -35,21 +36,24 @@ export default function MpegDecoderServicesList({ panelId }) {
             noData={<BugNoData title="No IP inputs found" showConfigButton={false} />}
             columns={[
                 {
-                    title: "Image",
                     width: "112px",
                     minWidth: "112px",
                     hideWidth: 302,
-                    content: (item) => item.thumbnail && (
-                        <DecoderThumbnail
-                            panelId={panelId}
-                            thumbnail={item.thumbnail}
-                            thumbnailTime={thumbnailTime}
-                        />
-                    ),
+                    content: (item) =>
+                        item.thumbnail && (
+                            <DecoderThumbnail
+                                panelId={panelId}
+                                thumbnail={item.thumbnail}
+                                thumbnailTime={thumbnailTime}
+                            />
+                        ),
                 },
                 {
-                    title: "State",
-                    content: (item) => item.enabled === true ? "Enabled" : item.enabled === false ? "Disabled" : "Unknown",
+                    noPadding: true,
+                    width: 70,
+                    content: (item) => (
+                        <BugApiSwitch checked={item.enabled === true} disabled onChange={() => undefined} />
+                    ),
                 },
                 {
                     title: "Name",
@@ -71,20 +75,34 @@ export default function MpegDecoderServicesList({ panelId }) {
                     ),
                 },
                 {
+                    minWidth: "6rem",
+                    hideWidth: 1334,
+                    width: "6rem",
+                    noWrap: true,
+                    title: "Slot/port",
+                    content: (item) => item.outputs.map((output) => <Box key={output.id}>{output.slotPort || ""}</Box>),
+                },
+                {
                     title: "Addresses",
                     minWidth: "180px",
-                    content: (item) => (
-                        item.addressesInternal ? <Box>Internal</Box> : (
+                    content: (item) =>
+                        item.addressesInternal ? (
+                            <Box>Internal</Box>
+                        ) : (
                             <>
                                 {item.addresses.map((address, index) => (
-                                    <Box key={`${address.interfaceId}-${address.address}-${address.port}-${index}`}>
+                                    <Box
+                                        key={`${address.interfaceId}-${address.address}-${address.port}-${
+                                            // biome-ignore lint/suspicious/noArrayIndexKey: no other id
+                                            index
+                                        }`}
+                                    >
                                         {address.address}:{address.port}
                                     </Box>
                                 ))}
                                 {!item.addressesKnown && <Box>Unavailable; see Appear UI</Box>}
                             </>
-                        )
-                    ),
+                        ),
                 },
                 {
                     title: "Outputs",
@@ -95,11 +113,10 @@ export default function MpegDecoderServicesList({ panelId }) {
                                 <Box key={output.id} sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                                     <LinearScaleIcon sx={{ color: "primary.main", fontSize: "1.2rem" }} />
                                     <Box>
-                                        <Box>{output.slotPort || "Output unavailable; see Appear UI"}</Box>
-                                        {(output.label || output.enabled !== true) && (
+                                        <Box>{output.label || "Decoder output"}</Box>
+                                        {output.enabled !== true && (
                                             <Typography variant="body2" color="text.secondary">
-                                                {[output.label, output.enabled === false ? "Disabled" : output.enabled !== true ? "State unknown" : null]
-                                                    .filter(Boolean).join(" - ")}
+                                                {output.enabled === false ? "Disabled" : "State unknown"}
                                             </Typography>
                                         )}
                                     </Box>

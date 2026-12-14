@@ -17,7 +17,7 @@ const getDecoderOutput = (decoder) => {
         connector,
         connectorIndex: getConnectorIndex(decoder, "destination"),
         slotPort: port && Number.isInteger(decoder.value.slot)
-            ? `Slot ${decoder.value.slot} Port ${port}`
+            ? `${decoder.value.slot} | ${port}`
             : null,
         videoProfileId: decoder.value.video?.profile?.id,
     };

@@ -117,8 +117,8 @@ module.exports = async () => {
                 inputServiceKey: inputServiceKey,
                 slot: es?.value?.slot,
                 slotPort: connectorIndex === null
-                    ? `${es?.value?.slot} / ${sourceType}`
-                    : `${es?.value?.slot} / ${connector}`,
+                    ? `${es?.value?.slot} | ${sourceType}`
+                    : `${es?.value?.slot} | ${connector}`,
                 outputsKnown: outputsKnown,
                 videoProfileId: es?.value?.video?.profile?.id,
                 videoProfile: filterVideoProfile(es?.value?.video?.profile?.id),

@@ -206,7 +206,6 @@ export default function EncoderServicesList({ panelId }) {
                     minWidth: "112px",
                     width: "112px",
                     noWrap: true,
-                    title: "Image",
                     hideWidth: 302,
                     content: (item) => (
                         <Box

@@ -171,9 +171,9 @@ describe("mpegencoderservice-list", () => {
         const result = await listEncoderServices();
 
         expect(result.map(({ id, slotPort }) => [id, slotPort])).toEqual([
-            ["encoder-1", "1 / 1B"],
-            ["encoder-2", "2 / 1A"],
-            ["encoder-unknown", "3 / IP"],
+            ["encoder-1", "1 | 1B"],
+            ["encoder-2", "2 | 1A"],
+            ["encoder-unknown", "3 | IP"],
         ]);
         expect(result[0]).toMatchObject({
             connectorIndex: 1,
