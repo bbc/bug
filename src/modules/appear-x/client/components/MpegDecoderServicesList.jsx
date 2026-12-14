@@ -69,14 +69,16 @@ export default function MpegDecoderServicesList({ panelId }) {
                     title: "Addresses",
                     minWidth: "180px",
                     content: (item) => (
-                        <>
-                            {item.addresses.map((address, index) => (
-                                <Box key={`${address.interfaceId}-${address.address}-${address.port}-${index}`}>
-                                    {address.address}:{address.port}
-                                </Box>
-                            ))}
-                            {!item.addressesKnown && <Box>Unavailable; see Appear UI</Box>}
-                        </>
+                        item.addressesInternal ? <Box>Internal</Box> : (
+                            <>
+                                {item.addresses.map((address, index) => (
+                                    <Box key={`${address.interfaceId}-${address.address}-${address.port}-${index}`}>
+                                        {address.address}:{address.port}
+                                    </Box>
+                                ))}
+                                {!item.addressesKnown && <Box>Unavailable; see Appear UI</Box>}
+                            </>
+                        )
                     ),
                 },
                 {
