@@ -7,6 +7,7 @@ import { useInterval } from "@hooks/Interval";
 import { Box, Typography } from "@mui/material";
 import { useState } from "react";
 import LabelValueRows from "./LabelValueRows";
+import ServiceAlarms from "./ServiceAlarms";
 import VideoResolution from "./VideoResolution";
 
 const getLatencyLabel = (latency) => {
@@ -70,6 +71,12 @@ export default function MpegDecoderServicesList({ panelId }) {
                                 thumbnailTime={thumbnailTime}
                             />
                         ),
+                },
+                {
+                    title: "Status",
+                    width: 60,
+                    align: "center",
+                    content: (item) => <ServiceAlarms alarms={item.alarms} active={item.active} />,
                 },
                 {
                     noPadding: true,

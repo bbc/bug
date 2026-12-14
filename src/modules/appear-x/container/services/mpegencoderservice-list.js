@@ -9,6 +9,8 @@ const chassisIpInterfaces = require("@services/chassis-ipinterfaces");
 const getVideoResolution = require("@utils/video-resolution");
 const getChromaSampling = require("@utils/chroma-sampling-format");
 const getAudioStatus = require("@utils/audio-status");
+const getServiceActive = require("@utils/service-active");
+const alarmsList = require("@services/alarms-list");
 const logger = require("@core/logger")(module);
 
 module.exports = async () => {
@@ -22,6 +24,7 @@ module.exports = async () => {
     if (!config) {
         return null;
     }
+    const alarms = await alarmsList();
 
     // fetch video profiles
     const mpegEncodeVideoProfiles = await mpegEncodeVideoProfileList();
@@ -129,6 +132,7 @@ module.exports = async () => {
                 videoProfile: filterVideoProfile(es?.value?.video?.profile?.id),
                 videoResolution: getVideoResolution(serviceStatus),
                 audio: getAudioStatus(es?.value?.audios, serviceStatus),
+                active: getServiceActive(es?.value?.audios, serviceStatus, "ENCODER"),
                 audios:
                     es?.value?.audios?.map((audio) => {
                         return {
@@ -150,6 +154,12 @@ module.exports = async () => {
                 additionalLatency: es?.value?.additionalLatency?.value,
                 testGeneratorProfileId: es?.value?.testGenerator?.value?.profile?.id,
                 testGeneratorEnabled: es?.value?.testGenerator?.value?.enable === true,
+                alarms: alarms.filter((alarm) => [
+                    es.key,
+                    matchingInputService?.key,
+                    ...(Array.isArray(sources) ? sources.map((source) => source?.key) : []),
+                    ...outputs.map((output) => output.key),
+                ].some((id) => typeof id === "string" && id && id === alarm.objectId)),
                 outputs: outputs
                     .filter((o) => o.value.enabled)
                     .map((o) => {

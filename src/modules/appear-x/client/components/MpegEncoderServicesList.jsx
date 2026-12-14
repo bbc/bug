@@ -22,6 +22,7 @@ import ColorDialog from "./ColorDialog";
 import ColorProfileDialog from "./ColorProfileDialog";
 import LabelValueRows from "./LabelValueRows";
 import LatencyDialog from "./LatencyDialog";
+import ServiceAlarms from "./ServiceAlarms";
 import VideoResolution from "./VideoResolution";
 
 export default function EncoderServicesList({ panelId }) {
@@ -250,6 +251,12 @@ export default function EncoderServicesList({ panelId }) {
                             )}
                         </Box>
                     ),
+                },
+                {
+                    title: "Status",
+                    width: 60,
+                    align: "center",
+                    content: (item) => <ServiceAlarms alarms={item.alarms} active={item.active} />,
                 },
                 {
                     noPadding: true,

@@ -5,6 +5,8 @@ const getConnectorIndex = require("@utils/connectorindex-get");
 const getVideoResolution = require("@utils/video-resolution");
 const getChromaSampling = require("@utils/chroma-sampling-format");
 const getAudioStatus = require("@utils/audio-status");
+const getServiceActive = require("@utils/service-active");
+const alarmsList = require("@services/alarms-list");
 const logger = require("@core/logger")(module);
 
 const getDecoderDetails = (decoder, videoProfiles, serviceStatuses) => {
@@ -33,6 +35,7 @@ const getDecoderDetails = (decoder, videoProfiles, serviceStatuses) => {
         inputCodec: inputVideo?.valid === true && typeof inputVideo.codec === "string" ? inputVideo.codec : null,
         videoResolution: getVideoResolution(serviceStatus),
         audio: getAudioStatus(decoder.value.audios, serviceStatus),
+        active: getServiceActive(decoder.value.audios, serviceStatus, "DECODER"),
         videoProfile: videoProfile ? {
             bitDepth: videoProfile.bitDepth,
             chromaSampling: videoProfile.resolution?.chromaSampling,
@@ -44,13 +47,14 @@ const getDecoderDetails = (decoder, videoProfiles, serviceStatuses) => {
 
 module.exports = async () => {
     try {
-        const [ipInputs, inputServices, decoderServices, videoProfiles, ipInterfaces, serviceStatuses] = await Promise.all([
+        const [ipInputs, inputServices, decoderServices, videoProfiles, ipInterfaces, serviceStatuses, alarms] = await Promise.all([
             mongoSingle.get("mpegIpInputs"),
             mongoSingle.get("mpegDecoderInputServices"),
             mongoSingle.get("mpegDecoderServices"),
             mongoSingle.get("mpegDecodeVideoProfiles"),
             mongoSingle.get("ipInterfaces"),
             mongoSingle.get("mpegDecoderServiceStatus"),
+            alarmsList(),
         ]);
         if (!Array.isArray(ipInputs)) {
             throw new Error("IP input data is unavailable");
@@ -166,6 +170,11 @@ module.exports = async () => {
 
             return [{
                 ...details,
+                alarms: alarms.filter((alarm) => [
+                    decoder.key,
+                    ...matchingInputs.map((input) => input.id),
+                    ...(Array.isArray(sources) ? sources.map((source) => source?.value) : []),
+                ].some((id) => typeof id === "string" && id && id === alarm.objectId)),
                 serviceNames: [...new Set([
                     ...matchingInputs.flatMap((input) => input.serviceNames),
                     ...getInternalServiceNames(decoder),

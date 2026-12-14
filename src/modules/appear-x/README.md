@@ -51,6 +51,12 @@ Output checks add and remove a temporary output when one input service, an IP ou
 | `protectedServices` | `[]`                                                                                                                | An array of service IDs which are disabled to prevent accidental changes |
 | `ignoredAlarms`     | `["Freeze","No input bitrate","No video detected","No audio detected","Video PID missing", "PID missing on input"]` | An array of alarms which are ignored                                     |
 
+Active alarms associated with a displayed encoder or decoder, including its related IP inputs or outputs,
+appear in that row's status column. Alarms for known services that are not displayed are hidden; chassis
+and unclassified alarms remain in the global notifications. The ignored-alarm setting applies to both.
+Without alarms, the status column shows green when the service's video, audio and alignment are healthy,
+and red otherwise, following the Appear service status display.
+
 ---
 
 ## Capabilities
