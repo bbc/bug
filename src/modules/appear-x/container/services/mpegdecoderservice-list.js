@@ -23,6 +23,7 @@ const getDecoderDetails = (decoder, videoProfiles, serviceStatuses) => {
         label: decoder.value.label,
         enabled: decoder.value.enabled,
         slot: decoder.value.slot,
+        port,
         connector,
         connectorIndex: getConnectorIndex(decoder, "destination"),
         slotPort: port && Number.isInteger(decoder.value.slot)

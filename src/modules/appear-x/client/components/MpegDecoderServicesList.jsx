@@ -1,5 +1,6 @@
 import BugApiSwitch from "@core/BugApiSwitch";
 import BugApiTable from "@core/BugApiTable";
+import BugDotSeparator from "@core/BugDotSeparator";
 import BugNoData from "@core/BugNoData";
 import BugTableLinkButton from "@core/BugTableLinkButton";
 import { useInterval } from "@hooks/Interval";
@@ -103,7 +104,13 @@ export default function MpegDecoderServicesList({ panelId }) {
                     noWrap: true,
                     align: "center",
                     title: "Slot/port",
-                    content: (item) => item.slotPort || "",
+                    content: (item) => (
+                        <>
+                            {item.slot}
+                            <BugDotSeparator sx={{ mx: 1 }} />
+                            {item.port}
+                        </>
+                    ),
                 },
                 {
                     title: "Bitrate",

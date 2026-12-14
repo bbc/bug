@@ -120,6 +120,7 @@ module.exports = async () => {
                 connectorIndex: connectorIndex,
                 inputServiceKey: inputServiceKey,
                 slot: es?.value?.slot,
+                port: connectorIndex === null ? sourceType : connector,
                 slotPort: connectorIndex === null
                     ? `${es?.value?.slot} | ${sourceType}`
                     : `${es?.value?.slot} | ${connector}`,

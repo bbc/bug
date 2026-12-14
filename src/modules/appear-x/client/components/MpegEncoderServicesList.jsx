@@ -1,6 +1,7 @@
 import BugApiSwitch from "@core/BugApiSwitch";
 import BugApiTable from "@core/BugApiTable";
 import { useBugCustomDialog } from "@core/BugCustomDialog";
+import BugDotSeparator from "@core/BugDotSeparator";
 import BugNoData from "@core/BugNoData";
 import { useBugRenameDialog } from "@core/BugRenameDialog";
 import BugTableLinkButton from "@core/BugTableLinkButton";
@@ -275,7 +276,13 @@ export default function EncoderServicesList({ panelId }) {
                     align: "center",
                     noWrap: true,
                     title: "Slot/port",
-                    content: (item) => item.slotPort,
+                    content: (item) => (
+                        <>
+                            {item.slot}
+                            <BugDotSeparator sx={{ mx: 1 }} />
+                            {item.port}
+                        </>
+                    ),
                 },
                 {
                     minWidth: "70px",
@@ -296,7 +303,7 @@ export default function EncoderServicesList({ panelId }) {
                     ),
                 },
                 {
-                    minWidth: "60px",
+                    minWidth: "90px",
                     noWrap: true,
                     hideWidth: 1210,
                     align: "center",
@@ -308,7 +315,7 @@ export default function EncoderServicesList({ panelId }) {
                                 disabled={item._protected}
                                 onClick={(event) => handleColorClicked(event, item)}
                             >
-                                {item?.videoProfile?.bitDepth} bit <br />
+                                {item?.videoProfile?.bitDepth} bit <BugDotSeparator />{" "}
                                 {item?.videoProfile?._chromaSampling}
                             </BugTableLinkButton>
                         </>
@@ -352,7 +359,8 @@ export default function EncoderServicesList({ panelId }) {
                     align: "center",
                     title: "Audio",
                     content: (item) =>
-                        item.enabled === true && item.audio && (
+                        item.enabled === true &&
+                        item.audio && (
                             <Box
                                 sx={{
                                     color:
