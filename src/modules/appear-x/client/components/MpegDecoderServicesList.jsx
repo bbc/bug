@@ -55,7 +55,7 @@ export default function MpegDecoderServicesList({ panelId }) {
             apiUrl={`/container/${panelId}/mpegdecoderservice`}
             refreshInterval={5000}
             rowHeight="68px"
-            noData={<BugNoData title="No IP inputs found" showConfigButton={false} />}
+            noData={<BugNoData title="No decoder services found" showConfigButton={false} />}
             columns={[
                 {
                     width: "112px",
@@ -82,9 +82,7 @@ export default function MpegDecoderServicesList({ panelId }) {
                     minWidth: "140px",
                     content: (item) => (
                         <>
-                            {item.outputs.map((output) => (
-                                <Box key={output.id}>{output.label || "Decoder output"}</Box>
-                            ))}
+                            <Box>{item.label || "Decoder output"}</Box>
                             {item.serviceNames.map((name) => (
                                 <Typography key={name} variant="body2" color="text.secondary">
                                     {name}
@@ -104,7 +102,7 @@ export default function MpegDecoderServicesList({ panelId }) {
                     width: "6rem",
                     noWrap: true,
                     title: "Slot/port",
-                    content: (item) => item.outputs.map((output) => <Box key={output.id}>{output.slotPort || ""}</Box>),
+                    content: (item) => item.slotPort || "",
                 },
                 {
                     title: "Bitrate",
@@ -113,13 +111,15 @@ export default function MpegDecoderServicesList({ panelId }) {
                     content: (item) =>
                         !item.addressesInternal && (
                             <>
-                                <LabelValueRows
-                                    rows={item.addresses.map((address, index) => ({
-                                        id: `${address.interfaceId}-${address.address}-${address.port}-${index}`,
-                                        label: address.interfaceName || "Unknown interface",
-                                        values: [getBitrateLabel(address.bitrate)],
-                                    }))}
-                                />
+                                {item.addresses.some((address) => getBitrateLabel(address.bitrate)) && (
+                                    <LabelValueRows
+                                        rows={item.addresses.map((address, index) => ({
+                                            id: `${address.interfaceId}-${address.address}-${address.port}-${index}`,
+                                            label: address.interfaceName || "Unknown interface",
+                                            values: [getBitrateLabel(address.bitrate)],
+                                        }))}
+                                    />
+                                )}
                                 {!item.addressesKnown && <Box>Unavailable</Box>}
                             </>
                         ),
@@ -128,44 +128,57 @@ export default function MpegDecoderServicesList({ panelId }) {
                     minWidth: "60px",
                     noWrap: true,
                     hideWidth: 1210,
+                    align: "center",
                     title: "Color",
-                    content: (item) =>
-                        item.outputs.map((output) => (
-                            <BugTableLinkButton
-                                key={output.id}
-                                // disabled={item._protected}
-                                // onClick={(event) => handleColorClicked(event, item)}
-                            >
-                                {output.videoProfile?.bitDepth} bit <br />
-                                {output.videoProfile?._chromaSampling}
-                            </BugTableLinkButton>
-                        )),
+                    content: (item) => (
+                        <BugTableLinkButton
+                            // disabled={item._protected}
+                            // onClick={(event) => handleColorClicked(event, item)}
+                        >
+                            {item.videoProfile?.bitDepth} bit <br />
+                            {item.videoProfile?._chromaSampling}
+                        </BugTableLinkButton>
+                    ),
                 },
                 {
                     minWidth: "100px",
                     noWrap: true,
                     hideWidth: 1090,
                     title: "Latency",
-                    content: (item) =>
-                        item.outputs.map((output) => (
-                            <Box key={output.id}>{getLatencyLabel(output.videoProfile?.latency)}</Box>
-                        )),
+                    align: "center",
+                    content: (item) => getLatencyLabel(item.videoProfile?.latency),
                 },
                 {
                     title: "Resolution",
-                    minWidth: "170px",
+                    minWidth: "130px",
                     noWrap: true,
                     hideWidth: 1090,
-                    content: (item) =>
-                        item.outputs.map((output) => <VideoResolution key={output.id} {...output.videoResolution} />),
+                    content: (item) => <VideoResolution {...item.videoResolution} />,
                 },
                 {
                     minWidth: "70px",
                     noWrap: true,
                     hideWidth: 1540,
                     title: "Codec",
+                    content: (item) => item.inputCodec,
+                },
+                {
+                    title: "Audio",
+                    minWidth: "80px",
+                    noWrap: true,
                     content: (item) =>
-                        item.outputs.map((output) => <Box key={output.id}>{output.inputCodec}</Box>),
+                        item.audio && (
+                            <Box
+                                sx={{
+                                    color:
+                                        item.audio.running !== null && item.audio.running !== item.audio.configured
+                                            ? "warning.main"
+                                            : "text.primary",
+                                }}
+                            >
+                                {item.audio.running ?? "Unavailable"} / {item.audio.configured}
+                            </Box>
+                        ),
                 },
                 {
                     title: "Input",
