@@ -48,11 +48,16 @@ module.exports = async ({ api, mongoSingle }) =>
             });
             await mongoSingle.set("mpegEncodeTestGeneratorProfiles", requireData(mpegEncodeTestGeneratorProfiles, "GetTestGeneratorProfiles"), 60);
 
+            const pollStartedAt = new Date();
             const mpegEncoderServices = await api.post({
                 path: "mmi/service_encoderpool/api/jsonrpc",
                 method: "Xger:2.65/coderService/GetCoderServices",
             });
-            await mongoSingle.set("mpegEncoderServices", requireData(mpegEncoderServices, "GetCoderServices"), 60);
+            const encoderServices = requireData(mpegEncoderServices, "GetCoderServices");
+            const lastUpdated = await mongoSingle.get("mpegEncoderServicesLastUpdated");
+            if (!lastUpdated || new Date(lastUpdated) < pollStartedAt) {
+                await mongoSingle.set("mpegEncoderServices", encoderServices, 60);
+            }
 
             const chassisInfo = await mongoSingle.get("chassisInfo");
             if (!Array.isArray(chassisInfo?.cards)) {

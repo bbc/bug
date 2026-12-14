@@ -5,6 +5,7 @@ import BugDotSeparator from "@core/BugDotSeparator";
 import BugNoData from "@core/BugNoData";
 import { useBugRenameDialog } from "@core/BugRenameDialog";
 import BugTableLinkButton from "@core/BugTableLinkButton";
+import { useApiPoller } from "@hooks/ApiPoller";
 import { useForceRefresh } from "@hooks/ForceRefresh";
 import { useInterval } from "@hooks/Interval";
 import CheckIcon from "@mui/icons-material/Check";
@@ -18,6 +19,7 @@ import { useAlert } from "@utils/Snackbar";
 import { useNavigate } from "react-router-dom";
 import BitrateDialog from "./BitrateDialog";
 import ColorDialog from "./ColorDialog";
+import ColorProfileDialog from "./ColorProfileDialog";
 import LabelValueRows from "./LabelValueRows";
 import LatencyDialog from "./LatencyDialog";
 import VideoResolution from "./VideoResolution";
@@ -28,6 +30,10 @@ export default function EncoderServicesList({ panelId }) {
     const { renameDialog } = useBugRenameDialog();
     const { customDialog } = useBugCustomDialog();
     const [forceRefresh, doForceRefresh] = useForceRefresh();
+    const colorProfiles = useApiPoller({
+        url: `/container/${panelId}/mpegencodeprofile/color`,
+        interval: 20000,
+    });
 
     useInterval(() => {
         doForceRefresh();
@@ -149,6 +155,24 @@ export default function EncoderServicesList({ panelId }) {
             sendAlert(`Failed to update color depth`, {
                 variant: "error",
             });
+        }
+    };
+
+    const handleColorProfileClicked = async (event, item) => {
+        event.stopPropagation();
+        const result = await customDialog({
+            dialog: <ColorProfileDialog item={item} profiles={colorProfiles.data} />,
+        });
+        if (result === false) return;
+        if (
+            await AxiosCommand(`/container/${panelId}/mpegencoderservice/setcolorprofile/${encodeURIComponent(item.id)}`, {
+                profileId: result,
+            })
+        ) {
+            sendAlert("Updated color profile", { broadcast: "true", variant: "success" });
+            doForceRefresh();
+        } else {
+            sendAlert("Failed to update color profile", { variant: "error" });
         }
     };
 
@@ -318,6 +342,16 @@ export default function EncoderServicesList({ panelId }) {
                                 {item?.videoProfile?.bitDepth} bit <BugDotSeparator />{" "}
                                 {item?.videoProfile?._chromaSampling}
                             </BugTableLinkButton>
+                            {item.colorProfileId && (
+                                <BugTableLinkButton
+                                    sx={{ textAlign: "center", marginInline: "auto" }}
+                                    disabled={item._protected || !colorProfiles.data?.length}
+                                    onClick={(event) => handleColorProfileClicked(event, item)}
+                                >
+                                    {colorProfiles.data?.find((profile) => profile.id === item.colorProfileId)?.label ||
+                                        "Color profile unavailable"}
+                                </BugTableLinkButton>
+                            )}
                         </>
                     ),
                 },

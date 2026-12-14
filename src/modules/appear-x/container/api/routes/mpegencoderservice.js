@@ -7,6 +7,7 @@ const mpegEncoderServiceList = require("@services/mpegencoderservice-list");
 const mpegEncoderServiceGet = require("@services/mpegencoderservice-get");
 const mpegEncoderServiceSave = require("@services/mpegencoderservice-save");
 const mpegEncoderServiceSetVideoProfile = require("@services/mpegencoderservice-setvideoprofile");
+const mpegEncoderServiceSetColorProfile = require("@services/mpegencoderservice-setcolorprofile");
 const mpegEncoderServiceStatusGet = require("@services/mpegencoderservicestatus-get");
 const asyncHandler = require("express-async-handler");
 
@@ -56,6 +57,17 @@ router.post(
     "/rename/:serviceId",
     asyncHandler(async (req, res) => {
         const result = await mpegEncoderServiceRename(req.params.serviceId, req.body?.serviceLabel);
+        res.json({
+            status: result ? "success" : "failure",
+            data: result,
+        });
+    })
+);
+
+router.post(
+    "/setcolorprofile/:serviceId",
+    asyncHandler(async (req, res) => {
+        const result = await mpegEncoderServiceSetColorProfile(req.params.serviceId, req.body?.profileId);
         res.json({
             status: result ? "success" : "failure",
             data: result,
