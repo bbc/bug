@@ -1,21 +1,12 @@
 import BugApiSwitch from "@core/BugApiSwitch";
 import BugApiTable from "@core/BugApiTable";
 import BugNoData from "@core/BugNoData";
+import BugTableLinkButton from "@core/BugTableLinkButton";
 import { useInterval } from "@hooks/Interval";
 import { Box, Typography } from "@mui/material";
 import { useState } from "react";
 import LabelValueRows from "./LabelValueRows";
 import VideoResolution from "./VideoResolution";
-
-const getColorDepth = (videoProfile) => {
-    if (!Number.isInteger(videoProfile?.bitDepth)) return "Unknown";
-
-    const sampling =
-        typeof videoProfile?.chromaSampling === "string" ? videoProfile.chromaSampling.split("_").pop() : null;
-    const chromaSampling = /^\d{3}$/.test(sampling || "") ? sampling.split("").join(":") : null;
-
-    return `${videoProfile.bitDepth} bit${chromaSampling ? ` / ${chromaSampling}` : ""}`;
-};
 
 const getLatencyLabel = (latency) => {
     switch (latency) {
@@ -116,12 +107,21 @@ export default function MpegDecoderServicesList({ panelId }) {
                     content: (item) => item.outputs.map((output) => <Box key={output.id}>{output.slotPort || ""}</Box>),
                 },
                 {
-                    minWidth: "120px",
+                    minWidth: "60px",
                     noWrap: true,
                     hideWidth: 1210,
-                    title: "Color Depth",
+                    title: "Color",
                     content: (item) =>
-                        item.outputs.map((output) => <Box key={output.id}>{getColorDepth(output.videoProfile)}</Box>),
+                        item.outputs.map((output) => (
+                            <BugTableLinkButton
+                                key={output.id}
+                                // disabled={item._protected}
+                                // onClick={(event) => handleColorClicked(event, item)}
+                            >
+                                {output.videoProfile?.bitDepth} bit <br />
+                                {output.videoProfile?._chromaSampling}
+                            </BugTableLinkButton>
+                        )),
                 },
                 {
                     minWidth: "100px",
@@ -138,9 +138,8 @@ export default function MpegDecoderServicesList({ panelId }) {
                     minWidth: "170px",
                     noWrap: true,
                     hideWidth: 1090,
-                    content: (item) => item.outputs.map((output) => (
-                        <VideoResolution key={output.id} {...output.videoResolution} />
-                    )),
+                    content: (item) =>
+                        item.outputs.map((output) => <VideoResolution key={output.id} {...output.videoResolution} />),
                 },
                 {
                     title: "Input",

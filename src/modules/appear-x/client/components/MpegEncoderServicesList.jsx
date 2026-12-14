@@ -293,17 +293,18 @@ export default function EncoderServicesList({ panelId }) {
                     ),
                 },
                 {
-                    minWidth: "120px",
+                    minWidth: "60px",
                     noWrap: true,
                     hideWidth: 1210,
-                    title: "Color Depth",
+                    title: "Color",
                     content: (item) => (
                         <>
                             <BugTableLinkButton
                                 disabled={item._protected}
                                 onClick={(event) => handleColorClicked(event, item)}
                             >
-                                {item?.videoProfile?.bitDepth} bit / {item?.videoProfile?._chromaSampling}
+                                {item?.videoProfile?.bitDepth} bit <br />
+                                {item?.videoProfile?._chromaSampling}
                             </BugTableLinkButton>
                         </>
                     ),

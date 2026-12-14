@@ -7,6 +7,7 @@ const getConnectorIndex = require("@utils/connectorindex-get");
 const ipOutputsFilter = require("@services/ipoutputs-filter");
 const chassisIpInterfaces = require("@services/chassis-ipinterfaces");
 const getVideoResolution = require("@utils/video-resolution");
+const getChromaSampling = require("@utils/chroma-sampling-format");
 const logger = require("@core/logger")(module);
 
 module.exports = async () => {
@@ -42,15 +43,6 @@ module.exports = async () => {
         logger.error(`Failed to get input services for encoder service list: ${error?.stack || error?.message || error}`);
         throw error;
     }
-
-    const getChromaSampling = (value) => {
-        try {
-            const chars = value.split("_")[1].split("");
-            return chars.join(":");
-        } catch {
-            return null;
-        }
-    };
 
     const filterVideoProfile = (videoProfileId) => {
         const profile = mpegEncodeVideoProfiles?.find((profile) => profile.id === videoProfileId);

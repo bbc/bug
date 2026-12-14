@@ -3,6 +3,7 @@
 const mongoSingle = require("@core/mongo-single");
 const getConnectorIndex = require("@utils/connectorindex-get");
 const getVideoResolution = require("@utils/video-resolution");
+const getChromaSampling = require("@utils/chroma-sampling-format");
 const logger = require("@core/logger")(module);
 
 const getDecoderOutput = (decoder, videoProfiles, serviceStatuses) => {
@@ -29,6 +30,7 @@ const getDecoderOutput = (decoder, videoProfiles, serviceStatuses) => {
         videoProfile: videoProfile ? {
             bitDepth: videoProfile.bitDepth,
             chromaSampling: videoProfile.resolution?.chromaSampling,
+            _chromaSampling: getChromaSampling(videoProfile.resolution?.chromaSampling),
             latency: videoProfile.latency,
         } : null,
     };
