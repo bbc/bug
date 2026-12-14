@@ -28,9 +28,6 @@
         ]
     },
     "devDependencies": {
-        "@testing-library/jest-dom": "^6.6.3",
-        "@testing-library/react": "^16.3.3",
-        "@testing-library/user-event": "^14.6.14",
         "@storybook/addon-essentials": "^8.6.19",
         "@storybook/addon-highlight": "^8.6.15",
         "@storybook/addon-interactions": "^8.6.19",
@@ -41,8 +38,11 @@
         "@storybook/react-vite": "^8.6.19",
         "@storybook/test": "^8.6.15",
         "@storybook/theming": "^8.6.15",
-        "storybook": "^8.6.19",
+        "@testing-library/jest-dom": "^6.6.3",
+        "@testing-library/react": "^16.3.3",
+        "@testing-library/user-event": "^14.6.14",
         "jsdom": "^26.1.0",
+        "storybook": "^8.6.19",
         "vitest": "^5.1.2"
     }
 }
