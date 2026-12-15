@@ -134,11 +134,15 @@ export default function MpegEncoderService({ codecdata, onChange, showAdvanced, 
                     name: "Test Enabled",
                     value: (
                         <Switch
-                            checked={codecdata?.testGeneratorProfile?.value?.enable}
-                            disabled={readOnly || !codecdata?.testGeneratorProfile}
+                            checked={codecdata?.encoderService?.value?.testGenerator?.value?.enable === true}
+                            disabled={
+                                readOnly ||
+                                !codecdata?.testGeneratorProfile ||
+                                typeof codecdata?.encoderService?.value?.testGenerator?.value?.enable !== "boolean"
+                            }
                             onChange={(event) =>
                                 updateOutput((codecdata) => {
-                                    codecdata.testGeneratorProfile.value.enable = event.target.checked;
+                                    codecdata.encoderService.value.testGenerator.value.enable = event.target.checked;
                                 })
                             }
                         />
