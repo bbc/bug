@@ -4,6 +4,7 @@ const express = require("express");
 const asyncHandler = require("express-async-handler");
 const mpegDecoderServiceList = require("@services/mpegdecoderservice-list");
 const mpegDecoderServiceSetEnabled = require("@services/mpegdecoderservice-setenabled");
+const mpegDecoderServiceRename = require("@services/mpegdecoderservice-rename");
 const router = express.Router();
 
 router.all(
@@ -22,6 +23,16 @@ router.get(
         res.json({
             status: "success",
             data: await mpegDecoderServiceSetEnabled(req.params.serviceId, req.params.action === "enable"),
+        });
+    })
+);
+
+router.post(
+    "/rename/:serviceId",
+    asyncHandler(async (req, res) => {
+        res.json({
+            status: "success",
+            data: await mpegDecoderServiceRename(req.params.serviceId, req.body?.serviceLabel),
         });
     })
 );

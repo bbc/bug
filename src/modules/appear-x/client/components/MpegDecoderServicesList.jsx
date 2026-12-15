@@ -2,6 +2,7 @@ import BugApiSwitch from "@core/BugApiSwitch";
 import BugApiTable from "@core/BugApiTable";
 import BugDotSeparator from "@core/BugDotSeparator";
 import BugNoData from "@core/BugNoData";
+import { useBugRenameDialog } from "@core/BugRenameDialog";
 import BugTableLinkButton from "@core/BugTableLinkButton";
 import { useForceRefresh } from "@hooks/ForceRefresh";
 import { useInterval } from "@hooks/Interval";
@@ -55,7 +56,38 @@ export default function MpegDecoderServicesList({ panelId }) {
     const [thumbnailTime, setThumbnailTime] = useState(Date.now);
     const [forceRefresh, doForceRefresh] = useForceRefresh();
     const sendAlert = useAlert();
+    const { renameDialog } = useBugRenameDialog();
     useInterval(() => setThumbnailTime(Date.now()), 5000);
+
+    const handleRenameClicked = async (event, item) => {
+        event.stopPropagation();
+        const result = await renameDialog({
+            title: "Edit service name",
+            defaultValue: item.label,
+            placeholder: "Decoder output",
+            confirmButtonText: "Rename",
+            allowBlank: false,
+            textFieldProps: { required: true },
+        });
+        if (result === false) return;
+        if (typeof result !== "string" || !result.trim()) {
+            sendAlert("Service name cannot be blank", { variant: "error" });
+            return;
+        }
+        if (await AxiosCommand(`/container/${panelId}/mpegdecoderservice/rename/${encodeURIComponent(item.id)}`, {
+            serviceLabel: result,
+        })) {
+            sendAlert(`Renamed service to ${result}`, {
+                broadcast: "true",
+                variant: "success",
+            });
+            doForceRefresh();
+        } else {
+            sendAlert(`Failed to rename service to ${result}`, {
+                variant: "error",
+            });
+        }
+    };
 
     const handleSwitchChanged = async (checked, item) => {
         const action = checked ? "enable" : "disable";
@@ -113,7 +145,11 @@ export default function MpegDecoderServicesList({ panelId }) {
                 {
                     title: "Name",
                     minWidth: "140px",
-                    content: (item) => <Box>{item.label || "Decoder output"}</Box>,
+                    content: (item) => (
+                        <BugTableLinkButton onClick={(event) => handleRenameClicked(event, item)}>
+                            {item.label || "Decoder output"}
+                        </BugTableLinkButton>
+                    ),
                 },
                 {
                     title: "Source",
