@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.0.11
+
+- 2026-12-15: Appear decoder controls (#429) ([c5db5b8](https://github.com/bbc/bug/commit/c5db5b82bc5747c3b6ea96ae0179154639597f83))
+
 ### version 1.0.10
 
 - 2026-12-15: improvements and more device tests (#420) ([0af13ca](https://github.com/bbc/bug/commit/0af13caa01539a37f126315b41f5cbc94f37a4e5))
