@@ -76,7 +76,7 @@ export default function MpegDecoderServicesList({ panelId }) {
                     title: "Status",
                     width: 60,
                     align: "center",
-                    content: (item) => <ServiceAlarms alarms={item.alarms} active={item.active} />,
+                    content: (item) => <ServiceAlarms alarms={item.alarms} active={item.active} enabled={item.enabled} />,
                 },
                 {
                     noPadding: true,

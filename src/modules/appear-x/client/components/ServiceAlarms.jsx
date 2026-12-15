@@ -3,18 +3,19 @@ import BugPowerIcon from "@core/BugPowerIcon";
 import { Box, IconButton, Popover, Tooltip } from "@mui/material";
 import { useState } from "react";
 
-export default function ServiceAlarms({ alarms, active }) {
+export default function ServiceAlarms({ alarms, active, enabled }) {
     const [anchor, setAnchor] = useState(null);
     if (!alarms?.length) {
+        const status = enabled === false ? "Disabled" : active ? "Healthy" : "Not healthy";
         return (
-            <Tooltip title={active ? "Healthy" : "Not healthy"}>
+            <Tooltip title={status}>
                 <Box
                     role="img"
-                    aria-label={active ? "Healthy" : "Not healthy"}
+                    aria-label={status}
                 >
                     <BugPowerIcon
-                        disabled={!active}
-                        sx={{ color: active ? "success.main" : "error.main", opacity: 1 }}
+                        disabled={enabled === false}
+                        activeColor={active ? "success.main" : "error.main"}
                     />
                 </Box>
             </Tooltip>
