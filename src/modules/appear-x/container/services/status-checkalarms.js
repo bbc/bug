@@ -34,6 +34,7 @@ module.exports = async (options) => {
                 if (!serviceIds.has(eachAlarm.objectId)) {
                     items.push(
                         new StatusItem({
+                            title: eachAlarm.name,
                             key: eachAlarm.objectId,
                             message: eachAlarm.message,
                             type: typeMaps[eachAlarm.severity],

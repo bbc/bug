@@ -4,7 +4,7 @@ import BugTextField from "@core/BugTextField";
 import { useApiPoller } from "@hooks/ApiPoller";
 import { Switch } from "@mui/material";
 
-export default function MpegEncoderService({ codecdata, onChange, showAdvanced, panelId, serviceId, readOnly }) {
+export default function MpegEncoderService({ codecdata, onChange, showAdvanced, panelId, readOnly }) {
     const videoProfiles = useApiPoller({
         url: `/container/${panelId}/mpegencodeprofile/video`,
         interval: 20000,
@@ -101,7 +101,6 @@ export default function MpegEncoderService({ codecdata, onChange, showAdvanced, 
                         ></BugSelect>
                     ),
                 },
-
                 {
                     name: "On Signal Loss",
                     value: (

@@ -65,6 +65,7 @@ export default function ServiceAlarms({ alarms, active }) {
                     <PanelStatus
                         statusItems={alarms.map((alarm) => ({
                             key: alarm.id,
+                            title: alarm.name,
                             message: alarm.message,
                             type: ["WARNING", "MAJOR", "CRITICAL"].includes(alarm.severity) ? "warning" : "info",
                         }))}
