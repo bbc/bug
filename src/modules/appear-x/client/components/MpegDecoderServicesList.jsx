@@ -4,7 +4,10 @@ import BugDotSeparator from "@core/BugDotSeparator";
 import BugNoData from "@core/BugNoData";
 import BugTableLinkButton from "@core/BugTableLinkButton";
 import { useInterval } from "@hooks/Interval";
+import { useForceRefresh } from "@hooks/ForceRefresh";
 import { Box, Typography } from "@mui/material";
+import AxiosCommand from "@utils/AxiosCommand";
+import { useAlert } from "@utils/Snackbar";
 import { useState } from "react";
 import LabelValueRows from "./LabelValueRows";
 import ServiceAlarms from "./ServiceAlarms";
@@ -50,12 +53,25 @@ function DecoderThumbnail({ panelId, thumbnail, thumbnailTime }) {
 
 export default function MpegDecoderServicesList({ panelId }) {
     const [thumbnailTime, setThumbnailTime] = useState(Date.now);
+    const [forceRefresh, doForceRefresh] = useForceRefresh();
+    const sendAlert = useAlert();
     useInterval(() => setThumbnailTime(Date.now()), 5000);
+
+    const handleSwitchChanged = async (checked, item) => {
+        const action = checked ? "enable" : "disable";
+        if (await AxiosCommand(`/container/${panelId}/mpegdecoderservice/${action}/${encodeURIComponent(item.id)}`)) {
+            sendAlert(`${checked ? "Enabled" : "Disabled"} decoder: ${item.label || "Decoder output"}`, { variant: "success" });
+            doForceRefresh();
+        } else {
+            sendAlert(`Failed to ${action} decoder: ${item.label || "Decoder output"}`, { variant: "error" });
+        }
+    };
 
     return (
         <BugApiTable
             apiUrl={`/container/${panelId}/mpegdecoderservice`}
             refreshInterval={5000}
+            forceRefresh={forceRefresh}
             rowHeight="68px"
             noData={<BugNoData title="No decoder services found" showConfigButton={false} />}
             columns={[
@@ -82,7 +98,12 @@ export default function MpegDecoderServicesList({ panelId }) {
                     noPadding: true,
                     width: 70,
                     content: (item) => (
-                        <BugApiSwitch checked={item.enabled === true} disabled onChange={() => undefined} />
+                        <BugApiSwitch
+                            checked={item.enabled === true}
+                            disabled={typeof item.enabled !== "boolean"}
+                            onChange={(checked) => handleSwitchChanged(checked, item)}
+                            title="Controls the decoder, not its IP input"
+                        />
                     ),
                 },
                 {
