@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.115
+
+- 2026-12-15: improvements and more device tests (#420) ([0af13ca](https://github.com/bbc/bug/commit/0af13caa01539a37f126315b41f5cbc94f37a4e5))
+
 ### version 3.1.114
 
 - 2026-12-15: Bump the dependencies group with 5 updates (#426) ([300a650](https://github.com/bbc/bug/commit/300a650b749bc860e6325487e7ee54fd3b462595))
