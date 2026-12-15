@@ -1,11 +1,19 @@
 import BugApiSwitch from "@core/BugApiSwitch";
 import BugApiTable from "@core/BugApiTable";
+import { useBugCustomDialog } from "@core/BugCustomDialog";
 import BugDotSeparator from "@core/BugDotSeparator";
 import BugNoData from "@core/BugNoData";
+import { useBugRenameDialog } from "@core/BugRenameDialog";
 import BugTableLinkButton from "@core/BugTableLinkButton";
+import { useApiPoller } from "@hooks/ApiPoller";
+import { useForceRefresh } from "@hooks/ForceRefresh";
 import { useInterval } from "@hooks/Interval";
 import { Box, Typography } from "@mui/material";
+import AxiosCommand from "@utils/AxiosCommand";
+import { useAlert } from "@utils/Snackbar";
 import { useState } from "react";
+import ColorProfileDialog from "./ColorProfileDialog";
+import DecoderLatencyDialog from "./DecoderLatencyDialog";
 import LabelValueRows from "./LabelValueRows";
 import ServiceAlarms from "./ServiceAlarms";
 import VideoResolution from "./VideoResolution";
@@ -50,12 +58,101 @@ function DecoderThumbnail({ panelId, thumbnail, thumbnailTime }) {
 
 export default function MpegDecoderServicesList({ panelId }) {
     const [thumbnailTime, setThumbnailTime] = useState(Date.now);
+    const [forceRefresh, doForceRefresh] = useForceRefresh();
+    const sendAlert = useAlert();
+    const { renameDialog } = useBugRenameDialog();
+    const { customDialog } = useBugCustomDialog();
+    const colorProfiles = useApiPoller({
+        url: `/container/${panelId}/mpegdecoderservice/colorprofiles`,
+        interval: 20000,
+    });
     useInterval(() => setThumbnailTime(Date.now()), 5000);
+
+    const handleRenameClicked = async (event, item) => {
+        event.stopPropagation();
+        const result = await renameDialog({
+            title: "Edit service name",
+            defaultValue: item.label,
+            placeholder: "Decoder output",
+            confirmButtonText: "Rename",
+            allowBlank: false,
+            textFieldProps: { required: true },
+        });
+        if (result === false) return;
+        if (typeof result !== "string" || !result.trim()) {
+            sendAlert("Service name cannot be blank", { variant: "error" });
+            return;
+        }
+        if (
+            await AxiosCommand(`/container/${panelId}/mpegdecoderservice/rename/${encodeURIComponent(item.id)}`, {
+                serviceLabel: result,
+            })
+        ) {
+            sendAlert(`Renamed service to ${result}`, {
+                broadcast: "true",
+                variant: "success",
+            });
+            doForceRefresh();
+        } else {
+            sendAlert(`Failed to rename service to ${result}`, {
+                variant: "error",
+            });
+        }
+    };
+
+    const handleSwitchChanged = async (checked, item) => {
+        const action = checked ? "enable" : "disable";
+        if (await AxiosCommand(`/container/${panelId}/mpegdecoderservice/${action}/${encodeURIComponent(item.id)}`)) {
+            sendAlert(`${checked ? "Enabled" : "Disabled"} decoder: ${item.label || "Decoder output"}`, {
+                variant: "success",
+            });
+            doForceRefresh();
+        } else {
+            sendAlert(`Failed to ${action} decoder: ${item.label || "Decoder output"}`, { variant: "error" });
+        }
+    };
+
+    const handleColorProfileClicked = async (event, item) => {
+        event.stopPropagation();
+        const result = await customDialog({ dialog: <ColorProfileDialog item={item} profiles={colorProfiles.data} /> });
+        if (result === false) return;
+        if (
+            await AxiosCommand(
+                `/container/${panelId}/mpegdecoderservice/setcolorprofile/${encodeURIComponent(item.id)}`,
+                {
+                    profileId: result,
+                }
+            )
+        ) {
+            sendAlert("Updated color profile", { broadcast: "true", variant: "success" });
+            doForceRefresh();
+        } else {
+            sendAlert("Failed to update color profile", { variant: "error" });
+        }
+    };
+
+    const handleLatencyClicked = async (event, item) => {
+        event.stopPropagation();
+        const result = await customDialog({ dialog: <DecoderLatencyDialog item={item} /> });
+        if (result === false) return;
+        if (
+            await AxiosCommand(`/container/${panelId}/mpegdecoderservice/setlatency/${encodeURIComponent(item.id)}`, {
+                profileId: item.videoProfileId,
+                latency: result,
+            })
+        ) {
+            sendAlert("Updated latency", { broadcast: "true", variant: "success" });
+            doForceRefresh();
+        } else {
+            sendAlert("Failed to update latency", { variant: "error" });
+        }
+    };
 
     return (
         <BugApiTable
             apiUrl={`/container/${panelId}/mpegdecoderservice`}
             refreshInterval={5000}
+            forceRefresh={forceRefresh}
             rowHeight="68px"
             noData={<BugNoData title="No decoder services found" showConfigButton={false} />}
             columns={[
@@ -76,31 +173,46 @@ export default function MpegDecoderServicesList({ panelId }) {
                     title: "Status",
                     width: 60,
                     align: "center",
-                    content: (item) => <ServiceAlarms alarms={item.alarms} active={item.active} />,
+                    content: (item) => (
+                        <ServiceAlarms alarms={item.alarms} active={item.active} enabled={item.enabled} />
+                    ),
                 },
                 {
                     noPadding: true,
                     width: 70,
                     content: (item) => (
-                        <BugApiSwitch checked={item.enabled === true} disabled onChange={() => undefined} />
+                        <BugApiSwitch
+                            checked={item.enabled === true}
+                            disabled={typeof item.enabled !== "boolean"}
+                            onChange={(checked) => handleSwitchChanged(checked, item)}
+                            title="Controls the decoder, not its IP input"
+                        />
                     ),
                 },
                 {
                     title: "Name",
                     minWidth: "140px",
                     content: (item) => (
+                        <BugTableLinkButton onClick={(event) => handleRenameClicked(event, item)}>
+                            {item.label || "Decoder output"}
+                        </BugTableLinkButton>
+                    ),
+                },
+                {
+                    title: "Source",
+                    minWidth: "140px",
+                    content: (item) => (
                         <>
-                            <Box>{item.label || "Decoder output"}</Box>
-                            {item.serviceNames.map((name) => (
-                                <Typography key={name} variant="body2" color="text.secondary">
-                                    {name}
-                                </Typography>
+                            {item.sources.map((source) => (
+                                <Box key={JSON.stringify([source.name, source.parentName])}>
+                                    {source.name && <Box>{source.name}</Box>}
+                                    {source.parentName && (
+                                        <Typography variant="body2" color="text.secondary">
+                                            {source.parentName}
+                                        </Typography>
+                                    )}
+                                </Box>
                             ))}
-                            {item.autoFirst && (
-                                <Typography variant="body2" color="text.secondary">
-                                    Auto First
-                                </Typography>
-                            )}
                         </>
                     ),
                 },
@@ -121,7 +233,8 @@ export default function MpegDecoderServicesList({ panelId }) {
                 },
                 {
                     title: "Bitrate",
-                    minWidth: "80px",
+                    minWidth: "120px",
+                    width: "120px",
                     noWrap: true,
                     content: (item) =>
                         !item.addressesInternal && (
@@ -140,21 +253,37 @@ export default function MpegDecoderServicesList({ panelId }) {
                         ),
                 },
                 {
-                    minWidth: "60px",
+                    minWidth: "110px",
                     noWrap: true,
                     hideWidth: 1210,
                     align: "center",
                     title: "Color",
-                    content: (item) => (
-                        <BugTableLinkButton
-                            sx={{ textAlign: "center", marginInline: "auto" }}
-                            // disabled={item._protected}
-                            // onClick={(event) => handleColorClicked(event, item)}
-                        >
-                            {item.videoProfile?.bitDepth} bit <br />
-                            {item.videoProfile?._chromaSampling}
-                        </BugTableLinkButton>
-                    ),
+                    content: (item) => {
+                        const profileLabel =
+                            item.colorProfileId &&
+                            colorProfiles.status === "success" &&
+                            colorProfiles.data?.find((profile) => profile.id === item.colorProfileId)?.label;
+                        return (
+                            <>
+                                <Box sx={{ color: item.videoColor ? "text.primary" : "text.secondary" }}>
+                                    {item.videoColor || "Unavailable"}
+                                </Box>
+                                <BugTableLinkButton
+                                    sx={{
+                                        textAlign: "center",
+                                        marginInline: "auto",
+                                        color: profileLabel ? "text.primary" : "text.secondary",
+                                    }}
+                                    disabled={colorProfiles.status !== "success" || !colorProfiles.data?.length}
+                                    onClick={(event) => handleColorProfileClicked(event, item)}
+                                >
+                                    {item.colorProfileId
+                                        ? profileLabel || "Color profile unavailable"
+                                        : "No color profile"}
+                                </BugTableLinkButton>
+                            </>
+                        );
+                    },
                 },
                 {
                     minWidth: "100px",
@@ -162,11 +291,20 @@ export default function MpegDecoderServicesList({ panelId }) {
                     hideWidth: 1090,
                     title: "Latency",
                     align: "center",
-                    content: (item) => getLatencyLabel(item.videoProfile?.latency),
+                    content: (item) => (
+                        <BugTableLinkButton
+                            sx={{ textAlign: "center", marginInline: "auto" }}
+                            disabled={!item.videoProfile?.canSetLatency}
+                            onClick={(event) => handleLatencyClicked(event, item)}
+                        >
+                            {getLatencyLabel(item.videoProfile?.latency)}
+                        </BugTableLinkButton>
+                    ),
                 },
                 {
                     title: "Resolution",
-                    minWidth: "130px",
+                    minWidth: "140px",
+                    width: "140px",
                     noWrap: true,
                     hideWidth: 1090,
                     content: (item) => <VideoResolution {...item.videoResolution} />,

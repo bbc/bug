@@ -1,18 +1,10 @@
 import BugColorPicker from "@core/BugColorPicker";
 import BugDetailsCard from "@core/BugDetailsCard";
 import BugSelect from "@core/BugSelect";
-import { Switch } from "@mui/material";
+import { Alert, Switch } from "@mui/material";
 import rgbHex from "rgb-hex";
 
 export default function MpegEncoderTest({ codecdata, onChange, showAdvanced, panelId, serviceId, readOnly }) {
-    const hexColor = codecdata?.testGeneratorProfile
-        ? rgbHex(
-              codecdata?.testGeneratorProfile?.value?.testGenVariant?.testGenerator?.box?.color?.red,
-              codecdata?.testGeneratorProfile?.value?.testGenVariant?.testGenerator?.box?.color?.green,
-              codecdata?.testGeneratorProfile?.value?.testGenVariant?.testGenerator?.box?.color?.blue
-          )
-        : null;
-
     const updateOutput = (callback) => {
         if (readOnly) return;
         const clonedCodecData = { ...codecdata };
@@ -20,7 +12,17 @@ export default function MpegEncoderTest({ codecdata, onChange, showAdvanced, pan
         onChange(clonedCodecData);
     };
 
-    return codecdata?.testGeneratorProfile?.value?.enable ? (
+    if (!codecdata?.encoderService?.value?.testGenerator?.value?.enable || !codecdata?.testGeneratorProfile) {
+        return null;
+    }
+
+    const testGenerator = codecdata.testGeneratorProfile.value?.testGenVariant?.testGenerator;
+    if (!testGenerator) {
+        return <Alert severity="info">Manage this test generator profile in the Appear UI.</Alert>;
+    }
+    const hexColor = rgbHex(testGenerator.box?.color?.red, testGenerator.box?.color?.green, testGenerator.box?.color?.blue);
+
+    return (
         <BugDetailsCard
             title={`Test Generator: ${codecdata?.testGeneratorProfile.value.label}`}
             width="10rem"
@@ -152,5 +154,5 @@ export default function MpegEncoderTest({ codecdata, onChange, showAdvanced, pan
                 },
             ]}
         />
-    ) : null;
+    );
 }

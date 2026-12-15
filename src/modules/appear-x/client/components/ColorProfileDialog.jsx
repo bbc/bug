@@ -3,10 +3,14 @@ import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/
 import { useState } from "react";
 
 export default function ColorProfileDialog({ open, item, profiles, onDismiss, onConfirm }) {
-    const [profileId, setProfileId] = useState(item.colorProfileId);
+    const [profileId, setProfileId] = useState(item.colorProfileId || "");
     const options = profiles.some((profile) => profile.id === item.colorProfileId)
         ? profiles
-        : [{ id: item.colorProfileId, label: "Current profile unavailable", disabled: true }, ...profiles];
+        : [{
+            id: item.colorProfileId || "",
+            label: item.colorProfileId ? "Current profile unavailable" : "No color profile",
+            disabled: true,
+        }, ...profiles];
 
     return (
         <Dialog maxWidth="sm" open={open} onClose={onDismiss}>
