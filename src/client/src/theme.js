@@ -1,5 +1,6 @@
 import { alpha } from "@mui/material";
 import { createTheme } from "@mui/material/styles";
+
 const defaultTheme = createTheme();
 const selectedFont = "Inter";
 

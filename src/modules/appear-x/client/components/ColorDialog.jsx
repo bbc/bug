@@ -14,7 +14,7 @@ export default function ColorDialog({ open, item, onDismiss, onConfirm }) {
         <Dialog maxWidth="sm" open={open} onClose={onDismiss}>
             <DialogTitle>Color Depth: {item?.videoProfile?.label}</DialogTitle>
             <DialogContent>
-                <Grid container spacing={4} sx={{ width: "24rem", marginTop: "-22px" }}>
+                <Grid container spacing={4} sx={{ width: "24rem", marginTop: "12px" }}>
                     <Grid size={{ xs: 12 }}>
                         <BugSelect
                             label="Bit Depth"

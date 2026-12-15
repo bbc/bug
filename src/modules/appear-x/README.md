@@ -12,14 +12,14 @@ The Appear UI can be fiddly to use, and difficult to adjust quickly. With this m
 
 Appear maintains backwards compatibility between API versions. Ensure your device provides at least the following API package versions:
 
-| Package | Minimum version |
-| ------- | --------------- |
-| Xger (H.264/H.265 encoding) | 2.65 |
-| hipTsEnc | 1.14 |
-| hipTsDec | 1.10 |
-| ipGateway | 1.56 |
-| mmi | 5.1 |
-| sdi | 1.28 |
+| Package                     | Minimum version |
+| --------------------------- | --------------- |
+| Xger (H.264/H.265 encoding) | 2.65            |
+| hipTsEnc                    | 1.14            |
+| hipTsDec                    | 1.10            |
+| ipGateway                   | 1.56            |
+| mmi                         | 5.1             |
+| sdi                         | 1.28            |
 
 These are API package versions, not firmware version numbers. Device tests do not establish full compatibility; see their limitations below.
 
@@ -29,7 +29,11 @@ Run `npm run test:device -- appear-x` and enter the device address, username and
 
 These read-only checks request chassis information, chassis settings and active alarms using MMI 5.1; IP interfaces and outputs using ipGateway 1.56; and encoder profiles, services and status using Xger 2.65. They also request board 4.0 input services using the worker's existing board endpoint, which has not yet been verified on a device.
 
-The tests exercise the chassis, alarm, encoder-status and encoder workers and their consumers with device data. They report which input and matched output variants were exercised; variants absent from the chassis are not tested. Encoder edit and save services use mocked writes and persistence, including read-only output protection checks when applicable; those checks deliberately log expected save errors. Device write payloads and UI interactions are not tested. Session refresh is not tested. Passing checks do not prove full BUG compatibility.
+The tests exercise the chassis, alarm, encoder-status and encoder workers and their consumers with device data. Jest reports individual checks and skips variants absent from the chassis. Encoder edit and save checks use mocked writes and persistence, including read-only output protection checks when applicable; those checks deliberately log expected save errors. UI interactions and session refresh are not tested. Passing checks do not prove full BUG compatibility.
+
+The optional write checks use an existing SDI encoder service with valid video. They temporarily change its name, enabled state, video and colour profiles when alternatives are available, and available signal-loss settings. They also test video profile settings and the minimum and maximum permitted CBR bitrates. Audio checks add and remove a temporary audio entry, testing the source codecs, embedded channel pairs, Dolby E programs and available audio profiles exposed by BUG. Audio checks are skipped when the service cannot safely add an entry; encoding options require an audio profile. Each change is read back, then the tests attempt to restore and verify the original value. The current write check is shown as it starts; Jest reports individual results after the write suite finishes. Signal-loss checks verify configuration only; they do not simulate loss of video. Changes to a shared video profile affect every service using it, and these writes can interrupt video and audio; do not choose a service that cannot safely be changed. If the test is interrupted or the device becomes unavailable, restoration cannot be guaranteed: check the service and restore its original settings manually. Do not edit the selected service or its video profile concurrently.
+
+Output checks add and remove a temporary output when one input service, an IP output card and a D1 interface are available. They exercise UDP, RTP, selected FEC combinations, single and cloned outputs, available interfaces, and numeric limits. The output is briefly enabled to `127.0.0.1:6000`; the device may reject this loopback address or send traffic. If interrupted or removal fails, check and remove the temporary output manually. Do not edit it concurrently.
 
 ## Configuration
 
@@ -46,6 +50,12 @@ The tests exercise the chassis, alarm, encoder-status and encoder workers and th
 | `password`          | `""`                                                                                                                | Password for the user                                                    |
 | `protectedServices` | `[]`                                                                                                                | An array of service IDs which are disabled to prevent accidental changes |
 | `ignoredAlarms`     | `["Freeze","No input bitrate","No video detected","No audio detected","Video PID missing", "PID missing on input"]` | An array of alarms which are ignored                                     |
+
+Active alarms associated with a displayed encoder or decoder, including its related IP inputs or outputs,
+appear in that row's status column. Alarms for known services that are not displayed are hidden; chassis
+and unclassified alarms remain in the global notifications. The ignored-alarm setting applies to both.
+Without alarms, the status column shows green when the service's video, audio and alignment are healthy,
+and red otherwise, following the Appear service status display.
 
 ---
 
@@ -65,17 +75,26 @@ This module follows BUG’s standard capabilities model. For more information, s
 - we recommend adding a specific 'BUG' user with write (but not admin) privileges
 - BUG assumes that you have a separate video profile defined for each encode and decode service. Sharing them between services will get confusing ...
 - CBR video bitrate can be changed in BUG. CVBR average bitrate is displayed, but bitrate changes must be made in the Appear UI.
+- Encoder and decoder slot and port are separated by a secondary-coloured dot. Encoder output addresses are shown beside aligned, bold blue chassis interface names, with IP addresses and ports aligned in separate columns.
+- In the encoder list, select the colour profile beneath the colour depth to change the profile assigned to that service. Profiles must already exist on the device.
+- Encoder and decoder Resolution columns show detected input and output video formats beside blue input/output arrow icons. Encoders show a short input mode such as `1080i25` and full output resolution such as `1920x1080i25`; decoders show full input resolution and a short output mode. Interlaced rates are frames per second, not fields per second. If neither format is available, the cell is blank, including the icons. If only one format is available, the other displays `Unavailable`. Configured profiles, including Follow Input settings, are not used as a fallback.
 - Video bitrate limits depend on the profile's codec, resolution, scan, latency, GOP and HEVC tier. Unsupported configurations must be adjusted in the Appear UI. Changing format or latency may require adjusting bitrate before saving; BUG does not silently change it.
 - Hardware capabilities cannot yet be reliably determined. Full UHD support is planned for the future; select new UHD formats and UHD frame rates in the Appear UI. Existing UHD formats remain visible in BUG. Other video options may be rejected by the device if the hardware does not support them.
 - Protecting a service makes its BUG controls read-only. This is a UI safeguard only; API requests and the Appear UI can still change it.
-- BUG adds audio as PCM passthrough using an unused SDI channel pair. Selecting an encoding source requires an audio profile; BUG uses the current profile or the first available one.
+- BUG adds audio as PCM passthrough using an unused SDI channel pair and a PID distinct from the service's video, PCR, PMT and audio PIDs. If these PIDs are unavailable, add audio in the Appear UI. Selecting an encoding source requires an audio profile; BUG uses the current profile or the first available one.
 - BUG edits standard SDI audio pairs at normal or low latency. Custom mappings, backup audio, IP audio and other unsupported configurations are read-only; manage them in the Appear UI. Available codec and profile combinations also depend on device hardware.
-- Configure and select each service's test generator profile in the Appear UI before using its test generator controls in BUG. BUG cannot change or clear the selected test generator profile.
+- Configure and select each service's test generator profile in the Appear UI before using its test generator controls or selecting Test Generator for signal loss in BUG. BUG cannot change or clear the selected test generator profile.
 - Pending encoder edits are discarded when the worker restarts. BUG does not detect conflicting changes made in the Appear UI before saving.
+- The MPEG Decoders tab shows one row per valid SDI decoder service, including internal sources and decoders whose IP input cannot be identified. Name, enabled state, slot/port, video and audio details, and thumbnail belong to that decoder. Decoders sharing an IP input have separate rows with the same input addresses and bitrates. Codec shows the detected incoming stream codec and is blank without valid input video status; it does not fall back to the output profile. Color depth and latency come from the decoder's video profile. The Input and Bitrate columns use aligned, bold blue chassis interface names. Bitrates are measured rates to two decimal places in Mb/s or Gb/s, including separate A/B rates for seamless inputs. Bitrate interface labels are hidden when all configured paths have zero or unavailable rates. If any path has a displayed rate, all configured path labels remain visible, with zero or unavailable rates left blank. Input address labels are unaffected. Internal coder-output sources display `Internal` instead of an address and show their service name, with no IP bitrate; Auto First selections are labelled. It is read-only; discovered service names are not necessarily the services selected by a decoder. Thumbnails are shown for enabled decoders where available.
+- Decoder Audio shows `working / configured` audio entries, matching Appear's status count, with warning colouring when the counts differ. An entry is working when it has no encode or decode failure. Stereo counts as one entry; configured backups count separately. This is not a count of individual channels or unselected incoming audio streams. Missing service status displays `Unavailable` instead of a working count.
+- Encoder Audio uses the same `working / configured` audio-entry counts, with warning colouring only when configured exceeds working. Counts are hidden for disabled encoders. Like Appear's UI, it uses encode/decode failure flags, not active embedded SDI channel counts; it does not guarantee every selected SDI channel is present.
 
 ## Status Checks
 
-The status endpoint checks for fresh chassis data and a worker heartbeat. The worker refreshes its Appear X API session every 5 seconds and records a heartbeat after a successful refresh. If no successful heartbeat is recorded for 15 seconds, the module reports a critical status.
+The status endpoint checks for fresh chassis data and a connection heartbeat. The worker refreshes its Appear X API session every 5 seconds and records a heartbeat after a successful refresh. If no successful heartbeat is recorded for 15 seconds, the module reports a critical status.
+
+For chassis with MPEG encoders, the module also reports a critical status if no complete encoder data poll has succeeded in 60 seconds. This check is separate from the connection heartbeat.
+Encoder configuration is polled every 15 seconds, so changes made in the Appear UI may take longer to appear in BUG.
 
 ---
 
@@ -90,5 +109,5 @@ The status endpoint checks for fresh chassis data and a worker heartbeat. The wo
 - This module is still in development.
 - BUG can add outputs only when an encoder has exactly one input service. Multi-service, redundant-source, non-DVB mapping and unsupported transport configurations are read-only; manage them in the Appear UI.
 - Output discovery uses the SDI connector's input service and only shows outputs referencing its discovered source IDs. Other outputs may exist. For other inputs, or when that input service is unavailable, BUG cannot list or change associated outputs; manage them in the Appear UI. SDI thumbnails and input status are not available for other inputs.
-- The plan is to add MPEG decode, JPEG-XS encode and JPEG-XS decode in the future.
+- MPEG decoder status and controls are not yet available. Paired-output thumbnails use the first connector and need verification with live video. JPEG-XS encode and decode are planned for the future.
 - The API is very fussy. Some specific combinations of settings can cause unpredictable results. Please report any issues via Github.

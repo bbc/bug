@@ -1,5 +1,3 @@
-"use strict";
-
 require("module-alias/register");
 
 jest.mock("@core/mongo-single", () => ({ get: jest.fn(), set: jest.fn() }));
@@ -14,6 +12,7 @@ const mongoSingle = require("@core/mongo-single");
 
 const host = process.env.APPEAR_X_TEST_HOST;
 const token = process.env.APPEAR_X_TEST_TOKEN;
+const discovery = JSON.parse(process.env.APPEAR_X_TEST_DISCOVERY);
 delete process.env.APPEAR_X_TEST_HOST;
 delete process.env.APPEAR_X_TEST_TOKEN;
 if (!host || !token) throw new Error("Device test session is unavailable.");
@@ -29,15 +28,16 @@ async function read(path, method) {
     }
 }
 
-test("reads chassis data for its consumers", async () => {
-    const stored = new Map();
+const stored = new Map();
+let chassisInfo;
+let chassisSettings;
+const interfaces = [];
+const queriedSlots = [];
+
+beforeAll(async () => {
     mongoSingle.set.mockImplementation(async (key, value) => stored.set(key, value));
     mongoSingle.get.mockImplementation(async (key) => stored.get(key));
 
-    let chassisInfo;
-    let chassisSettings;
-    const interfaces = [];
-    const queriedSlots = [];
     await chassisTask({
         api: {
             runTaskExclusive: (task) => task(),
@@ -78,7 +78,9 @@ test("reads chassis data for its consumers", async () => {
         },
         mongoSingle,
     });
+}, 120000);
 
+test("polls chassis data and caches its card and interface results", () => {
     expect(chassisInfo).toBeDefined();
     expect(chassisSettings).toBeDefined();
     expect(stored.get("chassisInfo") === chassisInfo.data).toBe(true);
@@ -94,10 +96,16 @@ test("reads chassis data for its consumers", async () => {
     );
     expect(queriedSlots).toEqual(ipCards.map((card) => card.value.slot));
 
+});
+
+test("maps chassis features and reports a healthy chassis cache", async () => {
     const expectedFeatures = [...new Set(chassisInfo.data.cards.flatMap((card) => card.value.features))];
     expect(await chassisFeatures()).toEqual(expectedFeatures);
     expect(await statusCheckMongoSingle({ collectionName: "chassisInfo" })).toEqual([]);
+});
 
+(discovery.interfaces ? test : test.skip)("maps IP interface fields", async () => {
+    expect(interfaces.length).toBeGreaterThan(0);
     const mappedInterfaces = await chassisIpInterfaces();
     expect(mappedInterfaces).toHaveLength(interfaces.length);
     for (const [index, entry] of interfaces.entries()) {
@@ -108,17 +116,13 @@ test("reads chassis data for its consumers", async () => {
         expect(mapped.isManagementActive === entry.value.isManagementActive).toBe(true);
         expect(mapped.ipv4address === entry.value.ipv4.ipAddress).toBe(true);
     }
+});
 
+test("finds IP output cards for encoder consumers", async () => {
     stored.set("mpegEncoderServices", []);
     const encoder = await encoderServiceGet("device-test", false);
     const outputSlots = chassisInfo.data.cards
         .filter((card) => card.value.features.includes("ipoutput"))
         .map((card) => card.value.slot);
     expect(encoder.ipOutputCards).toEqual(outputSlots);
-
-    console.log(
-        `chassis cards: ${chassisInfo.data.cards.length}, IP-capable cards: ${ipCards.length}, interfaces: ${interfaces.length}` +
-        `${ipCards.length === 0 ? "; IP interfaces not exercised" : ""}` +
-        `${interfaces.length === 0 && ipCards.length > 0 ? "; interface fields not exercised" : ""}`
-    );
-}, 120000);
+});

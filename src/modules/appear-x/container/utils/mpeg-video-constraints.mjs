@@ -107,7 +107,7 @@ export function setLatency(profile, latency) {
         : 0;
     profile.gop.size = latency === "NORMAL" ? (profile.codec === "HEVC" ? profile.gop.maxBframes * 8 : 15) : 64;
     profile.gop.ldb = false;
-    profile.gop.hierarchical = true;
+    profile.gop.hierarchical = profile.codec === "HEVC";
     if (latency === "ULL") {
         profile.gop.gopMode = "Static";
         profile.gop.idrOnSceneChange = {};

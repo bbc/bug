@@ -5,7 +5,7 @@ import BugScrollbars from "@core/BugScrollbars";
 import { faBug } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { AppBar, Box, Drawer, IconButton, Typography } from "@mui/material";
-import { styled } from "@mui/material/styles";
+import { alpha, styled } from "@mui/material/styles";
 import MuiToolbar from "@mui/material/Toolbar";
 import { useSelector } from "react-redux";
 import { useLocation } from "react-router-dom";
@@ -56,7 +56,8 @@ const NavDesktop = (props) => {
                     zIndex: 1201,
                     "& .MuiToolbar-root .MuiButton-outlinedPrimary": {
                         color: "inherit",
-                        borderColor: "currentColor",
+                        borderColor: (theme) =>
+                            theme.palette.mode === "dark" ? alpha(theme.palette.text.primary, 0.3) : "currentColor",
                     },
                     "& .MuiToolbar-root .MuiButton-containedPrimary": {
                         color: "inherit",

@@ -73,25 +73,44 @@ export default function MpegEncoder({ panelId, serviceId }) {
             return;
         }
         const components = service.audios.flatMap((audio) => [audio.main, audio.backup?.value].filter(Boolean));
-        if (components.some((component) =>
-            !Number.isInteger(component.uid) ||
-            !Number.isInteger(component.destination?.ts?.pid) ||
-            !Array.isArray(component.source?.embedded?.channels?.channels) ||
-            component.source.embedded.channels.channels.some((channel) =>
-                !Number.isInteger(channel.channel) || channel.audioEssenceId?.value
+        const reservedPids = [
+            service.video?.destination?.ts?.pid,
+            service.output?.ts?.pcrPid,
+            service.output?.ts?.pmtPid,
+        ];
+        if (
+            reservedPids.some((pid) => !Number.isInteger(pid)) ||
+            components.some(
+                (component) =>
+                    !Number.isInteger(component.uid) ||
+                    !Number.isInteger(component.destination?.ts?.pid) ||
+                    !Array.isArray(component.source?.embedded?.channels?.channels) ||
+                    component.source.embedded.channels.channels.some(
+                        (channel) => !Number.isInteger(channel.channel) || channel.audioEssenceId?.value
+                    )
             )
-        )) {
+        ) {
             sendAlert("Cannot determine available audio channels or PIDs. Use the Appear UI instead.", {
                 variant: "error",
             });
             return;
         }
-        const usedChannels = new Set(components.flatMap((component) =>
-            component.source.embedded.channels.channels.map((channel) => channel.channel)
-        ));
-        const channel = Array.from({ length: 8 }, (_, i) => i * 2 + 1)
-            .find((first) => !usedChannels.has(first) && !usedChannels.has(first + 1));
-        const pid = Math.max(200, ...components.map((component) => component.destination.ts.pid)) + 1;
+        const usedChannels = new Set(
+            components.flatMap((component) =>
+                component.source.embedded.channels.channels.map((channel) => channel.channel)
+            )
+        );
+        const channel = Array.from({ length: 8 }, (_, i) => i * 2 + 1).find(
+            (first) => !usedChannels.has(first) && !usedChannels.has(first + 1)
+        );
+        const audioPids = components.map((component) => component.destination.ts.pid);
+        const usedPids = new Set([...reservedPids, ...audioPids]);
+        let pid = Math.max(200, ...audioPids) + 1;
+        while (pid <= 8190 && usedPids.has(pid)) pid++;
+        if (pid > 8190) {
+            pid = 32;
+            while (pid <= 8190 && usedPids.has(pid)) pid++;
+        }
         if (!channel || pid > 8190) {
             sendAlert("No audio channel pair or PID is available. Use the Appear UI instead.", { variant: "error" });
             return;
@@ -272,7 +291,10 @@ export default function MpegEncoder({ panelId, serviceId }) {
                         const destinations = udp?.output?.single
                             ? [udp.output.single]
                             : [udp?.output?.cloned?.a, udp?.output?.cloned?.b].filter(Boolean);
-                        const transport = Object.keys(output.value?.transportSettings || {}).join(", ").toUpperCase() || "Unknown";
+                        const transport =
+                            Object.keys(output.value?.transportSettings || {})
+                                .join(", ")
+                                .toUpperCase() || "Unknown";
                         const mapping = Object.keys(output.value?.outputSettings || {}).join(", ") || "Unknown";
                         return (
                             <BugDetailsCard
@@ -284,7 +306,10 @@ export default function MpegEncoder({ panelId, serviceId }) {
                                     { name: "Transport", value: transport },
                                     { name: "Mapping", value: mapping },
                                     ...destinations
-                                        .filter((item) => item.destination?.address != null && item.destination?.port != null)
+                                        .filter(
+                                            (item) =>
+                                                item.destination?.address != null && item.destination?.port != null
+                                        )
                                         .map((item) => ({
                                             name: "Destination",
                                             value: `${item.destination.address}:${item.destination.port}`,

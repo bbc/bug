@@ -36,6 +36,7 @@ module.exports = async ({ api, mongoSingle }) =>
                     };
                 });
                 await mongoSingle.set("alarms", mappedAlarms || [], 10);
+                logger.debug(`updated ${mappedAlarms.length} active alarms`);
             }
         } catch (err) {
             logger.error(err.stack || err.message || err);

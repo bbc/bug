@@ -11,15 +11,8 @@
     "status": "development",
     "memory": 200,
     "needsContainer": true,
-    "devmounts": [
-        "api",
-        "services",
-        "workers",
-        "utils"
-    ],
-    "protectedRoutes": [
-        "config"
-    ],
+    "devmounts": ["api", "services", "workers", "utils"],
+    "protectedRoutes": ["config"],
     "defaultconfig": {
         "id": "",
         "needsConfigured": true,
@@ -32,13 +25,6 @@
         "password": "",
         "enabled": false,
         "protectedServices": [],
-        "ignoredAlarms": [
-            "Freeze",
-            "No input bitrate",
-            "No video detected",
-            "No audio detected",
-            "Video PID missing",
-            "PID missing on input"
-        ]
+        "ignoredAlarms": []
     }
 }

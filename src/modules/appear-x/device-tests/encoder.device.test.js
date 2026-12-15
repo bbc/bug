@@ -1,5 +1,3 @@
-"use strict";
-
 require("module-alias/register");
 
 jest.mock("@core/mongo-single", () => ({ get: jest.fn(), set: jest.fn() }));
@@ -37,9 +35,11 @@ const getVideoBitrate = require("@utils/mpegencodevideobitrate-get");
 const videoProfileUpdate = require("@utils/mpegencodevideoprofile-update");
 const encoderServiceUpdate = require("@utils/mpegencoderservice-update");
 const encoderOutputsUpdate = require("@utils/mpegencoderoutputs-update");
+const { outputReferences, isReadOnly, variants } = require("./output-cases");
 
 const host = process.env.APPEAR_X_TEST_HOST;
 const token = process.env.APPEAR_X_TEST_TOKEN;
+const discovery = JSON.parse(process.env.APPEAR_X_TEST_DISCOVERY);
 delete process.env.APPEAR_X_TEST_HOST;
 delete process.env.APPEAR_X_TEST_TOKEN;
 if (!host || !token) throw new Error("Device test session is unavailable.");
@@ -55,32 +55,37 @@ async function read(path, method, params = {}) {
     }
 }
 
-function outputReferences(output) {
-    const mapping = output.value?.outputSettings;
-    const whitelist = mapping?.tsWhitelistMode;
-    const references = [];
-    const add = (source) => {
-        if (source?.source) references.push(source.source);
-        if (Array.isArray(source?.inputRedundancy?.backups)) references.push(...source.inputRedundancy.backups);
-    };
+let constraints;
+let chassis;
+let stored;
+let list;
+let services;
+let original;
+const responses = new Map();
+const inputSlots = [];
+const outputSlots = [];
+const inputServices = [];
+const outputs = [];
+const encoderMethods = [
+    "audioProfile/GetAudioProfiles",
+    "videoProfile/GetVideoProfiles",
+    "colorProfile/GetColorProfiles",
+    "vancProfile/GetVancProfiles",
+    "testGeneratorProfile/GetTestGeneratorProfiles",
+    "coderService/GetCoderServices",
+];
+const collections = [
+    ["mpegEncodeAudioProfiles", "audioProfile/GetAudioProfiles"],
+    ["mpegEncodeVideoProfiles", "videoProfile/GetVideoProfiles"],
+    ["mpegEncodeColorProfiles", "colorProfile/GetColorProfiles"],
+    ["mpegEncodeVancProfiles", "vancProfile/GetVancProfiles"],
+    ["mpegEncodeTestGeneratorProfiles", "testGeneratorProfile/GetTestGeneratorProfiles"],
+    ["mpegEncoderServices", "coderService/GetCoderServices"],
+];
 
-    add(mapping?.rawMode);
-    add(mapping?.tsBlacklistMode);
-    for (const source of mapping?.tsBlacklistMode?.externalPids || []) add(source);
-    add(whitelist?.sptsMode?.source);
-    for (const [mode, type] of [["dvbMode", "service"], ["mpegMode", "program"], ["atscMode", "channel"]]) {
-        for (const entry of whitelist?.[mode]?.source?.multiplex || []) {
-            add(entry[type]);
-            add(entry.emm);
-            add(entry.externalPid);
-        }
-    }
-    return references;
-}
-
-test("reads encoder data for the worker and its consumers", async () => {
-    const { bitrateRange, setLatency, validBitrate } = await import("../utils/mpeg-video-constraints.mjs");
-    const chassis = await read("mmi/api/jsonrpc", "mmi:5.1/cards/GetChassisInfo");
+beforeAll(async () => {
+    constraints = await import("../utils/mpeg-video-constraints.mjs");
+    chassis = await read("mmi/api/jsonrpc", "mmi:5.1/cards/GetChassisInfo");
     expect(Array.isArray(chassis?.data?.cards)).toBe(true);
     for (const card of chassis.data.cards) {
         expect(Array.isArray(card?.value?.features)).toBe(true);
@@ -89,7 +94,7 @@ test("reads encoder data for the worker and its consumers", async () => {
         }
     }
 
-    const stored = new Map([["chassisInfo", chassis.data]]);
+    stored = new Map([["chassisInfo", chassis.data]]);
     mongoSingle.get.mockImplementation(async (key) => stored.get(key));
     mongoSingle.set.mockImplementation(async (key, value) => {
         stored.set(key, value);
@@ -97,19 +102,6 @@ test("reads encoder data for the worker and its consumers", async () => {
     });
     configGet.mockResolvedValue({ protectedServices: [] });
 
-    const encoderMethods = [
-        "audioProfile/GetAudioProfiles",
-        "videoProfile/GetVideoProfiles",
-        "colorProfile/GetColorProfiles",
-        "vancProfile/GetVancProfiles",
-        "testGeneratorProfile/GetTestGeneratorProfiles",
-        "coderService/GetCoderServices",
-    ];
-    const responses = new Map();
-    const inputSlots = [];
-    const outputSlots = [];
-    const inputServices = [];
-    const outputs = [];
     await encoderTask({
         api: {
             runTaskExclusive: (task) => task(),
@@ -152,14 +144,17 @@ test("reads encoder data for the worker and its consumers", async () => {
         mongoSingle,
     });
 
-    const collections = [
-        ["mpegEncodeAudioProfiles", "audioProfile/GetAudioProfiles"],
-        ["mpegEncodeVideoProfiles", "videoProfile/GetVideoProfiles"],
-        ["mpegEncodeColorProfiles", "colorProfile/GetColorProfiles"],
-        ["mpegEncodeVancProfiles", "vancProfile/GetVancProfiles"],
-        ["mpegEncodeTestGeneratorProfiles", "testGeneratorProfile/GetTestGeneratorProfiles"],
-        ["mpegEncoderServices", "coderService/GetCoderServices"],
-    ];
+    services = stored.get("mpegEncoderServices");
+    list = await encoderList();
+    original = structuredClone([...stored.entries()]);
+}, 180000);
+
+function resetStored() {
+    stored.clear();
+    for (const [key, value] of structuredClone(original)) stored.set(key, value);
+}
+
+test("polls and caches encoder profiles, services and board data", () => {
     for (const [collection, method] of collections) {
         expect(responses.has(method)).toBe(true);
         expect(stored.get(collection) === responses.get(method)).toBe(true);
@@ -179,26 +174,30 @@ test("reads encoder data for the worker and its consumers", async () => {
         expect(stored.get("mpegIpOutputs")[index]?.slot === entry.slot).toBe(true);
     });
 
-    for (const [collection, list] of [
-        ["mpegEncodeAudioProfiles", audioProfilesList],
-        ["mpegEncodeVideoProfiles", videoProfilesList],
-        ["mpegEncodeColorProfiles", colorProfilesList],
-    ]) {
+});
+
+for (const [collection, listProfiles, available] of [
+    ["mpegEncodeAudioProfiles", audioProfilesList, discovery.audioProfiles],
+    ["mpegEncodeVideoProfiles", videoProfilesList, discovery.videoProfiles],
+    ["mpegEncodeColorProfiles", colorProfilesList, discovery.colorProfiles],
+]) {
+    (available ? test : test.skip)(`maps ${collection}`, async () => {
         const profiles = stored.get(collection);
+        if (!profiles.length) throw new Error(`${collection} are no longer available.`);
         for (const profile of profiles) {
             expect(typeof profile?.key).toBe("string");
             expect(typeof profile?.value?.label).toBe("string");
         }
-        const mapped = await list();
+        const mapped = await listProfiles();
         expect(mapped).toHaveLength(profiles.length);
         for (const profile of profiles) {
             const item = mapped.find((entry) => entry.id === profile.key);
             expect(item?.label === profile.value.label).toBe(true);
         }
-    }
+    });
+}
 
-    const services = stored.get("mpegEncoderServices");
-    const list = await encoderList();
+test("summarises encoder service status", async () => {
     expect(list?.length).toBe(services.length);
     const enabled = services.filter((service) => service.value.enabled).length;
     const status = await statusCheckServices();
@@ -209,22 +208,10 @@ test("reads encoder data for the worker and its consumers", async () => {
         expect(status.message).toBe(enabled ? `${enabled} service(s) enabled` : `${services.length} service(s) defined and idle`);
     }
 
-    const original = structuredClone([...stored.entries()]);
-    const resetStored = () => {
-        stored.clear();
-        for (const [key, value] of structuredClone(original)) stored.set(key, value);
-    };
-    let matchedInputs = 0;
-    let matchedOutputs = 0;
-    let matchedTestGenerators = 0;
-    let cbrProfiles = 0;
-    let readOnlySaveChecks = 0;
-    let unavailableSaveChecks = 0;
-    const sourceVariants = { sdi: 0, nonSdi: 0 };
-    const outputVariants = { udpSingle: 0, udpCloned: 0, nonUdp: 0, dvb: 0, mpeg: 0, atsc: 0, spts: 0, raw: 0, blacklist: 0, dvbFirstServiceBackup: 0 };
-    const observedSourceTypes = new Set();
-    const observedTransports = new Set();
-    const observedMappings = new Set();
+});
+
+(discovery.services ? test : test.skip)("maps encoder details, input sources, outputs and status", async () => {
+    if (!services.length) throw new Error("Encoder services are no longer available.");
     for (const service of services) {
         expect(typeof service?.key).toBe("string");
         expect(typeof service?.value?.label).toBe("string");
@@ -250,12 +237,9 @@ test("reads encoder data for the worker and its consumers", async () => {
         expect(typeof detail.videoProfile.value.resolution?.vertical).toBe("string");
         expect(typeof detail.videoProfile.value.resolution?.fps).toBe("string");
         const source = service.value.video.source;
-        Object.keys(source || {}).forEach((type) => observedSourceTypes.add(type));
         const connectors = ["SDI_1A", "SDI_1B", "SDI_1C", "SDI_1D", "SDI_2A", "SDI_2B", "SDI_2C", "SDI_2D"];
         const connectorIndex = Object.keys(source || {}).length === 1 ? connectors.indexOf(source?.sdi?.connectors) : -1;
         const inputKey = connectorIndex < 0 ? null : `${service.value.slot}:${connectorIndex}`;
-        if (source?.sdi) sourceVariants.sdi++;
-        else sourceVariants.nonSdi++;
         expect(listed.connectorIndex).toBe(connectorIndex < 0 ? null : connectorIndex);
         expect(listed.inputServiceKey).toBe(inputKey);
         const input = inputKey === null ? null : inputServices.find((entry) => entry.value.name === inputKey);
@@ -267,7 +251,6 @@ test("reads encoder data for the worker and its consumers", async () => {
             outputReferences(output).some((reference) => sourceKeys.includes(reference))
         );
         expect(detail.outputs.map((output) => output.key)).toEqual(matchingOutputs.map((output) => output.key));
-        const readOnlyOutputs = [];
         for (const output of matchingOutputs) {
             expect(typeof output.key).toBe("string");
             expect(typeof output.value.enabled).toBe("boolean");
@@ -275,30 +258,11 @@ test("reads encoder data for the worker and its consumers", async () => {
             const whitelist = mapping?.tsWhitelistMode;
             const multiplex = whitelist?.dvbMode?.source?.multiplex;
             const udp = output.value.transportSettings?.udp;
-            Object.keys(output.value.transportSettings || {}).forEach((type) => observedTransports.add(type));
-            Object.keys(mapping || {}).forEach((type) => {
-                if (type === "tsWhitelistMode") {
-                    Object.keys(whitelist || {}).forEach((mode) => observedMappings.add(`${type}/${mode}`));
-                } else {
-                    observedMappings.add(type);
-                }
-            });
-            if (udp?.output?.single) outputVariants.udpSingle++;
-            if (udp?.output?.cloned) outputVariants.udpCloned++;
-            if (!udp) outputVariants.nonUdp++;
-            if (whitelist?.dvbMode) outputVariants.dvb++;
-            if (whitelist?.mpegMode) outputVariants.mpeg++;
-            if (whitelist?.atscMode) outputVariants.atsc++;
-            if (whitelist?.sptsMode) outputVariants.spts++;
-            if (mapping?.rawMode) outputVariants.raw++;
-            if (mapping?.tsBlacklistMode) outputVariants.blacklist++;
             const redundancy = multiplex?.[0]?.service?.inputRedundancy;
-            if (redundancy?.backups?.some((key) => sourceKeys.includes(key))) outputVariants.dvbFirstServiceBackup++;
             if (!udp || !Array.isArray(multiplex) || multiplex.length !== 1 ||
                 !multiplex[0]?.service || (redundancy?.mode && redundancy.mode !== "Disabled") ||
                 redundancy?.backups?.length) {
                 expect(detail.editableOutputKeys).not.toContain(output.key);
-                readOnlyOutputs.push(output);
             }
         }
         expect(listed.outputs?.length).toBe(matchingOutputs.filter((output) => output.value.enabled).length);
@@ -347,10 +311,81 @@ test("reads encoder data for the worker and its consumers", async () => {
                 }
             }
         }
-        matchedInputs += detail.inputServiceKeys.length;
-        matchedOutputs += detail.outputs.length;
-        if (detail.testGeneratorProfile) matchedTestGenerators++;
+    }
+}, 180000);
 
+(discovery.matchedInputs ? test : test.skip)("maps encoder input sources", async () => {
+    let matched = false;
+    for (const service of services) {
+        resetStored();
+        const detail = await encoderGet(service.key, false);
+        if (detail.inputServiceKeys.length) {
+            matched = true;
+            expect(detail.inputServiceKeys.every((key) => typeof key === "string" && key.length > 0)).toBe(true);
+        }
+    }
+    if (!matched) throw new Error("Matching encoder input sources are no longer available.");
+});
+
+(discovery.testGeneratorConsumer ? test : test.skip)("maps the selected test generator profile", async () => {
+    for (const service of services) {
+        const id = service.value.testGenerator?.value?.profile?.id;
+        if (!id) continue;
+        resetStored();
+        const detail = await encoderGet(service.key, false);
+        if (detail.testGeneratorProfile) {
+            expect(detail.testGeneratorProfile.key).toBe(id);
+            return;
+        }
+    }
+    throw new Error("A matching test generator profile is no longer available.");
+});
+
+for (const name of ["udpSingle", "udpCloned", "nonUdp", "dvb", "mpeg", "atsc", "spts", "raw", "blacklist", "dvbFirstServiceBackup"]) {
+    (discovery.outputVariants[name] ? test : test.skip)(`maps ${name} output variants`, async () => {
+        let matched = false;
+        for (const service of services) {
+            resetStored();
+            const detail = await encoderGet(service.key, false);
+            const sourceKeys = detail.inputServiceKeys;
+            const expected = outputs.filter((output) =>
+                outputReferences(output).some((reference) => sourceKeys.includes(reference)) &&
+                variants(output, sourceKeys)[name]
+            );
+            const blocks = (await encoderStatusGet("device-test", service.key)).filter((block) => block.label === "Output");
+            for (const output of expected) {
+                matched = true;
+                const index = detail.outputs.findIndex((item) => item.key === output.key);
+                expect(index).toBeGreaterThanOrEqual(0);
+                const udp = output.value.transportSettings?.udp;
+                if (!udp) {
+                    expect(blocks[index].state).toBe("inactive");
+                    expect(blocks[index].items).toContain(
+                        Object.keys(output.value.transportSettings || {}).join(", ").toUpperCase() || "Unknown"
+                    );
+                } else {
+                    const paths = udp.output?.single ? [udp.output.single] : [udp.output?.cloned?.a, udp.output?.cloned?.b];
+                    if (Object.keys(output.value.transportSettings).length === 1 &&
+                        Object.keys(udp.output || {}).length === 1 && typeof udp.settings?.rtp === "boolean" &&
+                        paths.every((path) => path?.destination?.address != null && path?.destination?.port != null)) {
+                        expect(blocks[index].items).toEqual([
+                            ...(paths.length === 1 ? [udp.settings.rtp ? "RTP" : "UDP"] : []),
+                            ...paths.flatMap((path) => [path.destination.address, path.destination.port]),
+                        ]);
+                    }
+                }
+            }
+        }
+        if (!matched) throw new Error(`The ${name} output variant is no longer available.`);
+    }, 180000);
+}
+
+(discovery.services ? test : test.skip)("saves encoder services without writing read-only outputs", async () => {
+    if (!services.length) throw new Error("Encoder services are no longer available.");
+    for (const service of services) {
+        resetStored();
+        const detail = await encoderGet(service.key, false);
+        const readOnlyOutputs = detail.outputs.filter(isReadOnly);
         localdataGet.mockResolvedValue(structuredClone(detail));
         encoderOutputsUpdate.mockClear();
         expect(await encoderSave(service.key)).toBe(true);
@@ -362,88 +397,111 @@ test("reads encoder data for the worker and its consumers", async () => {
             }
         } else {
             expect(encoderOutputsUpdate).not.toHaveBeenCalled();
-            if (outputs.length && unavailableSaveChecks === 0) {
-                const pending = structuredClone(detail);
-                pending.outputs.push(structuredClone(outputs[0]));
-                localdataGet.mockResolvedValue(pending);
-                encoderServiceUpdate.mockClear();
-                videoProfileUpdate.mockClear();
-                await expect(encoderSave(service.key)).rejects.toThrow("Output mapping");
-                expect(encoderServiceUpdate).not.toHaveBeenCalled();
-                expect(videoProfileUpdate).not.toHaveBeenCalled();
-                expect(encoderOutputsUpdate).not.toHaveBeenCalled();
-                unavailableSaveChecks++;
-            }
         }
-        if (readOnlyOutputs.length && readOnlySaveChecks === 0) {
-            for (const change of ["remove", "modify"]) {
-                const pending = structuredClone(detail);
-                const index = pending.outputs.findIndex((output) => output.key === readOnlyOutputs[0].key);
-                if (change === "remove") pending.outputs.splice(index, 1);
-                else pending.outputs[index].value.label = `${pending.outputs[index].value.label || ""}-changed`;
-                localdataGet.mockResolvedValue(pending);
-                encoderServiceUpdate.mockClear();
-                videoProfileUpdate.mockClear();
-                encoderOutputsUpdate.mockClear();
-                await expect(encoderSave(service.key)).rejects.toThrow("read-only");
-                expect(encoderServiceUpdate).not.toHaveBeenCalled();
-                expect(videoProfileUpdate).not.toHaveBeenCalled();
-                expect(encoderOutputsUpdate).not.toHaveBeenCalled();
-            }
-            readOnlySaveChecks++;
+    }
+}, 180000);
+
+(discovery.unavailableMapping ? test : test.skip)("rejects saves with unavailable output mapping", async () => {
+    for (const service of services) {
+        resetStored();
+        const detail = await encoderGet(service.key, false);
+        if (detail.outputsKnown || !outputs.length) continue;
+        const pending = structuredClone(detail);
+        pending.outputs.push(structuredClone(outputs[0]));
+        localdataGet.mockResolvedValue(pending);
+        encoderServiceUpdate.mockClear();
+        videoProfileUpdate.mockClear();
+        encoderOutputsUpdate.mockClear();
+        await expect(encoderSave(service.key)).rejects.toThrow("Output mapping");
+        expect(encoderServiceUpdate).not.toHaveBeenCalled();
+        expect(videoProfileUpdate).not.toHaveBeenCalled();
+        expect(encoderOutputsUpdate).not.toHaveBeenCalled();
+        return;
+    }
+    throw new Error("Unavailable output mapping is no longer present.");
+});
+
+for (const change of ["remove", "modify"]) {
+    (discovery.readOnlyOutputs ? test : test.skip)(`rejects ${change} of a read-only output`, async () => {
+        for (const service of services) {
+            resetStored();
+            const detail = await encoderGet(service.key, false);
+            const readOnly = detail.outputs.find(isReadOnly);
+            if (!readOnly) continue;
+            const pending = structuredClone(detail);
+            const index = pending.outputs.findIndex((output) => output.key === readOnly.key);
+            if (change === "remove") pending.outputs.splice(index, 1);
+            else pending.outputs[index].value.label = `${pending.outputs[index].value.label || ""}-changed`;
+            localdataGet.mockResolvedValue(pending);
+            encoderServiceUpdate.mockClear();
+            videoProfileUpdate.mockClear();
+            encoderOutputsUpdate.mockClear();
+            await expect(encoderSave(service.key)).rejects.toThrow("read-only");
+            expect(encoderServiceUpdate).not.toHaveBeenCalled();
+            expect(videoProfileUpdate).not.toHaveBeenCalled();
+            expect(encoderOutputsUpdate).not.toHaveBeenCalled();
+            return;
         }
+        throw new Error("A read-only output is no longer available.");
+    });
+}
+
+for (const [name, operation] of [
+    ["enable", (service) => encoderEnable(service.key)],
+    ["disable", (service) => encoderDisable(service.key)],
+    ["rename", (service) => encoderRename(service.key, service.value.label)],
+    ["set video profile", (service) => encoderSetVideoProfile(service.key, service.value.video.profile.id)],
+    ["set colour", (_service, detail) => videoSetColor(detail.videoProfile.key, detail.videoProfile.value.bitDepth, detail.videoProfile.value.resolution.chromaSampling)],
+]) {
+    (discovery.services ? test : test.skip)(`${name} encoder services`, async () => {
+        if (!services.length) throw new Error("Encoder services are no longer available.");
+        for (const service of services) {
+            resetStored();
+            const detail = await encoderGet(service.key, false);
+            resetStored();
+            expect(await operation(service, detail)).toBe(true);
+        }
+    }, 180000);
+}
+
+(discovery.cbrSetter ? test : test.skip)("sets CBR video bitrate", async () => {
+    const { bitrateRange, validBitrate } = constraints;
+    let exercised = false;
+    for (const service of services) {
+        resetStored();
+        const detail = await encoderGet(service.key, false);
+        const bitrate = getVideoBitrate(detail.videoProfile.value.bitrate);
         const range = bitrateRange(detail.videoProfile.value);
         const testBitrate = range && bitrate.value < range.max * 1000000 ? bitrate.value + 1 : bitrate.value - 1;
         const bitrateProfile = structuredClone(detail.videoProfile.value);
         if (bitrate.mode === "CBR") bitrateProfile.bitrate.cbr = testBitrate;
         if (bitrate.mode === "CBR" && validBitrate(bitrateProfile)) {
-            cbrProfiles++;
             resetStored();
             videoProfileUpdate.mockClear();
             expect(await videoSetBitrate(detail.videoProfile.key, testBitrate)).toBe(true);
             expect(videoProfileUpdate.mock.calls[0][0].value.bitrate.cbr).toBe(testBitrate);
+            exercised = true;
         }
-        for (const operation of [
-            () => encoderEnable(service.key),
-            () => encoderDisable(service.key),
-            () => encoderRename(service.key, service.value.label),
-            () => encoderSetVideoProfile(service.key, service.value.video.profile.id),
-            () => videoSetColor(detail.videoProfile.key, detail.videoProfile.value.bitDepth, detail.videoProfile.value.resolution.chromaSampling),
-        ]) {
-            resetStored();
-            expect(await operation()).toBe(true);
-        }
+    }
+    if (!exercised) throw new Error("A supported CBR profile is no longer available.");
+});
+
+(discovery.latencySetter ? test : test.skip)("sets video latency", async () => {
+    const { bitrateRange, setLatency, validBitrate } = constraints;
+    let exercised = false;
+    for (const service of services) {
+        resetStored();
+        const detail = await encoderGet(service.key, false);
+        const range = bitrateRange(detail.videoProfile.value);
         if (range) {
             const latencyProfile = structuredClone(detail.videoProfile.value);
             setLatency(latencyProfile, latencyProfile.latency);
             if (validBitrate(latencyProfile)) {
                 resetStored();
                 expect(await videoSetLatency(detail.videoProfile.key, latencyProfile.latency)).toBe(true);
+                exercised = true;
             }
         }
     }
-
-    console.log(
-        `encoder services: ${services.length}, matching input sources: ${matchedInputs}, matching outputs: ${matchedOutputs}` +
-            `${services.length === 0 ? "; encoder consumers not exercised" : ""}` +
-            `${ipCards.length === 0 ? "; board input services and IP outputs not exercised" : ""}` +
-            `${services.length > 0 && matchedInputs === 0 ? "; input source matching not exercised" : ""}` +
-            `${services.length > 0 && matchedOutputs === 0 ? "; output matching not exercised" : ""}` +
-            `${cbrProfiles === 0 ? "; CBR bitrate setter not exercised" : ""}` +
-            `${matchedTestGenerators === 0 ? "; test generator profile consumer not exercised" : ""}` +
-            `${stored.get("mpegEncodeAudioProfiles").length === 0 ? "; audio profiles not exercised" : ""}` +
-            `${stored.get("mpegEncodeVideoProfiles").length === 0 ? "; video profiles not exercised" : ""}` +
-            `${stored.get("mpegEncodeColorProfiles").length === 0 ? "; color profiles not exercised" : ""}`
-    );
-    console.log(`source variants checked: ${JSON.stringify(sourceVariants)}; matched output variants: ${JSON.stringify(outputVariants)}`);
-    console.log(
-        `observed source types: ${[...observedSourceTypes].join(", ") || "none"}; ` +
-        `matched transports: ${[...observedTransports].join(", ") || "none"}; ` +
-        `matched mappings: ${[...observedMappings].join(", ") || "none"}`
-    );
-    const missingVariants = Object.entries({ ...sourceVariants, ...outputVariants })
-        .filter(([, count]) => count === 0).map(([name]) => name);
-    if (missingVariants.length) console.log(`variants not exercised: ${missingVariants.join(", ")}`);
-    if (!readOnlySaveChecks) console.log("read-only output save protection not exercised");
-    if (!unavailableSaveChecks) console.log("unavailable output mapping save protection not exercised");
-}, 180000);
+    if (!exercised) throw new Error("A supported latency profile is no longer available.");
+});

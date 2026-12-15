@@ -3,6 +3,7 @@ import Toolbar from "@components/toolbars/ToolbarRouter";
 import MenuIcon from "@mui/icons-material/Menu";
 import { AppBar, Box, Drawer, IconButton } from "@mui/material";
 import MuiToolbar from "@mui/material/Toolbar";
+import { alpha } from "@mui/material/styles";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -36,7 +37,8 @@ const NavMobile = (props) => {
                     zIndex: 1201,
                     "& .MuiToolbar-root .MuiButton-outlinedPrimary": {
                         color: "inherit",
-                        borderColor: "currentColor",
+                        borderColor: (theme) =>
+                            theme.palette.mode === "dark" ? alpha(theme.palette.text.primary, 0.3) : "currentColor",
                     },
                     "& .MuiToolbar-root .MuiButton-containedPrimary": {
                         color: "inherit",

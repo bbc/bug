@@ -2,17 +2,22 @@
 
 const mongoSingle = require("@core/mongo-single");
 const StatusItem = require("@core/StatusItem");
-const configGet = require("@core/config-get");
+const alarmsList = require("./alarms-list");
 const logger = require("@core/logger")(module);
 
-module.exports = async (options) => {
+module.exports = async () => {
     try {
-        const config = await configGet();
-        if (!config) {
-            return [];
-        }
-
-        const alarms = await mongoSingle.get("alarms");
+        const [alarms, ...collections] = await Promise.all([
+            alarmsList(),
+            ...["mpegEncoderServices", "mpegDecoderServices", "mpegIpInputs", "mpegIpOutputs",
+                "mpegInputServices", "mpegDecoderInputServices"].map((name) => mongoSingle.get(name)),
+        ]);
+        const serviceIds = new Set(collections.flatMap((collection) =>
+            Array.isArray(collection) ? collection.flatMap((entry) => [
+                entry?.key,
+                ...(Array.isArray(entry?.value?.sources) ? entry.value.sources.map((source) => source?.key) : []),
+            ]) : []
+        ).filter((id) => typeof id === "string" && id));
 
         const items = [];
 
@@ -24,23 +29,12 @@ module.exports = async (options) => {
             MAJOR: "warning",
         };
 
-        const isIgnored = (alarm) => {
-            for (const eachIgnoredAlarm of config.ignoredAlarms) {
-                if (
-                    alarm.name.toLowerCase().indexOf(eachIgnoredAlarm.toLowerCase()) > -1 ||
-                    alarm.message.toLowerCase().indexOf(eachIgnoredAlarm.toLowerCase()) > -1
-                ) {
-                    return true;
-                }
-            }
-            return false;
-        };
-
         if (alarms && alarms.length > 0) {
             for (const eachAlarm of alarms) {
-                if (!isIgnored(eachAlarm)) {
+                if (!serviceIds.has(eachAlarm.objectId)) {
                     items.push(
                         new StatusItem({
+                            title: eachAlarm.name,
                             key: eachAlarm.objectId,
                             message: eachAlarm.message,
                             type: typeMaps[eachAlarm.severity],

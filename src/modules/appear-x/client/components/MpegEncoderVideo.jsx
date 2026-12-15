@@ -1,11 +1,15 @@
 import BugDetailsCard from "@core/BugDetailsCard";
 import BugSelect from "@core/BugSelect";
 import BugTextField from "@core/BugTextField";
-import { useAlert } from "@utils/Snackbar";
 import { Alert, Box, InputAdornment } from "@mui/material";
-import { bitrateRange, setLatency as updateLatency, validBitrate } from "../../container/utils/mpeg-video-constraints.mjs";
+import { useAlert } from "@utils/Snackbar";
+import {
+    bitrateRange,
+    setLatency as updateLatency,
+    validBitrate,
+} from "../../container/utils/mpeg-video-constraints.mjs";
 
-export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, panelId, serviceId, readOnly }) {
+export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, readOnly }) {
     const sendAlert = useAlert();
     const updateCodecData = (callback) => {
         if (readOnly) return;
@@ -42,11 +46,21 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
     };
 
     const formatOptions = [
-        { id: "V_1080", horizontal: "H_1920", label: "1920 x 1080", fps: ["FPS_25", "FPS_29_97", "FPS_30", "FPS_50", "FPS_59_94", "FPS_60"] },
+        {
+            id: "V_1080",
+            horizontal: "H_1920",
+            label: "1920 x 1080",
+            fps: ["FPS_25", "FPS_29_97", "FPS_30", "FPS_50", "FPS_59_94", "FPS_60"],
+        },
         { id: "V_720", horizontal: "H_1280", label: "1280 x 720", fps: ["FPS_29_97", "FPS_50", "FPS_59_94", "FPS_60"] },
         { id: "V_576", horizontal: "H_720", label: "720 x 576", fps: ["FPS_25"] },
         { id: "V_480", horizontal: "H_720", label: "720 x 480", fps: ["FPS_29_97"] },
-        { id: "V_2160", horizontal: "H_3840", label: "3840 x 2160", fps: ["FPS_25", "FPS_29_97", "FPS_30", "FPS_50", "FPS_59_94", "FPS_60"] },
+        {
+            id: "V_2160",
+            horizontal: "H_3840",
+            label: "3840 x 2160",
+            fps: ["FPS_25", "FPS_29_97", "FPS_30", "FPS_50", "FPS_59_94", "FPS_60"],
+        },
     ];
 
     const setVerticalResolution = (resolution) => {
@@ -63,8 +77,11 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
 
     const scanningModes = (resolution) => {
         const modes = [];
-        if (["V_1080", "V_576", "V_480"].includes(resolution.vertical) &&
-            ["FPS_25", "FPS_29_97"].includes(resolution.fps)) modes.push("INTERLACED");
+        if (
+            ["V_1080", "V_576", "V_480"].includes(resolution.vertical) &&
+            ["FPS_25", "FPS_29_97"].includes(resolution.fps)
+        )
+            modes.push("INTERLACED");
         if (["V_720", "V_1080", "V_2160"].includes(resolution.vertical)) modes.push("PROGRESSIVE");
         return modes;
     };
@@ -171,7 +188,7 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                     avc: {
                         profile: getAvcProfile(profile.resolution.chromaSampling, profile.bitDepth),
                         level: "AUTO",
-                        codingMode: "FRAME",
+                        codingMode: "AUTO",
                         idrFrequency: 4,
                         cabac: false,
                     },
@@ -195,13 +212,15 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
     const bitrate = profile.bitrate;
     const cbr = Number.isInteger(bitrate?.cbr);
     const bitrateValue = cbr ? bitrate.cbr : bitrate?.cvbr?.averageBitrate;
-    const currentFormat = formatOptions.find((option) => option.id === profile.resolution.vertical &&
-        option.horizontal === profile.resolution.horizontal);
-    const availableFormats = formatOptions.filter((option) =>
-        option.fps.includes(profile.resolution.fps) &&
-        (option.id !== "V_2160" || codecdata.originalVideoFormat?.vertical === option.id) &&
-        (option.id !== "V_2160" || (profile.codec === "HEVC" &&
-            codecdata.originalVideoFormat?.fps === profile.resolution.fps))
+    const currentFormat = formatOptions.find(
+        (option) => option.id === profile.resolution.vertical && option.horizontal === profile.resolution.horizontal
+    );
+    const availableFormats = formatOptions.filter(
+        (option) =>
+            option.fps.includes(profile.resolution.fps) &&
+            (option.id !== "V_2160" || codecdata.originalVideoFormat?.vertical === option.id) &&
+            (option.id !== "V_2160" ||
+                (profile.codec === "HEVC" && codecdata.originalVideoFormat?.fps === profile.resolution.fps))
     );
     if (!availableFormats.some((option) => option.id === profile.resolution.vertical)) {
         availableFormats.push({
@@ -212,11 +231,16 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
 
     return (
         <>
-            {codecdata.originalVideoFormat?.vertical !== "V_2160" && (
-                <Alert severity="info">Hardware support for UHD is unknown. Select UHD in the Appear UI.</Alert>
+            {!bitrates && (
+                <Alert severity="warning">
+                    This video configuration is not supported for bitrate changes in BUG. Use the Appear UI.
+                </Alert>
             )}
-            {!bitrates && <Alert severity="warning">This video configuration is not supported for bitrate changes in BUG. Use the Appear UI.</Alert>}
-            {bitrates && !validBitrate(profile) && <Alert severity="warning">The bitrate is outside the permitted range. Adjust it before saving, or use the Appear UI for CVBR.</Alert>}
+            {bitrates && !validBitrate(profile) && (
+                <Alert severity="warning">
+                    The bitrate is outside the permitted range. Adjust it before saving, or use the Appear UI for CVBR.
+                </Alert>
+            )}
             <BugDetailsCard
                 title={`Video Profile ${codecdata?.videoProfile.value.label}`}
                 width="10rem"
@@ -251,7 +275,9 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                                             codecdata.videoProfile.value.bitrate.cbr = Math.round(value * 1000000);
                                         });
                                     } else {
-                                        sendAlert(`Choose a bitrate between ${bitrates.min} and ${bitrates.max} Mb/s`, { variant: "error" });
+                                        sendAlert(`Choose a bitrate between ${bitrates.min} and ${bitrates.max} Mb/s`, {
+                                            variant: "error",
+                                        });
                                     }
                                 }}
                                 type="text"
@@ -269,7 +295,9 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                                 disabled={readOnly || !bitrates}
                                 value={codecdata?.videoProfile?.value?.codec}
                                 options={[
-                                    ...(profile.resolution.vertical === "V_2160" ? [] : [{ id: "AVC", label: "AVC (h264)" }]),
+                                    ...(profile.resolution.vertical === "V_2160"
+                                        ? []
+                                        : [{ id: "AVC", label: "AVC (h264)" }]),
                                     { id: "HEVC", label: "HEVC (h265)" },
                                 ]}
                                 onChange={(event) => setCodec(event.target.value)}
@@ -314,14 +342,17 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, pa
                             <BugSelect
                                 disabled={readOnly || !currentFormat || profile.resolution.vertical === "V_2160"}
                                 value={codecdata?.videoProfile?.value?.resolution.fps}
-                                options={([
+                                options={[
                                     { id: "FPS_25", label: "25 fps" },
                                     { id: "FPS_29_97", label: "29.97 fps" },
                                     { id: "FPS_30", label: "30 fps" },
                                     { id: "FPS_50", label: "50 fps" },
                                     { id: "FPS_59_94", label: "59.94 fps" },
                                     { id: "FPS_60", label: "60 fps" },
-                                ]).filter((option) => currentFormat?.fps.includes(option.id) || option.id === profile.resolution.fps)}
+                                ].filter(
+                                    (option) =>
+                                        currentFormat?.fps.includes(option.id) || option.id === profile.resolution.fps
+                                )}
                                 onChange={(event) => setFrameRate(event.target.value)}
                             ></BugSelect>
                         ),
