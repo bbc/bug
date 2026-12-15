@@ -46,7 +46,7 @@ services:
                 max-file: "1"
 
     mongo:
-        image: mongo:latest
+        image: mongo:7
         restart: unless-stopped
         container_name: bug-mongo
         networks:

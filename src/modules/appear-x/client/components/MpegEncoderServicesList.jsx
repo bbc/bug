@@ -166,9 +166,12 @@ export default function EncoderServicesList({ panelId }) {
         });
         if (result === false) return;
         if (
-            await AxiosCommand(`/container/${panelId}/mpegencoderservice/setcolorprofile/${encodeURIComponent(item.id)}`, {
-                profileId: result,
-            })
+            await AxiosCommand(
+                `/container/${panelId}/mpegencoderservice/setcolorprofile/${encodeURIComponent(item.id)}`,
+                {
+                    profileId: result,
+                }
+            )
         ) {
             sendAlert("Updated color profile", { broadcast: "true", variant: "success" });
             doForceRefresh();

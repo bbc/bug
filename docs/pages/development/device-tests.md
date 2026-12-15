@@ -44,4 +44,3 @@ const { token } = await prompt([{ name: "token", label: "Token: ", secret: true 
 Pass an array of `{ name, label, secret, trim }` objects; `secret: true` hides input and `trim: true` trims it. The module must validate the inputs and avoid logging secrets.
 
 Modules using `@core/logger` can add `<rootDir>/device-test-shared/logging.js` to Jest's `setupFiles` to suppress debug and info logs while retaining warnings and errors without stack traces. This logging setup does not apply to Jest's global setup.
-

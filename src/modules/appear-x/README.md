@@ -12,14 +12,14 @@ The Appear UI can be fiddly to use, and difficult to adjust quickly. With this m
 
 Appear maintains backwards compatibility between API versions. Ensure your device provides at least the following API package versions:
 
-| Package | Minimum version |
-| ------- | --------------- |
-| Xger (H.264/H.265 encoding) | 2.65 |
-| hipTsEnc | 1.14 |
-| hipTsDec | 1.10 |
-| ipGateway | 1.56 |
-| mmi | 5.1 |
-| sdi | 1.28 |
+| Package                     | Minimum version |
+| --------------------------- | --------------- |
+| Xger (H.264/H.265 encoding) | 2.65            |
+| hipTsEnc                    | 1.14            |
+| hipTsDec                    | 1.10            |
+| ipGateway                   | 1.56            |
+| mmi                         | 5.1             |
+| sdi                         | 1.28            |
 
 These are API package versions, not firmware version numbers. Device tests do not establish full compatibility; see their limitations below.
 

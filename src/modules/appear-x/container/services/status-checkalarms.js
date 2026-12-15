@@ -5,7 +5,7 @@ const StatusItem = require("@core/StatusItem");
 const alarmsList = require("./alarms-list");
 const logger = require("@core/logger")(module);
 
-module.exports = async (options) => {
+module.exports = async () => {
     try {
         const [alarms, ...collections] = await Promise.all([
             alarmsList(),
