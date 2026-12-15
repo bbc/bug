@@ -3,8 +3,8 @@ import BugApiTable from "@core/BugApiTable";
 import BugDotSeparator from "@core/BugDotSeparator";
 import BugNoData from "@core/BugNoData";
 import BugTableLinkButton from "@core/BugTableLinkButton";
-import { useInterval } from "@hooks/Interval";
 import { useForceRefresh } from "@hooks/ForceRefresh";
+import { useInterval } from "@hooks/Interval";
 import { Box, Typography } from "@mui/material";
 import AxiosCommand from "@utils/AxiosCommand";
 import { useAlert } from "@utils/Snackbar";
@@ -60,7 +60,9 @@ export default function MpegDecoderServicesList({ panelId }) {
     const handleSwitchChanged = async (checked, item) => {
         const action = checked ? "enable" : "disable";
         if (await AxiosCommand(`/container/${panelId}/mpegdecoderservice/${action}/${encodeURIComponent(item.id)}`)) {
-            sendAlert(`${checked ? "Enabled" : "Disabled"} decoder: ${item.label || "Decoder output"}`, { variant: "success" });
+            sendAlert(`${checked ? "Enabled" : "Disabled"} decoder: ${item.label || "Decoder output"}`, {
+                variant: "success",
+            });
             doForceRefresh();
         } else {
             sendAlert(`Failed to ${action} decoder: ${item.label || "Decoder output"}`, { variant: "error" });
@@ -92,7 +94,9 @@ export default function MpegDecoderServicesList({ panelId }) {
                     title: "Status",
                     width: 60,
                     align: "center",
-                    content: (item) => <ServiceAlarms alarms={item.alarms} active={item.active} enabled={item.enabled} />,
+                    content: (item) => (
+                        <ServiceAlarms alarms={item.alarms} active={item.active} enabled={item.enabled} />
+                    ),
                 },
                 {
                     noPadding: true,
@@ -109,19 +113,23 @@ export default function MpegDecoderServicesList({ panelId }) {
                 {
                     title: "Name",
                     minWidth: "140px",
+                    content: (item) => <Box>{item.label || "Decoder output"}</Box>,
+                },
+                {
+                    title: "Source",
+                    minWidth: "140px",
                     content: (item) => (
                         <>
-                            <Box>{item.label || "Decoder output"}</Box>
-                            {item.serviceNames.map((name) => (
-                                <Typography key={name} variant="body2" color="text.secondary">
-                                    {name}
-                                </Typography>
+                            {item.sources.map((source) => (
+                                <Box key={JSON.stringify([source.name, source.parentName])}>
+                                    {source.name && <Box>{source.name}</Box>}
+                                    {source.parentName && (
+                                        <Typography variant="body2" color="text.secondary">
+                                            {source.parentName}
+                                        </Typography>
+                                    )}
+                                </Box>
                             ))}
-                            {item.autoFirst && (
-                                <Typography variant="body2" color="text.secondary">
-                                    Auto First
-                                </Typography>
-                            )}
                         </>
                     ),
                 },
@@ -142,7 +150,8 @@ export default function MpegDecoderServicesList({ panelId }) {
                 },
                 {
                     title: "Bitrate",
-                    minWidth: "80px",
+                    minWidth: "120px",
+                    width: "120px",
                     noWrap: true,
                     content: (item) =>
                         !item.addressesInternal && (
@@ -161,7 +170,7 @@ export default function MpegDecoderServicesList({ panelId }) {
                         ),
                 },
                 {
-                    minWidth: "60px",
+                    minWidth: "90px",
                     noWrap: true,
                     hideWidth: 1210,
                     align: "center",
@@ -187,7 +196,8 @@ export default function MpegDecoderServicesList({ panelId }) {
                 },
                 {
                     title: "Resolution",
-                    minWidth: "130px",
+                    minWidth: "140px",
+                    width: "140px",
                     noWrap: true,
                     hideWidth: 1090,
                     content: (item) => <VideoResolution {...item.videoResolution} />,

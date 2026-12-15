@@ -76,7 +76,12 @@ module.exports = async () => {
             }
             for (const source of Array.isArray(service?.value?.sources) ? service.value.sources : []) {
                 if (typeof source?.key === "string") {
-                    sourceDetails.set(source.key, { ownerType, name: source.value?.name, inputId: service.key });
+                    sourceDetails.set(source.key, {
+                        ownerType,
+                        name: source.value?.name,
+                        parentName: service.value?.name,
+                        inputId: service.key,
+                    });
                 }
             }
         }
@@ -86,14 +91,19 @@ module.exports = async () => {
                 sourceDetails.get(source?.value)?.ownerType === "Flow::FlowSource::CoderOutput::"
             );
         };
-        const getInternalServiceNames = (decoder) => {
+        const getSelectedSources = (decoder) => {
             const sources = decoder.value.video?.source?.ts?.sources;
-            return [...new Set((Array.isArray(sources) ? sources : [])
+            return (Array.isArray(sources) ? sources : [])
                 .map((source) => sourceDetails.get(source?.value))
-                .filter((source) => source?.ownerType === "Flow::FlowSource::CoderOutput::" &&
-                    typeof source.name === "string")
-                .map((source) => source.name.split(" - ", 1)[0].trim())
-                .filter(Boolean))];
+                .filter(Boolean)
+                .map((source) => ({
+                    name: typeof source.name === "string" ? source.name.trim() : "",
+                    parentName: typeof source.parentName === "string" ? source.parentName.trim() : "",
+                }))
+                .filter((source) => source.name || source.parentName)
+                .filter((source, index, all) => all.findIndex((entry) =>
+                    entry.name === source.name && entry.parentName === source.parentName
+                ) === index);
         };
         const hasAutoFirstSource = (decoder) => {
             const sources = decoder.value.video?.source?.ts?.sources;
@@ -102,18 +112,6 @@ module.exports = async () => {
             );
         };
         const inputs = ipInputs.map((input) => {
-            const services = Array.isArray(inputServices)
-                ? inputServices.filter((service) => service?.key === input.key)
-                : [];
-            const sources = services.flatMap((service) =>
-                Array.isArray(service?.value?.sources) ? service.value.sources : []
-            );
-            const serviceNames = [...new Set(sources
-                .filter((source) => typeof source?.value?.nodeType === "string" &&
-                    source.value.nodeType.startsWith("Flow::FlowSource::ServiceSource::"))
-                .map((source) => source.value.name)
-                .filter((name) => typeof name === "string" && name.trim()))];
-
             const transportSettings = input?.value?.transportSettings;
             const udp = transportSettings?.udp?.input;
             const paths = udp?.single ? [udp.single] : udp?.seamless ? [udp.seamless.a, udp.seamless.b] : [];
@@ -145,7 +143,6 @@ module.exports = async () => {
 
             return {
                 id: input.key,
-                serviceNames,
                 addressesKnown,
                 addresses,
             };
@@ -175,10 +172,7 @@ module.exports = async () => {
                     ...matchingInputs.map((input) => input.id),
                     ...(Array.isArray(sources) ? sources.map((source) => source?.value) : []),
                 ].some((id) => typeof id === "string" && id && id === alarm.objectId)),
-                serviceNames: [...new Set([
-                    ...matchingInputs.flatMap((input) => input.serviceNames),
-                    ...getInternalServiceNames(decoder),
-                ])],
+                sources: getSelectedSources(decoder),
                 autoFirst: hasAutoFirstSource(decoder),
                 addressesInternal,
                 addressesKnown: matchingInputs.length > 0
