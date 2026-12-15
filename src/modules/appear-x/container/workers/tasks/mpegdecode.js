@@ -22,14 +22,27 @@ module.exports = async ({ api, mongoSingle }) =>
 
             await api.refreshSession();
 
+            const servicesPollStartedAt = new Date();
             const decoderServices = requireData(await api.post({
                 path: "mmi/service_decoderpool/api/jsonrpc",
                 method: "Xger:2.65/coderService/GetCoderServices",
             }), "GetCoderServices");
+            const profilesPollStartedAt = new Date();
             const videoProfiles = requireData(await api.post({
                 path: "mmi/service_decoderpool/api/jsonrpc",
                 method: "Xger:2.65/videoProfile/GetVideoProfiles",
             }), "GetVideoProfiles");
+
+            try {
+                const colorProfiles = requireData(await api.post({
+                    path: "mmi/service_decoderpool/api/jsonrpc",
+                    method: "Xger:2.65/colorProfile/GetColorProfiles",
+                }), "GetColorProfiles");
+                await mongoSingle.set("mpegDecodeColorProfiles", colorProfiles, 60);
+            } catch (error) {
+                await mongoSingle.set("mpegDecodeColorProfiles", null, 60);
+                logger.warning(`Failed to get decoder color profiles: ${error?.stack || error?.message || error}`);
+            }
 
             let decoderStatuses = [];
             const query = decoderServices
@@ -92,8 +105,14 @@ module.exports = async ({ api, mongoSingle }) =>
                 }
             }
 
-            await mongoSingle.set("mpegDecoderServices", decoderServices, 60);
-            await mongoSingle.set("mpegDecodeVideoProfiles", videoProfiles, 60);
+            const servicesLastUpdated = await mongoSingle.get("mpegDecoderServicesLastUpdated");
+            if (!servicesLastUpdated || new Date(servicesLastUpdated) < servicesPollStartedAt) {
+                await mongoSingle.set("mpegDecoderServices", decoderServices, 60);
+            }
+            const profilesLastUpdated = await mongoSingle.get("mpegDecodeVideoProfilesLastUpdated");
+            if (!profilesLastUpdated || new Date(profilesLastUpdated) < profilesPollStartedAt) {
+                await mongoSingle.set("mpegDecodeVideoProfiles", videoProfiles, 60);
+            }
             await mongoSingle.set("mpegDecoderServiceStatus", decoderStatuses, 60);
             await mongoSingle.set("mpegDecoderInputServices", inputServices, 60);
             await mongoSingle.set("mpegIpInputs", ipInputs, 60);

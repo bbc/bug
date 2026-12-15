@@ -5,6 +5,9 @@ const asyncHandler = require("express-async-handler");
 const mpegDecoderServiceList = require("@services/mpegdecoderservice-list");
 const mpegDecoderServiceSetEnabled = require("@services/mpegdecoderservice-setenabled");
 const mpegDecoderServiceRename = require("@services/mpegdecoderservice-rename");
+const mpegDecodeColorProfileList = require("@services/mpegdecodecolorprofile-list");
+const mpegDecoderServiceSetColorProfile = require("@services/mpegdecoderservice-setcolorprofile");
+const mpegDecoderServiceSetLatency = require("@services/mpegdecoderservice-setlatency");
 const router = express.Router();
 
 router.all(
@@ -33,6 +36,33 @@ router.post(
         res.json({
             status: "success",
             data: await mpegDecoderServiceRename(req.params.serviceId, req.body?.serviceLabel),
+        });
+    })
+);
+
+router.get(
+    "/colorprofiles",
+    asyncHandler(async (_req, res) => {
+        res.json({ status: "success", data: await mpegDecodeColorProfileList() });
+    })
+);
+
+router.post(
+    "/setcolorprofile/:serviceId",
+    asyncHandler(async (req, res) => {
+        res.json({
+            status: "success",
+            data: await mpegDecoderServiceSetColorProfile(req.params.serviceId, req.body?.profileId),
+        });
+    })
+);
+
+router.post(
+    "/setlatency/:serviceId",
+    asyncHandler(async (req, res) => {
+        res.json({
+            status: "success",
+            data: await mpegDecoderServiceSetLatency(req.params.serviceId, req.body?.profileId, req.body?.latency),
         });
     })
 );

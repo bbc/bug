@@ -32,6 +32,7 @@ module.exports = async (serviceId, updateValue) => {
     });
     if (!update) throw new Error("Device did not confirm the decoder service update");
 
+    await mongoSingle.set("mpegDecoderServicesLastUpdated", new Date(), 60);
     const currentServices = await mongoSingle.get("mpegDecoderServices");
     if (!Array.isArray(currentServices)) throw new Error("Decoder service cache is unavailable after updating the device");
     const updatedServices = currentServices.map((entry) =>

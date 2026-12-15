@@ -1,15 +1,19 @@
 import BugApiSwitch from "@core/BugApiSwitch";
 import BugApiTable from "@core/BugApiTable";
+import { useBugCustomDialog } from "@core/BugCustomDialog";
 import BugDotSeparator from "@core/BugDotSeparator";
 import BugNoData from "@core/BugNoData";
 import { useBugRenameDialog } from "@core/BugRenameDialog";
 import BugTableLinkButton from "@core/BugTableLinkButton";
+import { useApiPoller } from "@hooks/ApiPoller";
 import { useForceRefresh } from "@hooks/ForceRefresh";
 import { useInterval } from "@hooks/Interval";
 import { Box, Typography } from "@mui/material";
 import AxiosCommand from "@utils/AxiosCommand";
 import { useAlert } from "@utils/Snackbar";
 import { useState } from "react";
+import ColorProfileDialog from "./ColorProfileDialog";
+import DecoderLatencyDialog from "./DecoderLatencyDialog";
 import LabelValueRows from "./LabelValueRows";
 import ServiceAlarms from "./ServiceAlarms";
 import VideoResolution from "./VideoResolution";
@@ -57,6 +61,11 @@ export default function MpegDecoderServicesList({ panelId }) {
     const [forceRefresh, doForceRefresh] = useForceRefresh();
     const sendAlert = useAlert();
     const { renameDialog } = useBugRenameDialog();
+    const { customDialog } = useBugCustomDialog();
+    const colorProfiles = useApiPoller({
+        url: `/container/${panelId}/mpegdecoderservice/colorprofiles`,
+        interval: 20000,
+    });
     useInterval(() => setThumbnailTime(Date.now()), 5000);
 
     const handleRenameClicked = async (event, item) => {
@@ -74,9 +83,11 @@ export default function MpegDecoderServicesList({ panelId }) {
             sendAlert("Service name cannot be blank", { variant: "error" });
             return;
         }
-        if (await AxiosCommand(`/container/${panelId}/mpegdecoderservice/rename/${encodeURIComponent(item.id)}`, {
-            serviceLabel: result,
-        })) {
+        if (
+            await AxiosCommand(`/container/${panelId}/mpegdecoderservice/rename/${encodeURIComponent(item.id)}`, {
+                serviceLabel: result,
+            })
+        ) {
             sendAlert(`Renamed service to ${result}`, {
                 broadcast: "true",
                 variant: "success",
@@ -98,6 +109,42 @@ export default function MpegDecoderServicesList({ panelId }) {
             doForceRefresh();
         } else {
             sendAlert(`Failed to ${action} decoder: ${item.label || "Decoder output"}`, { variant: "error" });
+        }
+    };
+
+    const handleColorProfileClicked = async (event, item) => {
+        event.stopPropagation();
+        const result = await customDialog({ dialog: <ColorProfileDialog item={item} profiles={colorProfiles.data} /> });
+        if (result === false) return;
+        if (
+            await AxiosCommand(
+                `/container/${panelId}/mpegdecoderservice/setcolorprofile/${encodeURIComponent(item.id)}`,
+                {
+                    profileId: result,
+                }
+            )
+        ) {
+            sendAlert("Updated color profile", { broadcast: "true", variant: "success" });
+            doForceRefresh();
+        } else {
+            sendAlert("Failed to update color profile", { variant: "error" });
+        }
+    };
+
+    const handleLatencyClicked = async (event, item) => {
+        event.stopPropagation();
+        const result = await customDialog({ dialog: <DecoderLatencyDialog item={item} /> });
+        if (result === false) return;
+        if (
+            await AxiosCommand(`/container/${panelId}/mpegdecoderservice/setlatency/${encodeURIComponent(item.id)}`, {
+                profileId: item.videoProfileId,
+                latency: result,
+            })
+        ) {
+            sendAlert("Updated latency", { broadcast: "true", variant: "success" });
+            doForceRefresh();
+        } else {
+            sendAlert("Failed to update latency", { variant: "error" });
         }
     };
 
@@ -206,21 +253,37 @@ export default function MpegDecoderServicesList({ panelId }) {
                         ),
                 },
                 {
-                    minWidth: "90px",
+                    minWidth: "110px",
                     noWrap: true,
                     hideWidth: 1210,
                     align: "center",
                     title: "Color",
-                    content: (item) => (
-                        <BugTableLinkButton
-                            sx={{ textAlign: "center", marginInline: "auto" }}
-                            // disabled={item._protected}
-                            // onClick={(event) => handleColorClicked(event, item)}
-                        >
-                            {item.videoProfile?.bitDepth} bit <br />
-                            {item.videoProfile?._chromaSampling}
-                        </BugTableLinkButton>
-                    ),
+                    content: (item) => {
+                        const profileLabel =
+                            item.colorProfileId &&
+                            colorProfiles.status === "success" &&
+                            colorProfiles.data?.find((profile) => profile.id === item.colorProfileId)?.label;
+                        return (
+                            <>
+                                <Box sx={{ color: item.videoColor ? "text.primary" : "text.secondary" }}>
+                                    {item.videoColor || "Unavailable"}
+                                </Box>
+                                <BugTableLinkButton
+                                    sx={{
+                                        textAlign: "center",
+                                        marginInline: "auto",
+                                        color: profileLabel ? "text.primary" : "text.secondary",
+                                    }}
+                                    disabled={colorProfiles.status !== "success" || !colorProfiles.data?.length}
+                                    onClick={(event) => handleColorProfileClicked(event, item)}
+                                >
+                                    {item.colorProfileId
+                                        ? profileLabel || "Color profile unavailable"
+                                        : "No color profile"}
+                                </BugTableLinkButton>
+                            </>
+                        );
+                    },
                 },
                 {
                     minWidth: "100px",
@@ -228,7 +291,15 @@ export default function MpegDecoderServicesList({ panelId }) {
                     hideWidth: 1090,
                     title: "Latency",
                     align: "center",
-                    content: (item) => getLatencyLabel(item.videoProfile?.latency),
+                    content: (item) => (
+                        <BugTableLinkButton
+                            sx={{ textAlign: "center", marginInline: "auto" }}
+                            disabled={!item.videoProfile?.canSetLatency}
+                            onClick={(event) => handleLatencyClicked(event, item)}
+                        >
+                            {getLatencyLabel(item.videoProfile?.latency)}
+                        </BugTableLinkButton>
+                    ),
                 },
                 {
                     title: "Resolution",

@@ -9,6 +9,15 @@ const getServiceActive = require("@utils/service-active");
 const alarmsList = require("@services/alarms-list");
 const logger = require("@core/logger")(module);
 
+const getDetectedColor = (video) => {
+    if (video?.valid !== true) return null;
+    const bitDepth = video.bitDepth?.value ?? video.bitDepth;
+    const chroma = video.chroma?.value ?? video.chroma;
+    const depth = Number.isInteger(bitDepth) && bitDepth > 0 ? `${bitDepth} bit` : null;
+    const sampling = Number.isInteger(chroma) ? getChromaSampling(String(chroma)) : null;
+    return depth || sampling ? `${depth || "Unavailable"} • ${sampling || "Unavailable"}` : null;
+};
+
 const getDecoderDetails = (decoder, videoProfiles, serviceStatuses) => {
     const destination = decoder.value.video?.destination;
     const connector = destination?.sdi?.connectors;
@@ -19,7 +28,8 @@ const getDecoderDetails = (decoder, videoProfiles, serviceStatuses) => {
         ? videoProfiles.find((profile) => profile?.key === videoProfileId)?.value
         : null;
     const serviceStatus = serviceStatuses?.find((status) => status.key === decoder.key)?.value;
-    const inputVideo = serviceStatus?.video?.value?.input?.input?.ts?.es;
+    const input = serviceStatus?.video?.value?.input?.input;
+    const inputVideo = input?.ts?.es;
     return {
         id: decoder.key,
         label: decoder.value.label,
@@ -32,15 +42,25 @@ const getDecoderDetails = (decoder, videoProfiles, serviceStatuses) => {
             ? `${decoder.value.slot} | ${port}`
             : null,
         videoProfileId,
+        colorProfileId: decoder.value.color?.value?.profile?.id ?? null,
         inputCodec: inputVideo?.valid === true && typeof inputVideo.codec === "string" ? inputVideo.codec : null,
         videoResolution: getVideoResolution(serviceStatus),
+        videoColor: getDetectedColor(input?.raw ?? inputVideo),
         audio: getAudioStatus(decoder.value.audios, serviceStatus),
         active: getServiceActive(decoder.value.audios, serviceStatus, "DECODER"),
         videoProfile: videoProfile ? {
+            label: videoProfile.label,
             bitDepth: videoProfile.bitDepth,
             chromaSampling: videoProfile.resolution?.chromaSampling,
             _chromaSampling: getChromaSampling(videoProfile.resolution?.chromaSampling),
             latency: videoProfile.latency,
+            canSetLatency: videoProfile.profileType === "DECODER" &&
+                ["NORMAL", "LOW", "ULL"].includes(videoProfile.latency) &&
+                typeof videoProfileId === "string" && !!videoProfileId.trim() &&
+                (!decoder.value.video?.profile?.cpy ||
+                    (typeof decoder.value.video.profile.cpy === "object" &&
+                        !Array.isArray(decoder.value.video.profile.cpy) &&
+                        Object.keys(decoder.value.video.profile.cpy).length === 0)),
         } : null,
     };
 };
