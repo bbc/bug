@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.114
+
+- 2026-12-15: Bump the dependencies group with 5 updates (#426) ([300a650](https://github.com/bbc/bug/commit/300a650b749bc860e6325487e7ee54fd3b462595))
+
 ### version 3.1.113
 
 - 2026-12-11: Update Node.js Version to 26 LTS (#422) ([747e655](https://github.com/bbc/bug/commit/747e655d17adbab3716debdfe97059b12593a480))
