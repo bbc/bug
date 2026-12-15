@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.0.10
+
+- 2026-12-15: improvements and more device tests (#420) ([0af13ca](https://github.com/bbc/bug/commit/0af13caa01539a37f126315b41f5cbc94f37a4e5))
+
 ### version 1.0.9
 
 - 2026-12-08: overhaul appear module (1st slice) (#418) ([4018bd8](https://github.com/bbc/bug/commit/4018bd8ef91752e53ebafc2ec00eb8decde1d62f))
