@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.118
+
+- 2026-12-16: update starlink module configurations and improve logging for dish operations [copilot] (#433) ([0aaa3a5](https://github.com/bbc/bug/commit/0aaa3a5ee83a789b174b0fd7458c954a285e2535))
+
 ### version 3.1.117
 
 - 2026-12-16: Appear decoder 1 (#431) ([e9224ed](https://github.com/bbc/bug/commit/e9224ed30b19572997af750a4da2d2fd9117919c))
