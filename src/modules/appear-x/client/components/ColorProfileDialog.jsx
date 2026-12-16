@@ -4,13 +4,13 @@ import { useState } from "react";
 
 export default function ColorProfileDialog({ open, item, profiles, onDismiss, onConfirm }) {
     const [profileId, setProfileId] = useState(item.colorProfileId || "");
-    const options = profiles.some((profile) => profile.id === item.colorProfileId)
-        ? profiles
-        : [{
-            id: item.colorProfileId || "",
-            label: item.colorProfileId ? "Current profile unavailable" : "No color profile",
-            disabled: true,
-        }, ...profiles];
+    const options = [
+        { id: "", label: "No color profile" },
+        ...(item.colorProfileId && !profiles.some((profile) => profile.id === item.colorProfileId)
+            ? [{ id: item.colorProfileId, label: "Current profile unavailable", disabled: true }]
+            : []),
+        ...profiles,
+    ];
 
     return (
         <Dialog maxWidth="sm" open={open} onClose={onDismiss}>
@@ -21,6 +21,8 @@ export default function ColorProfileDialog({ open, item, profiles, onDismiss, on
                     value={profileId}
                     options={options}
                     onChange={(event) => setProfileId(event.target.value)}
+                    SelectProps={{ displayEmpty: true }}
+                    InputLabelProps={{ shrink: true }}
                 />
             </DialogContent>
             <DialogActions>
@@ -29,7 +31,10 @@ export default function ColorProfileDialog({ open, item, profiles, onDismiss, on
                     onClick={(event) => onConfirm(event, profileId)}
                     color="primary"
                     autoFocus
-                    disabled={profileId === item.colorProfileId || !profiles.some((profile) => profile.id === profileId)}
+                    disabled={
+                        profileId === (item.colorProfileId || "") ||
+                        (profileId !== "" && !profiles.some((profile) => profile.id === profileId))
+                    }
                 >
                     Save
                 </Button>

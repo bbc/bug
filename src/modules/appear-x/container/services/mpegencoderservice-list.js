@@ -144,6 +144,7 @@ module.exports = async () => {
                     }) ?? es?.value?.audios,
                 serviceName: es?.value?.output?.ts?.serviceName,
                 serviceProvider: es?.value?.output?.ts?.serviceProvider,
+                colorProfileAvailable: !!es?.value?.color && typeof es.value.color === "object" && !Array.isArray(es.value.color),
                 colorProfileId: es?.value?.color?.value?.profile?.id,
                 vancs:
                     es?.value?.vancs?.map((vanc) => {

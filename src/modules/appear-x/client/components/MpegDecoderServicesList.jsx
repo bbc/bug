@@ -274,7 +274,7 @@ export default function MpegDecoderServicesList({ panelId }) {
                                         marginInline: "auto",
                                         color: profileLabel ? "text.primary" : "text.secondary",
                                     }}
-                                    disabled={colorProfiles.status !== "success" || !colorProfiles.data?.length}
+                                    disabled={colorProfiles.status !== "success" || !Array.isArray(colorProfiles.data)}
                                     onClick={(event) => handleColorProfileClicked(event, item)}
                                 >
                                     {item.colorProfileId
