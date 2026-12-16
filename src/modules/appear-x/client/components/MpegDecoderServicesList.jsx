@@ -12,6 +12,7 @@ import { Box, Typography } from "@mui/material";
 import AxiosCommand from "@utils/AxiosCommand";
 import { useAlert } from "@utils/Snackbar";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import ColorProfileDialog from "./ColorProfileDialog";
 import DecoderLatencyDialog from "./DecoderLatencyDialog";
 import LabelValueRows from "./LabelValueRows";
@@ -57,6 +58,7 @@ function DecoderThumbnail({ panelId, thumbnail, thumbnailTime }) {
 }
 
 export default function MpegDecoderServicesList({ panelId }) {
+    const navigate = useNavigate();
     const [thumbnailTime, setThumbnailTime] = useState(Date.now);
     const [forceRefresh, doForceRefresh] = useForceRefresh();
     const sendAlert = useAlert();
@@ -154,6 +156,7 @@ export default function MpegDecoderServicesList({ panelId }) {
             refreshInterval={5000}
             forceRefresh={forceRefresh}
             rowHeight="68px"
+            onRowClick={(_event, item) => navigate(`/panel/${panelId}/mpegdecoder/${encodeURIComponent(item.id)}`)}
             noData={<BugNoData title="No decoder services found" showConfigButton={false} />}
             columns={[
                 {
