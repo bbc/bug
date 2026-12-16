@@ -4,6 +4,7 @@ import BugSelect from "@core/BugSelect";
 import BugTextField from "@core/BugTextField";
 import { useApiPoller } from "@hooks/ApiPoller";
 import { Alert, Box, Switch } from "@mui/material";
+import { useSelector } from "react-redux";
 
 const channelModes = {
     MONO: "Mono / 1 ch",
@@ -55,7 +56,7 @@ function OptionalSetting({ value, unit, label, textField = false }) {
     );
 }
 
-function AudioComponent({ audio, index }) {
+function AudioComponent({ audio, index, showAdvanced }) {
     const component = audio?.main;
     if (!component) {
         return (
@@ -102,7 +103,7 @@ function AudioComponent({ audio, index }) {
                 name: "Mapping",
                 value: "Custom mapping. View in the Appear UI.",
             },
-            {
+            showAdvanced && {
                 name: "Adjust Level",
                 value: (
                     <OptionalSetting
@@ -112,7 +113,7 @@ function AudioComponent({ audio, index }) {
                     />
                 ),
             },
-            {
+            showAdvanced && {
                 name: "Adjust Lip Sync",
                 value: (
                     <OptionalSetting
@@ -141,6 +142,7 @@ function AudioComponent({ audio, index }) {
 }
 
 export default function MpegDecoderAudio({ panelId, serviceId }) {
+    const showAdvanced = useSelector((state) => state.panelConfig?.data?.showAdvanced);
     const audio = useApiPoller({
         url: `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/audio/${encodeURIComponent(serviceId)}`,
         interval: 10000,
@@ -155,7 +157,6 @@ export default function MpegDecoderAudio({ panelId, serviceId }) {
     const autoSelectKnown = autoSelect === null || typeof autoSelect === "boolean";
     return (
         <>
-            <BugDetailsCard title="Audio" items={null} />
             <Alert severity="info" sx={{ mb: 1 }}>
                 Audio settings are read-only. Manage changes in the Appear UI.
             </Alert>
@@ -171,7 +172,7 @@ export default function MpegDecoderAudio({ panelId, serviceId }) {
             )}
             {audio.data.audios.length === 0 && <Alert severity="info">No audio components configured.</Alert>}
             {audio.data.audios.map((item, index) => (
-                <AudioComponent key={item?.main?.uid ?? index} audio={item} index={index} />
+                <AudioComponent key={item?.main?.uid ?? index} audio={item} index={index} showAdvanced={showAdvanced} />
             ))}
         </>
     );

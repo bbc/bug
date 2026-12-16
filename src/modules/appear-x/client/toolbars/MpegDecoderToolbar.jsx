@@ -4,10 +4,24 @@ import LaunchIcon from "@mui/icons-material/Launch";
 import SaveIcon from "@mui/icons-material/Save";
 import UndoIcon from "@mui/icons-material/Undo";
 import { Button, Divider, ListItemIcon, ListItemText, MenuItem } from "@mui/material";
+import AxiosPut from "@utils/AxiosPut";
+import { useAlert } from "@utils/Snackbar";
 import { useSelector } from "react-redux";
 
 export default function MpegDecoderToolbar({ panelId, ...props }) {
+    const sendAlert = useAlert();
     const panelConfig = useSelector((state) => state.panelConfig);
+
+    const handleShowAdvancedClicked = async () => {
+        const response = await AxiosPut(
+            `/api/panelconfig/${panelId}`,
+            { showAdvanced: !panelConfig?.data?.showAdvanced },
+            { includeResponse: true }
+        );
+        if (!response) {
+            sendAlert("Failed to update advanced view", { variant: "error" });
+        }
+    };
 
     const handleLaunchClicked = () => {
         if (panelConfig?.data?.address) {
@@ -43,7 +57,7 @@ export default function MpegDecoderToolbar({ panelId, ...props }) {
             <ListItemText primary="Cancel" />
         </MenuItem>,
         <Divider key="divider" />,
-        <MenuItem key="showadvanced" disabled>
+        <MenuItem key="showadvanced" onClick={handleShowAdvancedClicked}>
             <ListItemIcon>{panelConfig?.data?.showAdvanced ? <CheckIcon fontSize="small" /> : null}</ListItemIcon>
             <ListItemText primary="Show Advanced" />
         </MenuItem>,
