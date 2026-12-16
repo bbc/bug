@@ -342,28 +342,39 @@ export default function EncoderServicesList({ panelId }) {
                     hideWidth: 1210,
                     align: "center",
                     title: "Color",
-                    content: (item) => (
-                        <>
-                            <BugTableLinkButton
-                                sx={{ textAlign: "center", marginInline: "auto" }}
-                                disabled={item._protected}
-                                onClick={(event) => handleColorClicked(event, item)}
-                            >
-                                {item?.videoProfile?.bitDepth} bit <BugDotSeparator />{" "}
-                                {item?.videoProfile?._chromaSampling}
-                            </BugTableLinkButton>
-                            {item.colorProfileId && (
+                    content: (item) => {
+                        const profileLabel =
+                            item.colorProfileId &&
+                            colorProfiles.status === "success" &&
+                            colorProfiles.data?.find((profile) => profile.id === item.colorProfileId)?.label;
+                        return (
+                            <>
                                 <BugTableLinkButton
                                     sx={{ textAlign: "center", marginInline: "auto" }}
-                                    disabled={item._protected || !colorProfiles.data?.length}
-                                    onClick={(event) => handleColorProfileClicked(event, item)}
+                                    disabled={item._protected}
+                                    onClick={(event) => handleColorClicked(event, item)}
                                 >
-                                    {colorProfiles.data?.find((profile) => profile.id === item.colorProfileId)?.label ||
-                                        "Color profile unavailable"}
+                                    {item?.videoProfile?.bitDepth} bit <BugDotSeparator />{" "}
+                                    {item?.videoProfile?._chromaSampling}
                                 </BugTableLinkButton>
-                            )}
-                        </>
-                    ),
+                                {item.colorProfileAvailable && (
+                                    <BugTableLinkButton
+                                        sx={{
+                                            textAlign: "center",
+                                            marginInline: "auto",
+                                            color: profileLabel ? "text.primary" : "text.secondary",
+                                        }}
+                                        disabled={item._protected || colorProfiles.status !== "success" || !Array.isArray(colorProfiles.data)}
+                                        onClick={(event) => handleColorProfileClicked(event, item)}
+                                    >
+                                        {item.colorProfileId
+                                            ? profileLabel || "Color profile unavailable"
+                                            : "No color profile"}
+                                    </BugTableLinkButton>
+                                )}
+                            </>
+                        );
+                    },
                 },
                 {
                     minWidth: "100px",
@@ -403,14 +414,15 @@ export default function EncoderServicesList({ panelId }) {
                     align: "center",
                     title: "Audio",
                     content: (item) =>
-                        item.enabled === true &&
                         item.audio && (
                             <Box
                                 sx={{
                                     color:
-                                        item.audio.running !== null && item.audio.configured > item.audio.running
-                                            ? "warning.main"
-                                            : "text.primary",
+                                        item.enabled !== true
+                                            ? "text.secondary"
+                                            : item.audio.running !== null && item.audio.configured > item.audio.running
+                                              ? "warning.main"
+                                              : "text.primary",
                                 }}
                             >
                                 {item.audio.running ?? "Unavailable"} / {item.audio.configured}

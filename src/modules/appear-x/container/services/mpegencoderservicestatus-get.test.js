@@ -73,7 +73,7 @@ describe("mpegencoderservicestatus-get", () => {
                 state: "success",
                 items: [12, "\u00a0\u00a0\u00a0Mb/s\u00a0\u00a0\u00a0"],
             }),
-            expect.objectContaining({ label: "Audio", state: "success", items: [1, "CHANNEL"] }),
+            expect.objectContaining({ label: "Audio", state: "warning", items: ["0/1", "CHANNELS"] }),
             expect.objectContaining({ label: "Output", state: "success", items: ["RTP", "239.1.1.1", 5000] }),
             expect.objectContaining({ label: "Output", state: "inactive", items: ["Unsupported", "SRTP", "See Appear UI"] }),
         ]));

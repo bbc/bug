@@ -8,10 +8,16 @@ import BugTableLinkButton from "@core/BugTableLinkButton";
 import { useApiPoller } from "@hooks/ApiPoller";
 import { useForceRefresh } from "@hooks/ForceRefresh";
 import { useInterval } from "@hooks/Interval";
+import CheckIcon from "@mui/icons-material/Check";
+import EditIcon from "@mui/icons-material/Edit";
+import SettingsInputComponentIcon from "@mui/icons-material/SettingsInputComponent";
+import ToggleOffIcon from "@mui/icons-material/ToggleOff";
+import ToggleOnIcon from "@mui/icons-material/ToggleOn";
 import { Box, Typography } from "@mui/material";
 import AxiosCommand from "@utils/AxiosCommand";
 import { useAlert } from "@utils/Snackbar";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import ColorProfileDialog from "./ColorProfileDialog";
 import DecoderLatencyDialog from "./DecoderLatencyDialog";
 import LabelValueRows from "./LabelValueRows";
@@ -57,6 +63,7 @@ function DecoderThumbnail({ panelId, thumbnail, thumbnailTime }) {
 }
 
 export default function MpegDecoderServicesList({ panelId }) {
+    const navigate = useNavigate();
     const [thumbnailTime, setThumbnailTime] = useState(Date.now);
     const [forceRefresh, doForceRefresh] = useForceRefresh();
     const sendAlert = useAlert();
@@ -112,6 +119,22 @@ export default function MpegDecoderServicesList({ panelId }) {
         }
     };
 
+    const handleDetailsClicked = (_event, item) => {
+        navigate(`/panel/${panelId}/mpegdecoder/${encodeURIComponent(item.id)}`);
+    };
+
+    const handleProtectClicked = async (_event, item) => {
+        const action = item._protected ? "unprotect" : "protect";
+        if (await AxiosCommand(`/container/${panelId}/service/${action}/${encodeURIComponent(item.id)}`)) {
+            doForceRefresh();
+            sendAlert(`${item._protected ? "Unprotected" : "Protected"} service: ${item.label || "Decoder output"}`, {
+                variant: "success",
+            });
+        } else {
+            sendAlert(`Failed to ${action} service: ${item.label || "Decoder output"}`, { variant: "error" });
+        }
+    };
+
     const handleColorProfileClicked = async (event, item) => {
         event.stopPropagation();
         const result = await customDialog({ dialog: <ColorProfileDialog item={item} profiles={colorProfiles.data} /> });
@@ -154,7 +177,40 @@ export default function MpegDecoderServicesList({ panelId }) {
             refreshInterval={5000}
             forceRefresh={forceRefresh}
             rowHeight="68px"
+            onRowClick={handleDetailsClicked}
             noData={<BugNoData title="No decoder services found" showConfigButton={false} />}
+            menuItems={[
+                {
+                    title: "View Details",
+                    icon: <SettingsInputComponentIcon fontSize="small" />,
+                    onClick: handleDetailsClicked,
+                },
+                {
+                    title: "Rename",
+                    disabled: (item) => item._protected,
+                    icon: <EditIcon fontSize="small" />,
+                    onClick: handleRenameClicked,
+                },
+                { title: "-" },
+                {
+                    title: "Enable",
+                    disabled: (item) => item.enabled !== false || item._protected,
+                    icon: <ToggleOnIcon fontSize="small" />,
+                    onClick: (_event, item) => handleSwitchChanged(true, item),
+                },
+                {
+                    title: "Disable",
+                    disabled: (item) => item.enabled !== true || item._protected,
+                    icon: <ToggleOffIcon fontSize="small" />,
+                    onClick: (_event, item) => handleSwitchChanged(false, item),
+                },
+                { title: "-" },
+                {
+                    title: "Protect",
+                    icon: (item) => (item._protected ? <CheckIcon fontSize="small" /> : null),
+                    onClick: handleProtectClicked,
+                },
+            ]}
             columns={[
                 {
                     width: "112px",
@@ -183,7 +239,7 @@ export default function MpegDecoderServicesList({ panelId }) {
                     content: (item) => (
                         <BugApiSwitch
                             checked={item.enabled === true}
-                            disabled={typeof item.enabled !== "boolean"}
+                            disabled={item._protected || typeof item.enabled !== "boolean"}
                             onChange={(checked) => handleSwitchChanged(checked, item)}
                             title="Controls the decoder, not its IP input"
                         />
@@ -193,7 +249,10 @@ export default function MpegDecoderServicesList({ panelId }) {
                     title: "Name",
                     minWidth: "140px",
                     content: (item) => (
-                        <BugTableLinkButton onClick={(event) => handleRenameClicked(event, item)}>
+                        <BugTableLinkButton
+                            disabled={item._protected}
+                            onClick={(event) => handleRenameClicked(event, item)}
+                        >
                             {item.label || "Decoder output"}
                         </BugTableLinkButton>
                     ),
@@ -274,7 +333,11 @@ export default function MpegDecoderServicesList({ panelId }) {
                                         marginInline: "auto",
                                         color: profileLabel ? "text.primary" : "text.secondary",
                                     }}
-                                    disabled={colorProfiles.status !== "success" || !colorProfiles.data?.length}
+                                    disabled={
+                                        item._protected ||
+                                        colorProfiles.status !== "success" ||
+                                        !Array.isArray(colorProfiles.data)
+                                    }
                                     onClick={(event) => handleColorProfileClicked(event, item)}
                                 >
                                     {item.colorProfileId
@@ -294,7 +357,7 @@ export default function MpegDecoderServicesList({ panelId }) {
                     content: (item) => (
                         <BugTableLinkButton
                             sx={{ textAlign: "center", marginInline: "auto" }}
-                            disabled={!item.videoProfile?.canSetLatency}
+                            disabled={item._protected || !item.videoProfile?.canSetLatency}
                             onClick={(event) => handleLatencyClicked(event, item)}
                         >
                             {getLatencyLabel(item.videoProfile?.latency)}
@@ -327,9 +390,12 @@ export default function MpegDecoderServicesList({ panelId }) {
                             <Box
                                 sx={{
                                     color:
-                                        item.audio.running !== null && item.audio.running !== item.audio.configured
-                                            ? "warning.main"
-                                            : "text.primary",
+                                        item.enabled !== true
+                                            ? "text.secondary"
+                                            : item.audio.running !== null &&
+                                                item.audio.running !== item.audio.configured
+                                              ? "warning.main"
+                                              : "text.primary",
                                 }}
                             >
                                 {item.audio.running ?? "Unavailable"} / {item.audio.configured}

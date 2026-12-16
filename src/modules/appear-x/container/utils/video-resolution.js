@@ -20,7 +20,7 @@ const formatElementaryStream = (video) => {
     }
 
     const scan = video.scan.value === "INTERLACED" ? "i" : "p";
-    return `${video.hSize}x${video.vSize}${scan}${fps}`;
+    return [String(video.hSize), "x", String(video.vSize), `${scan}${fps}`];
 };
 
 const formatRawVideo = (video) => {
@@ -29,19 +29,20 @@ const formatRawVideo = (video) => {
     const match = typeof mode === "string" && /^V_(480|576|720|1080|2160)(i|p)$/.exec(mode);
     if (video?.valid !== true || !fps || !match) return null;
 
-    return `${match[1]}${match[2]}${fps}`;
+    return [`${match[1]}${match[2]}${fps}`];
 };
 
 module.exports = (status) => {
     const input = status?.video?.value?.input?.input;
     const output = status?.video?.value?.output?.output;
 
+    const inputParts = input?.raw ? formatRawVideo(input.raw) : formatElementaryStream(input?.ts?.es);
+    const outputParts = output?.raw ? formatRawVideo(output.raw) : formatElementaryStream(output?.es);
+
     return {
-        input: input?.raw
-            ? formatRawVideo(input.raw)
-            : formatElementaryStream(input?.ts?.es),
-        output: output?.raw
-            ? formatRawVideo(output.raw)
-            : formatElementaryStream(output?.es),
+        input: inputParts?.join("") ?? null,
+        output: outputParts?.join("") ?? null,
+        inputParts,
+        outputParts,
     };
 };
