@@ -1,6 +1,7 @@
 "use strict";
 
 const mongoSingle = require("@core/mongo-single");
+const configGet = require("@core/config-get");
 const getConnectorIndex = require("@utils/connectorindex-get");
 const getVideoResolution = require("@utils/video-resolution");
 const getChromaSampling = require("@utils/chroma-sampling-format");
@@ -68,7 +69,7 @@ const getDecoderDetails = (decoder, videoProfiles, serviceStatuses) => {
 
 module.exports = async () => {
     try {
-        const [ipInputs, inputServices, decoderServices, videoProfiles, ipInterfaces, serviceStatuses, alarms] = await Promise.all([
+        const [ipInputs, inputServices, decoderServices, videoProfiles, ipInterfaces, serviceStatuses, alarms, config] = await Promise.all([
             mongoSingle.get("mpegIpInputs"),
             mongoSingle.get("mpegDecoderInputServices"),
             mongoSingle.get("mpegDecoderServices"),
@@ -76,7 +77,9 @@ module.exports = async () => {
             mongoSingle.get("ipInterfaces"),
             mongoSingle.get("mpegDecoderServiceStatus"),
             alarmsList(),
+            configGet(),
         ]);
+        if (!config) throw new Error("Device configuration is unavailable");
         if (!Array.isArray(ipInputs)) {
             throw new Error("IP input data is unavailable");
         }
@@ -159,6 +162,7 @@ module.exports = async () => {
 
             return [{
                 ...details,
+                _protected: config.protectedServices?.includes(decoder.key) ?? false,
                 alarms: alarms.filter((alarm) => [
                     decoder.key,
                     ...matchingInputs.map((input) => input.id),
