@@ -6,6 +6,7 @@ const getVideoResolution = require("@utils/video-resolution");
 const getChromaSampling = require("@utils/chroma-sampling-format");
 const getAudioStatus = require("@utils/audio-status");
 const getServiceActive = require("@utils/service-active");
+const { getSourceDetails, getInputIds, getInputPaths, getInputBitrate } = require("@utils/mpegdecoder-inputs");
 const alarmsList = require("@services/alarms-list");
 const logger = require("@core/logger")(module);
 
@@ -88,23 +89,7 @@ module.exports = async () => {
         const decoders = Array.isArray(decoderServices)
             ? decoderServices.filter((service) => service?.value?.coderType === "DECODER")
             : [];
-        const sourceDetails = new Map();
-        for (const service of Array.isArray(inputServices) ? inputServices : []) {
-            const ownerType = service?.value?.nodeType;
-            if (typeof service?.key === "string") {
-                sourceDetails.set(service.key, { ownerType, name: service.value?.name, inputId: service.key });
-            }
-            for (const source of Array.isArray(service?.value?.sources) ? service.value.sources : []) {
-                if (typeof source?.key === "string") {
-                    sourceDetails.set(source.key, {
-                        ownerType,
-                        name: source.value?.name,
-                        parentName: service.value?.name,
-                        inputId: service.key,
-                    });
-                }
-            }
-        }
+        const sourceDetails = getSourceDetails(Array.isArray(inputServices) ? inputServices : []);
         const hasInternalSource = (decoder) => {
             const sources = decoder.value.video?.source?.ts?.sources;
             return Array.isArray(sources) && sources.some((source) =>
@@ -132,20 +117,8 @@ module.exports = async () => {
             );
         };
         const inputs = ipInputs.map((input) => {
-            const transportSettings = input?.value?.transportSettings;
-            const udp = transportSettings?.udp?.input;
-            const paths = udp?.single ? [udp.single] : udp?.seamless ? [udp.seamless.a, udp.seamless.b] : [];
-            const addressesKnown = Object.keys(transportSettings || {}).length === 1 &&
-                Object.keys(udp || {}).length === 1 && paths.length > 0 && paths.every((path) =>
-                    typeof path?.destination?.address === "string" && path.destination.address.trim() &&
-                    Number.isInteger(path.destination.port)
-                );
-            const inputStatus = input.status;
+            const { paths, addressesKnown } = getInputPaths(input);
             const addresses = paths.map((path, index) => {
-                const rawBitrate = udp.single
-                    ? inputStatus?.bitrates?.value?.totalFlowBitrate
-                    : inputStatus?.seamlessStatus?.value?.[index === 0 ? "portA" : "portB"]?.value?.bitrate;
-                const bitrate = typeof rawBitrate === "string" && rawBitrate.trim() ? Number(rawBitrate) : rawBitrate;
                 return {
                     interfaceId: path?.interfaceId,
                     interfaceName: Array.isArray(ipInterfaces)
@@ -154,7 +127,7 @@ module.exports = async () => {
                     address: path?.destination?.address,
                     port: path?.destination?.port,
                     isRtp: path?.rtp,
-                    bitrate: Number.isFinite(bitrate) && bitrate >= 0 ? bitrate : null,
+                    bitrate: getInputBitrate(input, index),
                 };
             }).filter((path) =>
                 typeof path.address === "string" && path.address.trim() &&
@@ -173,8 +146,7 @@ module.exports = async () => {
             if (!details.slotPort) return [];
 
             const sources = decoder.value.video?.source?.ts?.sources;
-            const inputIds = new Set((Array.isArray(sources) ? sources : [])
-                .map((source) => sourceDetails.get(source?.value)?.inputId));
+            const inputIds = getInputIds(decoder, sourceDetails);
             const matchingInputs = inputs.filter((input) => inputIds.has(input.id));
             const addressesInternal = matchingInputs.length === 0 && hasInternalSource(decoder);
             const thumbnail = details.enabled === true && Number.isInteger(details.slot) && details.connectorIndex !== null

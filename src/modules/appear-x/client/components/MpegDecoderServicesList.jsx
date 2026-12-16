@@ -330,9 +330,12 @@ export default function MpegDecoderServicesList({ panelId }) {
                             <Box
                                 sx={{
                                     color:
-                                        item.audio.running !== null && item.audio.running !== item.audio.configured
-                                            ? "warning.main"
-                                            : "text.primary",
+                                        item.enabled !== true
+                                            ? "text.secondary"
+                                            : item.audio.running !== null &&
+                                                item.audio.running !== item.audio.configured
+                                              ? "warning.main"
+                                              : "text.primary",
                                 }}
                             >
                                 {item.audio.running ?? "Unavailable"} / {item.audio.configured}

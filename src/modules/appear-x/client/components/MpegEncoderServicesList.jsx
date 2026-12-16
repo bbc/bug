@@ -414,14 +414,15 @@ export default function EncoderServicesList({ panelId }) {
                     align: "center",
                     title: "Audio",
                     content: (item) =>
-                        item.enabled === true &&
                         item.audio && (
                             <Box
                                 sx={{
                                     color:
-                                        item.audio.running !== null && item.audio.configured > item.audio.running
-                                            ? "warning.main"
-                                            : "text.primary",
+                                        item.enabled !== true
+                                            ? "text.secondary"
+                                            : item.audio.running !== null && item.audio.configured > item.audio.running
+                                              ? "warning.main"
+                                              : "text.primary",
                                 }}
                             >
                                 {item.audio.running ?? "Unavailable"} / {item.audio.configured}

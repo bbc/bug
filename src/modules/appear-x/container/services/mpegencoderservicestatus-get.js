@@ -3,6 +3,7 @@ const formatBps = require("@core/format-bps");
 const mpegEncoderServiceGet = require("@services/mpegencoderservice-get");
 const getConnectorIndex = require("@utils/connectorindex-get");
 const getVideoBitrate = require("@utils/mpegencodevideobitrate-get");
+const getAudioStatus = require("@utils/audio-status");
 const logger = require("@core/logger")(module);
 
 module.exports = async (panelId, serviceId) => {
@@ -100,11 +101,15 @@ module.exports = async (panelId, serviceId) => {
     });
 
     // audio channels
-    const audioCount = mpegEncoderService?.encoderService.value.audios.length;
+    const audio = getAudioStatus(mpegEncoderService.encoderService.value.audios, serviceStatus?.value);
     statusBlocks.push({
         label: "Audio",
-        state: serviceEnabled ? "success" : "inactive",
-        items: [audioCount, audioCount === 1 ? "CHANNEL" : "CHANNELS"],
+        state: !serviceEnabled || audio?.running == null
+            ? "inactive"
+            : audio.configured > audio.running ? "warning" : "success",
+        items: audio
+            ? [`${audio.running ?? "Unavailable"}/${audio.configured}`, "CHANNELS"]
+            : ["Unavailable"],
     });
 
     for (const eachOutput of mpegEncoderService.outputs) {
