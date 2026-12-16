@@ -35,6 +35,7 @@ module.exports = async ({
         delete starlinkStatus.uplinkThroughputBps;
 
         if (writeApi) {
+
             await writeApi.writePoint(
                 await new Point("starlink-status")
                     .tag("hardwareDishId", starlinkStatus?.hardware?.id || "unknown")
@@ -45,8 +46,8 @@ module.exports = async ({
                     .intField("snr", starlinkStatus.snr || 0)
                     .floatField("downlinkThroughputMps", starlinkStatus.downlinkThroughputMps)
                     .floatField("uplinkThroughputMps", starlinkStatus.uplinkThroughputMps)
-                    .floatField("longitude", starlinkLocation?.longitude || latitude)
-                    .floatField("latitude", starlinkLocation?.latitude || longitude)
+                    .floatField("longitude", starlinkLocation?.longitude || longitude)
+                    .floatField("latitude", starlinkLocation?.latitude || latitude)
                     .intField("popPingLatencyMs", starlinkStatus.popPingLatencyMs)
                     .intField("fractionObstructed", starlinkStatus.fractionObstructed || 0)
                     .intField("timeToFirstNonemptySlot", starlinkStatus.secondsToFirstNonemptySlot)
