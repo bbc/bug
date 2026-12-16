@@ -6,6 +6,8 @@ const { Point } = require("@influxdata/influxdb-client");
 
 module.exports = async ({
     interval,
+    latitude,
+    longitude,
     starlinkClient,
     starlinkStatusCollection,
     starlinkHistoryCollection,
@@ -43,6 +45,8 @@ module.exports = async ({
                     .intField("snr", starlinkStatus.snr || 0)
                     .floatField("downlinkThroughputMps", starlinkStatus.downlinkThroughputMps)
                     .floatField("uplinkThroughputMps", starlinkStatus.uplinkThroughputMps)
+                    .floatField("longitude", starlinkLocation?.longitude || latitude)
+                    .floatField("latitude", starlinkLocation?.latitude || longitude)
                     .intField("popPingLatencyMs", starlinkStatus.popPingLatencyMs)
                     .intField("fractionObstructed", starlinkStatus.fractionObstructed || 0)
                     .intField("timeToFirstNonemptySlot", starlinkStatus.secondsToFirstNonemptySlot)
