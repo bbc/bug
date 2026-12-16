@@ -37,6 +37,9 @@ const main = async () => {
     await mongoSingle.clear("obstructions");
 
     const interval = parseInt(workerData.interval, 10);
+    const latitude = parseFloat(workerData?.latitude || 0);
+    const longitude = parseFloat(workerData?.longitude || 0);
+
     const starlinkClient = new starlink(workerData.address, workerData.port);
     let writeApi;
 
@@ -62,6 +65,8 @@ const main = async () => {
         tasks: [{ name: "stats", seconds: interval }],
         context: {
             interval,
+            latitude,
+            longitude,
             starlinkClient,
             starlinkStatusCollection,
             starlinkHistoryCollection,

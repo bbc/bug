@@ -83,6 +83,28 @@ export default function ConfigPanel() {
                         helperText="Interval in seconds to poll the Starlink dishy."
                     />
                 </Grid>
+                <Grid size={{ xs: 12 }}>
+                    <BugConfigFormTextField
+                        name="latitude"
+                        control={control}
+                        fullWidth
+                        error={errors.latitude}
+                        defaultValue={panelConfig.data.latitude}
+                        label="Latitude"
+                        helperText="Dish location for fixed installations."
+                    />
+                </Grid>
+                          <Grid size={{ xs: 12 }}>
+                    <BugConfigFormTextField
+                        name="longitude"
+                        control={control}
+                        fullWidth
+                        error={errors.longitude}
+                        defaultValue={panelConfig.data.longitude}
+                        label="Longitude"
+                        helperText="Dish location for fixed installations."
+                    />
+                </Grid>
 
                 <Grid size={{ xs: 12 }}>
                     <BugConfigFormSwitch

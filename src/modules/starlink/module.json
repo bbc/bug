@@ -29,6 +29,8 @@
         "notes": "",
         "address": "192.168.100.1",
         "interval": 23,
+        "latitude": 51.5191459,
+        "longitude": -0.1439104,
         "telemetry": false,
         "telemetryUrl": "",
         "telemetryToken": "",
