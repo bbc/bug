@@ -10,6 +10,7 @@ const mpegDecoderServiceSetColorProfile = require("@services/mpegdecoderservice-
 const mpegDecoderServiceSetLatency = require("@services/mpegdecoderservice-setlatency");
 const mpegDecoderServiceStatusGet = require("@services/mpegdecoderservicestatus-get");
 const mpegDecoderServiceAudioGet = require("@services/mpegdecoderservice-audio-get");
+const mpegDecoderServiceOutputGet = require("@services/mpegdecoderservice-output-get");
 const router = express.Router();
 
 router.all(
@@ -38,6 +39,16 @@ router.get(
         res.json({
             status: "success",
             data: await mpegDecoderServiceAudioGet(req.params.serviceId),
+        });
+    })
+);
+
+router.get(
+    "/output/:serviceId",
+    asyncHandler(async (req, res) => {
+        res.json({
+            status: "success",
+            data: await mpegDecoderServiceOutputGet(req.params.serviceId),
         });
     })
 );

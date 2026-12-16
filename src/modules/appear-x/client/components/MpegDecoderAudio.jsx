@@ -157,9 +157,6 @@ export default function MpegDecoderAudio({ panelId, serviceId }) {
     const autoSelectKnown = autoSelect === null || typeof autoSelect === "boolean";
     return (
         <>
-            <Alert severity="info" sx={{ mb: 1 }}>
-                Audio settings are read-only. Manage changes in the Appear UI.
-            </Alert>
             {autoSelectKnown && autoSelect !== true && (
                 <Alert severity="warning" sx={{ mb: 1 }}>
                     Automatic source PID selection is disabled. Manage manual PID selection in the Appear UI.

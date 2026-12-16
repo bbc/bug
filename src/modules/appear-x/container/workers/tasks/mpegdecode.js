@@ -44,6 +44,17 @@ module.exports = async ({ api, mongoSingle }) =>
                 logger.warning(`Failed to get decoder color profiles: ${error?.stack || error?.message || error}`);
             }
 
+            try {
+                const testProfiles = requireData(await api.post({
+                    path: "mmi/service_decoderpool/api/jsonrpc",
+                    method: "Xger:2.65/testGeneratorProfile/GetTestGeneratorProfiles",
+                }), "GetTestGeneratorProfiles");
+                await mongoSingle.set("mpegDecodeTestGeneratorProfiles", testProfiles, 60);
+            } catch (error) {
+                await mongoSingle.set("mpegDecodeTestGeneratorProfiles", null, 60);
+                logger.warning(`Failed to get decoder test generator profiles: ${error?.stack || error?.message || error}`);
+            }
+
             let decoderStatuses = [];
             const query = decoderServices
                 .filter((service) => service.value.coderType === "DECODER")
