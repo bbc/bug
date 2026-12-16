@@ -2,6 +2,7 @@
 
 const register = require("module-alias/register");
 const mongoDb = require("@core/mongo-db");
+const logger = require("@core/logger")(module);
 const app = require("./app");
 
 const port = process.env.PORT || 3200;
@@ -12,7 +13,7 @@ const serve = async () => {
         await mongoDb.connect(panelId);
 
         app.listen(port, () => {
-            console.log("api listening on port " + port.toString());
+            logger.info(`API listening on port ${port}`);
         });
     } catch (error) {
         throw error;
