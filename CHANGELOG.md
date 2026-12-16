@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.117
+
+- 2026-12-16: Appear decoder 1 (#431) ([e9224ed](https://github.com/bbc/bug/commit/e9224ed30b19572997af750a4da2d2fd9117919c))
+
 ### version 3.1.116
 
 - 2026-12-15: Appear decoder controls (#429) ([c5db5b8](https://github.com/bbc/bug/commit/c5db5b82bc5747c3b6ea96ae0179154639597f83))
