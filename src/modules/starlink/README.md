@@ -22,9 +22,9 @@ Exposes the following functionality:
 | `description`           | `""`          | Optional text describing the module instance in the UI.              |
 | `notes`                 | `""`          | Free-text field for extra notes about this configuration.            |
 | `enabled`               | `false`       | Flag indicating whether this module instance is active.              |
-| `address`               | `""`          | Starlink terminal IP address.                                        |
+| `address`               | `"192.168.100.1"` | Starlink terminal IP address.                                    |
 | `port`                  | `9200`        | Starlink gRPC port.                                                  |
-| `interval`              | `60`          | Stats polling interval in seconds.                                   |
+| `interval`              | `23`          | Stats polling interval in seconds.                                   |
 | `telemetry`             | `false`       | Whether to report Starlink stats to an InfluxDB server or not.       |
 | `telemetryUrl`          | `""`          | InfluxDB v2 server URL                                               |
 | `telemetryToken`        | `""`          | InfluxDB v2 authentication token, optional.                          |
