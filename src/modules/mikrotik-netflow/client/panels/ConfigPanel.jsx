@@ -6,6 +6,7 @@ import BugLoading from "@core/BugLoading";
 import { useConfigFormHandler } from "@hooks/ConfigFormHandler";
 import { Grid } from "@mui/material";
 import { useSelector } from "react-redux";
+import BugConfigFormChipInput from "@core/BugConfigFormChipInput";
 
 export default function ConfigPanel() {
     const panelConfig = useSelector((state) => state.panelConfig);
@@ -68,14 +69,15 @@ export default function ConfigPanel() {
                 </Grid>
 
                 <Grid size={{ xs: 12, lg: 6 }}>
-                    <BugConfigFormTextField
-                        name="uplinkInterfaceName"
+                    <BugConfigFormChipInput
+                        name="internalNetworks"
+                        label="Internal Networks in CIDR format"
                         control={control}
                         rules={{ required: true }}
+                        defaultValue={panelConfig.data.internalNetworks}
+                        sort={true}
+                        error={errors.internalNetworks}
                         fullWidth
-                        error={errors.uplinkInterfaceName}
-                        defaultValue={panelConfig.data.uplinkInterfaceName}
-                        label="Uplink Interface Name"
                     />
                 </Grid>
 

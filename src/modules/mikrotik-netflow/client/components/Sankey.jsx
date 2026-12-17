@@ -24,8 +24,6 @@ export default ({ height = 500, data }) => {
 
         const { nodes, links } = sankeyGenerator(data);
 
-        console.log(links);
-
         return (
             <div>
                 <svg width={windowSize.width - offset} height={height}>
