@@ -8,15 +8,15 @@ const port = process.env.PORT || 3200;
 const panelId = process.env.PANEL_ID;
 
 const serve = async () => {
-    try {
-        await mongoDb.connect(panelId);
+  try {
+    await mongoDb.connect(panelId);
 
-        app.listen(port, () => {
-            console.log("api listening on port " + port.toString());
-        });
-    } catch (error) {
-        throw error;
-    }
+    app.listen(port, () => {
+      console.log("api listening on port " + port.toString());
+    });
+  } catch (error) {
+    throw error;
+  }
 };
 
 serve();

@@ -192,12 +192,5 @@
         "supertest": "^7.3.2",
         "vite": "^7.3.8",
         "vite-plugin-svgr": "^4.5.0"
-    },
-    "prettier": {
-        "trailingComma": "es5",
-        "tabWidth": 4,
-        "semi": true,
-        "singleQuote": false,
-        "printWidth": 120
     }
 }

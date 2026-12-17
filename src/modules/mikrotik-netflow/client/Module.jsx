@@ -7,19 +7,19 @@ const MainPanel = React.lazy(() => import("./panels/MainPanel"));
 const ConfigPanel = React.lazy(() => import("./panels/ConfigPanel"));
 
 export default function Module(props) {
-    return (
-        <BugModuleWrapper {...props}>
-            <Routes>
-                <Route index element={<MainPanel {...props} />} />
-                <Route
-                    path="config"
-                    element={
-                        <BugRestrictTo role="admin">
-                            <ConfigPanel {...props} />
-                        </BugRestrictTo>
-                    }
-                />
-            </Routes>
-        </BugModuleWrapper>
-    );
+  return (
+    <BugModuleWrapper {...props}>
+      <Routes>
+        <Route index element={<MainPanel {...props} />} />
+        <Route
+          path="config"
+          element={
+            <BugRestrictTo role="admin">
+              <ConfigPanel {...props} />
+            </BugRestrictTo>
+          }
+        />
+      </Routes>
+    </BugModuleWrapper>
+  );
 }

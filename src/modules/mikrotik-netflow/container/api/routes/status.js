@@ -4,13 +4,13 @@ const statusGet = require("../../services/status-get");
 const asyncHandler = require("express-async-handler");
 
 router.get(
-    "/",
-    asyncHandler(async (req, res) => {
-        res.json({
-            status: "success",
-            data: await statusGet(),
-        });
-    })
+  "/",
+  asyncHandler(async (req, res) => {
+    res.json({
+      status: "success",
+      data: await statusGet(),
+    });
+  }),
 );
 
 module.exports = router;

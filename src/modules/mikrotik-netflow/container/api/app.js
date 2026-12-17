@@ -19,8 +19,8 @@ heapInfo(console);
 let app = express();
 
 const workers = function (req, res, next) {
-    req.workers = workerStore;
-    next();
+  req.workers = workerStore;
+  next();
 };
 
 app.use(workers);
@@ -38,21 +38,23 @@ app.use("/api/devices", devicesRouter);
 app.use("*", defaultRouter);
 
 app.use((err, req, res, next) => {
-    if (res.headersSent) {
-        return next(err);
-    }
+  if (res.headersSent) {
+    return next(err);
+  }
 
-    const statusCode = err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
+  const statusCode = err.statusCode || 500;
+  const message = err.message || "Internal Server Error";
 
-    const errorLocation = err.stack ? err.stack.split("\n")[1].trim() : "Unknown location";
+  const errorLocation = err.stack
+    ? err.stack.split("\n")[1].trim()
+    : "Unknown location";
 
-    logger.error(`ERROR: ${message} | ${errorLocation}`);
+  logger.error(`ERROR: ${message} | ${errorLocation}`);
 
-    res.status(statusCode).json({
-        status: "error",
-        message: message,
-    });
+  res.status(statusCode).json({
+    status: "error",
+    message: message,
+  });
 });
 
 module.exports = app;
