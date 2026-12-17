@@ -119,7 +119,7 @@ export default ({ height = 500, data }) => {
                   x={node.column === 0 ? node.x0 - 10 : node.x0 + 35}
                   dy={0}
                 >
-                  {node.label}
+                  {node?.geoip?.organisation || node.label}
                 </tspan>
 
                 <tspan

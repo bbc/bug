@@ -30,6 +30,7 @@ const getFlowTime = (header, switched) => {
 const main = async () => {
   try {
     await mongoDb.connect(workerData.id);
+    const geoIpCollection = await mongoCollection("geoip");
     const accountingCollection = await mongoCollection("accounting");
     await accountingCollection.deleteMany({});
     await accountingCollection.createIndexes([
@@ -39,6 +40,22 @@ const main = async () => {
       { key: { direction: 1, startTime: -1 } },
       { key: { startTime: -1 } },
     ]);
+
+    const cacheIpAddress = async (ipAddress) => {
+      if (!(await geoIpCollection.findOne({ _id: ipAddress }))) {
+        const geoip = await ipLookup(ipAddress);
+        await geoIpCollection.updateOne(
+          { _id: ipAddress },
+          {
+            $set: {
+              ...geoip,
+              timestamp: new Date(),
+            },
+          },
+          { upsert: true },
+        );
+      }
+    };
 
     logger.info("Netflow v9 collector listening internally 0.0.0.0:2055/udp");
     const collector = await Collector({
@@ -64,19 +81,13 @@ const main = async () => {
             flow.postNATDestinationIPv4Address ||
             flow.ipv4_dst_addr ||
             flow.ipv6_dst_addr;
-          let asn = "";
-          let organisation = "";
 
           if (direction === "upload") {
-            const geoip = await ipLookup(dstIp);
-            asn = geoip?.asn;
-            organisation = geoip?.organisation;
+            await cacheIpAddress(dstIp);
           }
 
           if (direction === "download") {
-            const geoip = await ipLookup(srcIp);
-            asn = geoip?.asn;
-            organisation = geoip?.organisation;
+            await cacheIpAddress(srcIp);
           }
 
           return {
@@ -100,8 +111,6 @@ const main = async () => {
             startTime: getFlowTime(data.header, flow.first_switched),
             endTime: getFlowTime(data.header, flow.last_switched),
             direction,
-            asn,
-            organisation,
             timestamp: now,
           };
         }),

@@ -1,6 +1,7 @@
 "use strict";
 
 const logger = require("@core/logger")(module);
+const mongoCollection = require("@core/mongo-collection");
 
 const getUnique = (array = [], key = "") => {
   const values = array.map((obj) => {
@@ -15,6 +16,8 @@ const getUniqueObjects = (arr = [], key) =>
   arr.filter((item, i) => arr.findIndex((x) => x[key] === item[key]) === i);
 
 module.exports = async (result = {}) => {
+  const geoIpCollection = await mongoCollection("geoip");
+
   try {
     const topSources = new Set(result.topSources.map((item) => item._id));
 
@@ -77,15 +80,21 @@ module.exports = async (result = {}) => {
       const key = `${link.source}|${link.target}`;
 
       if (!combinedLinks.has(key)) {
+        const geoip =
+          link.label !== "Other"
+            ? await geoIpCollection.findOne({ _id: link.label })
+            : {};
         nodes.push({
           label: link.label,
           name: link.target,
+          geoip: { asn: geoip?.asn, organisation: geoip?.organisation },
           column: 2,
         });
         combinedLinks.set(key, {
           source: link.source,
           target: link.target,
           label: link.label,
+          geoip: { asn: geoip?.asn, organisation: geoip?.organisation },
           value: 0,
         });
       }
