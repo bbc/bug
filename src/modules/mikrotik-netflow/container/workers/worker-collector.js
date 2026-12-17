@@ -53,57 +53,59 @@ const main = async () => {
       if (!data.flows || !Array.isArray(data.flows)) {
         return;
       }
-      const documents = data.flows.map(async (flow) => {
-        const direction = getDirection(flow, workerData?.internalNetworks);
-        const srcIp =
-          flow.ipv4_src_addr ||
-          flow.ipv6_src_addr ||
-          flow.postNATSourceIPv4Address;
-        const dstIp =
-          flow.postNATDestinationIPv4Address ||
-          flow.ipv4_dst_addr ||
-          flow.ipv6_dst_addr;
-        let asn = "";
-        let organisation = "";
-
-        if (direction === "upload") {
-          const geoip = await ipLookup(dstIp);
-          asn = geoip?.asn;
-          organisation = geoip?.organisation;
-        }
-
-        if (direction === "download") {
-          const geoip = await ipLookup(srcIp);
-          asn = geoip?.asn;
-          organisation = geoip?.organisation;
-        }
-
-        return {
-          router: data.rinfo.address,
-          srcIp:
+      const documents = await Promise.all(
+        data.flows.map(async (flow) => {
+          const direction = getDirection(flow, workerData?.internalNetworks);
+          const srcIp =
             flow.ipv4_src_addr ||
             flow.ipv6_src_addr ||
-            flow.postNATSourceIPv4Address,
-          dstIp:
+            flow.postNATSourceIPv4Address;
+          const dstIp =
             flow.postNATDestinationIPv4Address ||
             flow.ipv4_dst_addr ||
-            flow.ipv6_dst_addr,
-          srcPort: flow.l4_src_port,
-          dstPort: flow.l4_dst_port,
-          service: getService(flow),
-          packets: Number(flow.in_pkts || 0),
-          bytes: Number(flow.in_bytes || 0),
-          inputInterface: flow.input_snmp,
-          outputInterface: flow.output_snmp,
-          tcpFlags: getTcpFlags(flow.tcp_flags),
-          startTime: getFlowTime(data.header, flow.first_switched),
-          endTime: getFlowTime(data.header, flow.last_switched),
-          direction,
-          asn,
-          organisation,
-          timestamp: now,
-        };
-      });
+            flow.ipv6_dst_addr;
+          let asn = "";
+          let organisation = "";
+
+          if (direction === "upload") {
+            const geoip = await ipLookup(dstIp);
+            asn = geoip?.asn;
+            organisation = geoip?.organisation;
+          }
+
+          if (direction === "download") {
+            const geoip = await ipLookup(srcIp);
+            asn = geoip?.asn;
+            organisation = geoip?.organisation;
+          }
+
+          return {
+            router: data.rinfo.address,
+            srcIp:
+              flow.ipv4_src_addr ||
+              flow.ipv6_src_addr ||
+              flow.postNATSourceIPv4Address,
+            dstIp:
+              flow.postNATDestinationIPv4Address ||
+              flow.ipv4_dst_addr ||
+              flow.ipv6_dst_addr,
+            srcPort: flow.l4_src_port,
+            dstPort: flow.l4_dst_port,
+            service: getService(flow),
+            packets: Number(flow.in_pkts || 0),
+            bytes: Number(flow.in_bytes || 0),
+            inputInterface: flow.input_snmp,
+            outputInterface: flow.output_snmp,
+            tcpFlags: getTcpFlags(flow.tcp_flags),
+            startTime: getFlowTime(data.header, flow.first_switched),
+            endTime: getFlowTime(data.header, flow.last_switched),
+            direction,
+            asn,
+            organisation,
+            timestamp: now,
+          };
+        }),
+      );
 
       try {
         if (documents.length) {

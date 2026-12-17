@@ -2,6 +2,7 @@
 
 const { LRUCache } = require("lru-cache");
 const { isIP } = require("node:net");
+const logger = require("@core/logger")(module);
 
 const cache = new LRUCache({
   max: 5000,
@@ -35,13 +36,15 @@ module.exports = async (ipAddress) => {
       });
 
       if (!response.ok) {
-        throw new Error(`IP API returned HTTP ${response.status}`);
+        logger.warning(`IP lookup API returned HTTP ${response.status}`);
+        return {};
       }
 
       const data = await response.json();
 
       if (!data || data.error || data.isValid === false) {
-        throw new Error("IP lookup failed");
+        logger.warning(`IP lookup failed`);
+        return {};
       }
 
       const parsedData = {
