@@ -22,7 +22,25 @@ module.exports = async (panelConfig) => {
         if (!module) {
             throw new Error(`Module ${module} not found`);
         }
+
         panelConfig = { ...module?.defaultconfig, ...panelConfig };
+
+        // give the module an external port
+        if (module.exposedPorts) {
+            try {
+                panelConfig.exposedPorts = []
+                for (let exposedPort of module.exposedPorts) {
+                    const exposedPortParts = exposedPort.split(":");
+                    const [start, end] = exposedPortParts[0].split("-")
+                    const randomPort = Math.floor(Math.random() * (parseInt(end) - parseInt(start) + 1)) + parseInt(start);
+                    panelConfig.exposedPorts.push(`${randomPort}:${exposedPortParts[1]}`)
+                }
+            }
+            catch (error) {
+                logger.warning("Invalid exposed port config")
+                logger.debug(error)
+            }
+        }
 
         // make sure it's enabled (we do this now - it's a thing)
         panelConfig.enabled = true;

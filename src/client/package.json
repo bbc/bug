@@ -41,8 +41,8 @@
         "@storybook/react-vite": "^8.6.19",
         "@storybook/test": "^8.6.15",
         "@storybook/theming": "^8.6.15",
-        "storybook": "^8.6.19",
         "jsdom": "^26.1.0",
+        "storybook": "^8.6.19",
         "vitest": "^5.1.2"
     }
 }

@@ -36,6 +36,16 @@ module.exports = async (configObject) => {
         // which needs more headroom than the production-tuned module.json value
         const containerMemory = DEFAULT_NODE_ENV === "development" ? envVars.moduleMemory + 256 : envVars.moduleMemory;
 
+        const exposedPorts = {}
+        const portBindings = {}
+        if (Array.isArray(configObject?.exposedPorts)) {
+            for (let exposedPort of configObject?.exposedPorts) {
+                const exposedPortParts = exposedPort.split(":")
+                exposedPorts[exposedPortParts[1]] = {}
+                portBindings[exposedPortParts[1]] = [{ HostPort: exposedPortParts[0] }]
+            }
+        }
+
         const containerOptions = {
             Image: `${configObject.module}:${moduleData?.version || 'latest'}`,
             Cmd: ["npm", "run", DEFAULT_NODE_ENV],
@@ -56,8 +66,10 @@ module.exports = async (configObject) => {
                 "com.docker.compose.project": "bug",
                 "com.docker.compose.service": configObject.id,
             },
+            ExposedPorts: exposedPorts,
             HostConfig: {
                 Mounts: [],
+                PortBindings: portBindings,
                 RestartPolicy: { name: "unless-stopped" },
                 NetworkMode: envVars.networkName,
                 Memory: Math.floor(containerMemory * 1024 * 1024),
