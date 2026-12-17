@@ -135,10 +135,10 @@ export default function MpegDecoderOutput({ panelId, serviceId }) {
                     ),
                 },
                 showAdvanced && {
-                    name: "Test Generator Profile",
+                    name: "Test Profile",
                     value: (
                         <ReadOnlySelect
-                            label="Test Generator Profile"
+                            label="Test Profile"
                             value={
                                 testGenerator === null
                                     ? "No test generator profile"
@@ -162,7 +162,7 @@ export default function MpegDecoderOutput({ panelId, serviceId }) {
                         ),
                 },
                 {
-                    name: "Reference Clock Mode",
+                    name: "Reference Mode",
                     value: <ReadOnlySelect label="Reference Clock Mode" value={referenceMode(data.lock)} />,
                 },
                 {

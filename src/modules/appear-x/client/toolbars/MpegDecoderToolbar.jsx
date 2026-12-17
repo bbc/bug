@@ -1,4 +1,6 @@
 import BugToolbarWrapper from "@core/BugToolbarWrapper";
+import { useApiPoller } from "@hooks/ApiPoller";
+import { usePanelToolbarEventTrigger } from "@hooks/PanelToolbarEvent";
 import CheckIcon from "@mui/icons-material/Check";
 import LaunchIcon from "@mui/icons-material/Launch";
 import SaveIcon from "@mui/icons-material/Save";
@@ -6,11 +8,56 @@ import UndoIcon from "@mui/icons-material/Undo";
 import { Button, Divider, ListItemIcon, ListItemText, MenuItem } from "@mui/material";
 import AxiosPut from "@utils/AxiosPut";
 import { useAlert } from "@utils/Snackbar";
+import axios from "axios";
+import { useState } from "react";
 import { useSelector } from "react-redux";
+import { useParams } from "react-router-dom";
 
 export default function MpegDecoderToolbar({ panelId, ...props }) {
     const sendAlert = useAlert();
     const panelConfig = useSelector((state) => state.panelConfig);
+    const { serviceId } = useParams();
+    const [busy, setBusy] = useState(false);
+    const [refresh, setRefresh] = useState(0);
+    const triggerPanelEvent = usePanelToolbarEventTrigger();
+    const pending = useApiPoller({
+        url: `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/input/${encodeURIComponent(serviceId)}/draft`,
+        interval: 1000,
+        forceRefresh: refresh,
+    });
+    const isProtected = panelConfig?.status !== "success" || panelConfig.data?.protectedServices?.includes(serviceId);
+    const canSave = pending.status === "success" && !!pending.data?.sourceId && !isProtected && !busy;
+    const canCancel = pending.status === "success" && !!pending.data && !busy;
+
+    const updatePending = async (save) => {
+        setBusy(true);
+        try {
+            const url = save
+                ? `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/input/${encodeURIComponent(serviceId)}/save`
+                : `/container/${encodeURIComponent(panelId)}/localdata/revert/${encodeURIComponent(serviceId)}`;
+            const response = save ? await axios.post(url) : await axios.get(url);
+            if (response.data?.status !== "success") {
+                throw new Error(response.data?.message || "The operation was not confirmed");
+            }
+            if (save && response.data.data?.removal === "retained") {
+                sendAlert("Decoder input saved. The old IP input is still in use and was retained.", {
+                    variant: "warning",
+                    autoHideDuration: 30000,
+                });
+            } else {
+                sendAlert(save ? "Saved decoder input" : "Reverted pending decoder changes", { variant: "success" });
+            }
+        } catch (error) {
+            sendAlert(error.response?.data?.message || error.message || "Decoder changes could not be updated", {
+                variant: "error",
+                autoHideDuration: 30000,
+            });
+        } finally {
+            setRefresh((value) => value + 1);
+            triggerPanelEvent("refresh");
+            setBusy(false);
+        }
+    };
 
     const handleShowAdvancedClicked = async () => {
         const response = await AxiosPut(
@@ -33,10 +80,10 @@ export default function MpegDecoderToolbar({ panelId, ...props }) {
 
     const buttons = (
         <>
-            <Button disabled variant="outlined" startIcon={<SaveIcon />}>
+            <Button disabled={!canSave} variant="outlined" startIcon={<SaveIcon />} onClick={() => updatePending(true)}>
                 Save
             </Button>
-            <Button disabled variant="outlined">
+            <Button disabled={!canCancel} variant="outlined" onClick={() => updatePending(false)}>
                 Cancel
             </Button>
         </>
@@ -44,13 +91,13 @@ export default function MpegDecoderToolbar({ panelId, ...props }) {
 
     const menuItems = [
         <Divider key="divider1" />,
-        <MenuItem key="save" disabled>
+        <MenuItem key="save" disabled={!canSave} onClick={() => updatePending(true)}>
             <ListItemIcon>
                 <SaveIcon fontSize="small" />
             </ListItemIcon>
             <ListItemText primary="Save Changes" />
         </MenuItem>,
-        <MenuItem key="cancel" disabled>
+        <MenuItem key="cancel" disabled={!canCancel} onClick={() => updatePending(false)}>
             <ListItemIcon>
                 <UndoIcon fontSize="small" />
             </ListItemIcon>

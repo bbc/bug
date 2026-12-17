@@ -71,8 +71,11 @@ module.exports = async ({ api, mongoSingle }) =>
                 }
             }
 
+            const inputDataPollStartedAt = new Date();
             const ipInputs = [];
             const inputServices = [];
+            const ipInputUsage = [];
+            let ipInputUsageKnown = true;
             for (const card of chassisInfo.cards) {
                 if (!card.value.features.includes("ipinput") && !card.value.features.includes("ipoutput")) {
                     continue;
@@ -92,6 +95,7 @@ module.exports = async ({ api, mongoSingle }) =>
                         path: `board/${hexSlot}/ui/firewall-gui/board/${hexSlot}/api/jsonrpc`,
                         method: "ipGateway:1.56/input/GetInputs",
                     });
+                    const inputEntries = requireData(inputs, "GetInputs");
                     let inputStatuses;
                     try {
                         const status = await api.post({
@@ -108,11 +112,36 @@ module.exports = async ({ api, mongoSingle }) =>
                     } catch (error) {
                         logger.warning(`Failed to get IP input status for slot ${slot}: ${error?.stack || error?.message || error}`);
                     }
-                    ipInputs.push(...requireData(inputs, "GetInputs").map((input) => ({
+                    ipInputs.push(...inputEntries.map((input) => ({
                         ...input,
                         slot,
                         status: inputStatuses?.[input.key] ?? null,
                     })));
+                    if (inputEntries.length > 0) {
+                        try {
+                            const usage = requireData(await api.post({
+                                path: `board/${hexSlot}/ui/firewall-gui/board/${hexSlot}/api/jsonrpc`,
+                                method: "ipGateway:1.56/input/CheckUsageInputs",
+                                params: { ids: inputEntries.map((input) => input.key) },
+                            }), "CheckUsageInputs");
+                            const inputIds = new Set(inputEntries.map((input) => input.key));
+                            if (
+                                usage.length !== inputIds.size ||
+                                new Set(usage.map((entry) => entry?.key)).size !== usage.length ||
+                                usage.some((entry) =>
+                                    !inputIds.has(entry?.key) || typeof entry?.value !== "boolean"
+                                )
+                            ) {
+                                throw new Error("CheckUsageInputs returned incomplete or invalid data");
+                            }
+                            ipInputUsage.push(...usage);
+                        } catch (error) {
+                            ipInputUsageKnown = false;
+                            logger.warning(
+                                `Failed to check IP input usage for slot ${slot}: ${error?.stack || error?.message || error}`
+                            );
+                        }
+                    }
                 }
             }
 
@@ -125,8 +154,12 @@ module.exports = async ({ api, mongoSingle }) =>
                 await mongoSingle.set("mpegDecodeVideoProfiles", videoProfiles, 60);
             }
             await mongoSingle.set("mpegDecoderServiceStatus", decoderStatuses, 60);
-            await mongoSingle.set("mpegDecoderInputServices", inputServices, 60);
-            await mongoSingle.set("mpegIpInputs", ipInputs, 60);
+            const inputDataLastUpdated = await mongoSingle.get("mpegDecoderInputDataLastUpdated");
+            if (!inputDataLastUpdated || new Date(inputDataLastUpdated) < inputDataPollStartedAt) {
+                await mongoSingle.set("mpegDecoderInputServices", inputServices, 60);
+                await mongoSingle.set("mpegIpInputs", ipInputs, 60);
+                await mongoSingle.set("mpegIpInputUsage", ipInputUsageKnown ? ipInputUsage : null, 60);
+            }
             logger.debug(
                 `updated MPEG decoder data: ${decoderServices.length} services, ${videoProfiles.length} video profiles, ` +
                 `${inputServices.length} input services, ${ipInputs.length} IP inputs`

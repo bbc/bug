@@ -11,6 +11,8 @@ const mpegDecoderServiceSetLatency = require("@services/mpegdecoderservice-setla
 const mpegDecoderServiceStatusGet = require("@services/mpegdecoderservicestatus-get");
 const mpegDecoderServiceAudioGet = require("@services/mpegdecoderservice-audio-get");
 const mpegDecoderServiceOutputGet = require("@services/mpegdecoderservice-output-get");
+const mpegDecoderServiceInputGet = require("@services/mpegdecoderservice-input-get");
+const mpegDecoderServiceInputDraft = require("@services/mpegdecoderservice-input-draft");
 const router = express.Router();
 
 router.all(
@@ -49,6 +51,46 @@ router.get(
         res.json({
             status: "success",
             data: await mpegDecoderServiceOutputGet(req.params.serviceId),
+        });
+    })
+);
+
+router.get(
+    "/input/:serviceId",
+    asyncHandler(async (req, res) => {
+        res.json({
+            status: "success",
+            data: await mpegDecoderServiceInputGet(req.params.serviceId),
+        });
+    })
+);
+
+router.post(
+    "/input/:serviceId/draft",
+    asyncHandler(async (req, res) => {
+        res.json({
+            status: "success",
+            data: await mpegDecoderServiceInputDraft.set(req.params.serviceId, req.body?.sourceId),
+        });
+    })
+);
+
+router.get(
+    "/input/:serviceId/draft",
+    asyncHandler(async (req, res) => {
+        res.json({
+            status: "success",
+            data: await mpegDecoderServiceInputDraft.get(req.params.serviceId),
+        });
+    })
+);
+
+router.post(
+    "/input/:serviceId/save",
+    asyncHandler(async (req, res) => {
+        res.json({
+            status: "success",
+            data: await mpegDecoderServiceInputDraft.save(req.params.serviceId),
         });
     })
 );

@@ -45,3 +45,7 @@
 
 - Worker scheduling and startup handling: [arista-switch worker](../arista-switch/container/workers/worker.js) and its `workers/tasks/` handlers.
 - Thin async route and throwing/logging service: [bmd-videohub route](../bmd-videohub/container/api/routes/route.js) and [bmd-videohub service](../bmd-videohub/container/services/videohub-route.js).
+
+- on encoders changes check if viudeo profile has multipl exncodes using it
+- warn if using ULL and AVC
+- DSCP should be in the config
