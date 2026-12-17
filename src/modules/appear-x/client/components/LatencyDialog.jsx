@@ -1,7 +1,11 @@
 import BugSelect from "@core/BugSelect";
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Grid } from "@mui/material";
 import React from "react";
-import { bitrateRange, setLatency as updateLatency, validBitrate } from "../../container/utils/mpeg-video-constraints.mjs";
+import {
+    bitrateRange,
+    setLatency as updateLatency,
+    validBitrate,
+} from "../../container/utils/mpeg-video-constraints.mjs";
 
 export default function LatencyDialog({ open, item, onDismiss, onConfirm }) {
     const [latency, setLatency] = React.useState(item?.videoProfile?.latency);
@@ -19,7 +23,7 @@ export default function LatencyDialog({ open, item, onDismiss, onConfirm }) {
         <Dialog maxWidth="sm" open={open} onClose={onDismiss}>
             <DialogTitle>Latency: {item?.videoProfile?.label}</DialogTitle>
             <DialogContent>
-                <Grid container spacing={4} sx={{ width: "24rem", marginTop: "-22px" }}>
+                <Grid container spacing={4} sx={{ width: "24rem", marginTop: "12px" }}>
                     <Grid size={{ xs: 12 }}>
                         <BugSelect
                             value={latency}
@@ -34,7 +38,9 @@ export default function LatencyDialog({ open, item, onDismiss, onConfirm }) {
                     {!canSave && latency !== item?.videoProfile?.latency && (
                         <Grid size={{ xs: 12 }}>
                             <Alert severity="warning">
-                                {range ? `Current bitrate must be ${range.min}-${range.max} Mb/s for this latency. Adjust it first.` : "This configuration must be changed in the Appear UI."}
+                                {range
+                                    ? `Current bitrate must be ${range.min}-${range.max} Mb/s for this latency. Adjust it first.`
+                                    : "This configuration must be changed in the Appear UI."}
                             </Alert>
                         </Grid>
                     )}

@@ -1,9 +1,8 @@
-import React from "react";
 import BugLoading from "@core/BugLoading";
-import { useApiPoller } from "@hooks/ApiPoller";
 import BugStatusBlockContainer from "@core/BugStatusBlockContainer";
+import { useApiPoller } from "@hooks/ApiPoller";
 
-export default function CodecStatus({ panelId, serviceId }) {
+export default function MpegEncoderStatus({ panelId, serviceId }) {
     const codecstatus = useApiPoller({
         url: `/container/${panelId}/mpegencoderservice/status/${encodeURIComponent(panelId)}/${encodeURIComponent(
             serviceId

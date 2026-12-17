@@ -5,6 +5,8 @@ import { mergeConfig } from "vite";
 const config = {
     stories: ["../src/**/*.@(mdx|stories.@(js|jsx|ts|tsx))"],
 
+    staticDirs: [{ from: "../public/fonts", to: "/fonts" }],
+
     addons: [
         "@storybook/addon-links",
         "@storybook/addon-essentials",

@@ -6,6 +6,8 @@ import { CardContent, CardHeader, Typography } from "@mui/material";
 import Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { MapContainer, Marker, TileLayer, ImageOverlay, Popup, useMap } from "react-leaflet";
+import { useSelector } from "react-redux";
+import AxiosPut from "@utils/AxiosPut";
 
 const getImageBounds = (center, widthMeters, heightMeters) => {
     const [lat, lng] = center;
@@ -27,11 +29,19 @@ const markerIcon = new Leaflet.Icon({
 });
 
 export default function MapCard({ panelId, height = "18rem" }) {
+    const panelConfig = useSelector((state) => state.panelConfig);
+
     const obstructions = useApiPoller({
         polling: true,
         url: `/container/${panelId}/dish/obstructions`,
         interval: 10000,
     });
+
+    const updateLocation = async (position) => {
+        if((position[0] !== parseFloat(panelConfig.data?.latitude)) || (position[1] !== parseFloat(panelConfig.data?.longitude))){
+            await AxiosPut(`/api/panelconfig/${panelId}`, {...panelConfig.data, ...{latitude: position[0], longitude: position[1]}});
+        }
+    };
 
     const DishMarker = () => {
         const [location, setLocation] = React.useState([51.5191459, -0.1439104]);
@@ -72,13 +82,21 @@ export default function MapCard({ panelId, height = "18rem" }) {
                     return [response.data.data.latitude, response.data.data.longitude]
                 }
 
-                return false
+                return []
             }
 
-
             const main = async () =>{
-                const position = await getDishLocation() || await getBrowserLocation()
+                let position = await getDishLocation()
+
+                if(position.length === 0 && panelConfig.data.latitude && panelConfig.data.longitude){
+                    position = [parseFloat(panelConfig.data.latitude),parseFloat(panelConfig.data.longitude)]
+                } else {
+                    position = await getBrowserLocation();
+                }
+
                 setLocation(position);
+                updateLocation(position)
+
                 map.flyTo(position, 16, {
                     animate: true,
                     duration: 5,
@@ -89,7 +107,6 @@ export default function MapCard({ panelId, height = "18rem" }) {
 
         }, []);
 
-
         const eventHandlers = React.useMemo(
             () => ({
                 dragend() {
@@ -97,6 +114,7 @@ export default function MapCard({ panelId, height = "18rem" }) {
                     if (marker != null) {
                         const position = marker.getLatLng();
                         setLocation([position.lat,position.lng]);
+                        updateLocation([position.lat,position.lng])
                         map.flyTo(position, 16, {
                             animate: false,
                             duration: 0,
@@ -112,7 +130,7 @@ export default function MapCard({ panelId, height = "18rem" }) {
                 {obstructions.data ? (
                     <ImageOverlay
                         url={`data:image/png;base64,${obstructions.data.image}`}
-                        bounds={getImageBounds(location, 100, 100)}
+                        bounds={getImageBounds(location, 380, 380)}
                         opacity={0.2}
                     />
                 ) : null}

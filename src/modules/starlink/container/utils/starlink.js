@@ -2,7 +2,6 @@ const { Dishy } = require("@gibme/starlink/dishy");
 
 module.exports = class Starlink {
     constructor(host = "192.168.100.1", port = 9200) {
-        console.log(Dishy);
         this.dishy = new Dishy({
             host: host,
             port: port,

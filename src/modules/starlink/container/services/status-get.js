@@ -6,7 +6,7 @@ const StatusItem = require("@core/StatusItem");
 const alerts = require("@utils/alerts");
 
 module.exports = async () => {
-    const diagnositcs = await dishDiagnostics();
+    const diagnostics = await dishDiagnostics();
     const status = await statusCheckCollection({
         collectionName: "status",
         message: ["There is no recent data for the Starlink terminal"],
@@ -15,8 +15,19 @@ module.exports = async () => {
         flags: ["restartPanel", "configurePanel"],
     });
 
-    if (diagnositcs?.alerts) {
-        for (const [alertName, alertValue] of Object.entries(diagnositcs.alerts)) {
+    if (Array.isArray(status) && status.length === 0) {
+        status.push(
+            new StatusItem({
+                key: "defaultservice",
+                message: "Starlink terminal is active",
+                type: "default",
+                flags: [],
+            })
+        );
+    }
+
+    if (diagnostics?.alerts) {
+        for (const [alertName, alertValue] of Object.entries(diagnostics.alerts)) {
             if (alertValue === true) {
                 status.push(new StatusItem(alerts[alertName]));
             }

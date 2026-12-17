@@ -4,7 +4,7 @@
     "description": "Control of Appear X10/X20 codec chassis",
     "capabilities": [],
     "notes": "",
-    "version": "1.0.9",
+    "version": "1.0.12",
     "icon": "SmartButton",
     "author": "Geoff House",
     "license": "Apache-2.0",
@@ -32,13 +32,6 @@
         "password": "",
         "enabled": false,
         "protectedServices": [],
-        "ignoredAlarms": [
-            "Freeze",
-            "No input bitrate",
-            "No video detected",
-            "No audio detected",
-            "Video PID missing",
-            "PID missing on input"
-        ]
+        "ignoredAlarms": []
     }
 }

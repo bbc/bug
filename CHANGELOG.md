@@ -1,5 +1,29 @@
 ## Changelog
 
+### version 3.1.119
+
+- 2026-12-16: Starlink Location (#435) ([fa96928](https://github.com/bbc/bug/commit/fa969281c88beb9e25dbddd9ea8a98bb8992897f))
+
+### version 3.1.118
+
+- 2026-12-16: update starlink module configurations and improve logging for dish operations [copilot] (#433) ([0aaa3a5](https://github.com/bbc/bug/commit/0aaa3a5ee83a789b174b0fd7458c954a285e2535))
+
+### version 3.1.117
+
+- 2026-12-16: Appear decoder 1 (#431) ([e9224ed](https://github.com/bbc/bug/commit/e9224ed30b19572997af750a4da2d2fd9117919c))
+
+### version 3.1.116
+
+- 2026-12-15: Appear decoder controls (#429) ([c5db5b8](https://github.com/bbc/bug/commit/c5db5b82bc5747c3b6ea96ae0179154639597f83))
+
+### version 3.1.115
+
+- 2026-12-15: improvements and more device tests (#420) ([0af13ca](https://github.com/bbc/bug/commit/0af13caa01539a37f126315b41f5cbc94f37a4e5))
+
+### version 3.1.114
+
+- 2026-12-15: Bump the dependencies group with 5 updates (#426) ([300a650](https://github.com/bbc/bug/commit/300a650b749bc860e6325487e7ee54fd3b462595))
+
 ### version 3.1.113
 
 - 2026-12-11: Update Node.js Version to 26 LTS (#422) ([747e655](https://github.com/bbc/bug/commit/747e655d17adbab3716debdfe97059b12593a480))
