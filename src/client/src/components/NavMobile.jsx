@@ -35,16 +35,23 @@ const NavMobile = (props) => {
                     backgroundColor: "menu.main",
                     color: (theme) => theme.palette.getContrastText(theme.palette.menu.main),
                     zIndex: 1201,
-                    "& .MuiToolbar-root .MuiButton-outlinedPrimary": {
+                    "& .MuiToolbar-root .MuiButton-outlinedPrimary:not(.Mui-disabled)": {
                         color: "inherit",
                         borderColor: (theme) =>
                             theme.palette.mode === "dark" ? alpha(theme.palette.text.primary, 0.3) : "currentColor",
                     },
-                    "& .MuiToolbar-root .MuiButton-containedPrimary": {
+                    "& .MuiToolbar-root .MuiButton-containedPrimary:not(.Mui-disabled)": {
                         color: "inherit",
                     },
-                    "& .MuiToolbar-root .MuiIconButton-root": {
+                    "& .MuiToolbar-root .MuiIconButton-root:not(.Mui-disabled)": {
                         color: "inherit",
+                    },
+                    "& .MuiToolbar-root .MuiButton-root.Mui-disabled, & .MuiToolbar-root .MuiIconButton-root.Mui-disabled":
+                        {
+                            color: (theme) => alpha(theme.palette.getContrastText(theme.palette.menu.main), 0.5),
+                        },
+                    "& .MuiToolbar-root .MuiButton-outlined.Mui-disabled": {
+                        borderColor: (theme) => alpha(theme.palette.getContrastText(theme.palette.menu.main), 0.3),
                     },
                 }}
                 elevation={1}
