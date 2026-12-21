@@ -1,6 +1,7 @@
 "use strict";
 
 const mongoSingle = require("@core/mongo-single");
+const { isIPv4 } = require("node:net");
 const {
     getInputPaths, getInternalSources, getSourceDetails, isSupportedIpInput, getIpAutoFirstSource,
 } = require("@utils/mpegdecoder-inputs");
@@ -126,6 +127,7 @@ const getExternalSources = (ipInputs, inputServices, ipInterfaces, decoderServic
             unavailableReason: !configuration.supported ? "Unsupported IP input" :
                 input.value.enabled !== true ? "Input is disabled" :
                     !sourceId ? "Auto First source unavailable" : null,
+            shared: usage.shared,
             usage: usage.shared ? "In use" : usage.sharedStatus === "Unknown" ? "Usage unknown" : "No use reported",
         };
     });
@@ -170,12 +172,13 @@ const getSharedStatus = ({ inputId, currentDecoderId, decoderServices, sourceDet
 
 module.exports = async (serviceId) => {
     try {
-        const [decoderServices, inputServices, ipInputs, ipInterfaces, inputUsage] = await Promise.all([
+        const [decoderServices, inputServices, ipInputs, ipInterfaces, inputUsage, ipInputInterfaces] = await Promise.all([
             mongoSingle.get("mpegDecoderServices"),
             mongoSingle.get("mpegDecoderInputServices"),
             mongoSingle.get("mpegIpInputs"),
             mongoSingle.get("ipInterfaces"),
             mongoSingle.get("mpegIpInputUsage"),
+            mongoSingle.get("ipInputInterfaces"),
         ]);
         if (!Array.isArray(decoderServices)) throw new Error("Decoder service data is unavailable");
         if (!Array.isArray(inputServices)) throw new Error("Decoder input service data is unavailable");
@@ -215,13 +218,25 @@ module.exports = async (serviceId) => {
 
         const sourceDetails = getSourceDetails(inputServices);
         const ipInputsById = new Map(ipInputs.map((input) => [input.key, input]));
+        const interfaces = (Array.isArray(ipInputInterfaces) ? ipInputInterfaces : [])
+            .filter((ipInterface) =>
+                Number.isInteger(ipInterface?.slot) && typeof ipInterface.key === "string" &&
+                isIPv4(ipInterface.value?.ipv4?.ipAddress || "") &&
+                ipInterface.value.ipv4.ipAddress !== "0.0.0.0"
+            )
+            .map((ipInterface) => ({
+                id: ipInterface.key,
+                slot: ipInterface.slot,
+                name: ipInterface.value.name,
+                address: ipInterface.value.ipv4.ipAddress,
+            }));
         const resolved = getDecoderSources(decoder, sourceDetails, ipInputsById);
         if (resolved.state !== "external") {
             const externalSources = getExternalSources(
                 ipInputs, inputServices, ipInterfaces, decoderServices, sourceDetails, inputUsage, decoder.key
             );
             if (resolved.state === "empty") {
-                return { ...resolved, internalSources: getInternalSources(inputServices), externalSources };
+                return { ...resolved, internalSources: getInternalSources(inputServices), externalSources, interfaces };
             }
             if (resolved.state === "internal") {
                 const source = resolved.sources[0];
@@ -240,6 +255,7 @@ module.exports = async (serviceId) => {
                     sourceId: matchingRef,
                     internalSources: getInternalSources(inputServices),
                     externalSources,
+                    interfaces,
                     shared: otherDecoders ? true : null,
                     sharedStatus: otherDecoders
                         ? "Shared with another decoder"
@@ -284,6 +300,7 @@ module.exports = async (serviceId) => {
             externalSources: getExternalSources(
                 ipInputs, inputServices, ipInterfaces, decoderServices, sourceDetails, inputUsage, decoder.key
             ),
+            interfaces,
         };
     } catch (error) {
         logger.error(`Failed to get decoder input for ${serviceId}: ${error?.stack || error?.message || error}`);

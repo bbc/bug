@@ -325,7 +325,7 @@ export default function MpegDecoderServicesList({ panelId }) {
                         return (
                             <>
                                 <Box sx={{ color: item.videoColor ? "text.primary" : "text.secondary" }}>
-                                    {item.videoColor || "Unavailable"}
+                                    {item.videoColor || "No Input"}
                                 </Box>
                                 <BugTableLinkButton
                                     sx={{

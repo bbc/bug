@@ -23,6 +23,7 @@ module.exports = async ({ api, mongoSingle }) =>
                 ) || [];
 
             const ipInterfaces = [];
+            const ipInputInterfaces = [];
             for (const card of ipCards) {
                 const slot = card.value.slot.toString(16);
                 const settings = await api.post({
@@ -30,8 +31,15 @@ module.exports = async ({ api, mongoSingle }) =>
                     method: "ipGateway:1.56/ipinterface/GetIpInterfaces",
                 });
                 ipInterfaces.push(...(settings?.data || []));
+                if (card.value.features.includes("ipinput")) {
+                    ipInputInterfaces.push(...(settings?.data || []).map((ipInterface) => ({
+                        ...ipInterface,
+                        slot: card.value.slot,
+                    })));
+                }
             }
             await mongoSingle.set("ipInterfaces", ipInterfaces, 60);
+            await mongoSingle.set("ipInputInterfaces", ipInputInterfaces, 60);
             const cardCount = Array.isArray(chassisInfo?.data?.cards) ? chassisInfo.data.cards.length : "unknown";
             logger.debug(`updated chassis data: ${cardCount} cards, ${ipInterfaces.length} IP interfaces`);
         } catch (err) {

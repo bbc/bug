@@ -1,7 +1,7 @@
 import CloseIcon from "@mui/icons-material/Close";
 import { Box, IconButton } from "@mui/material";
 import { useNavigate, useParams } from "react-router-dom";
-import MpegEncoder from "../components/MpegEncoder";
+import MpegEncoderDetails from "../components/MpegEncoderDetails";
 import MpegEncoderStatus from "../components/MpegEncoderStatus";
 export default function EncoderPanel({ panelId }) {
     const navigate = useNavigate();
@@ -36,7 +36,7 @@ export default function EncoderPanel({ panelId }) {
             >
                 <MpegEncoderStatus panelId={panelId} serviceId={params.serviceId} />
             </Box>
-            <MpegEncoder panelId={panelId} serviceId={params.serviceId} />
+            <MpegEncoderDetails panelId={panelId} serviceId={params.serviceId} />
         </>
     );
 }

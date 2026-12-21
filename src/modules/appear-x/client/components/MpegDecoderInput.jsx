@@ -5,7 +5,7 @@ import BugSelect from "@core/BugSelect";
 import BugTextField from "@core/BugTextField";
 import { useApiPoller } from "@hooks/ApiPoller";
 import { usePanelToolbarEvent } from "@hooks/PanelToolbarEvent";
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Switch } from "@mui/material";
+import { Alert, Switch } from "@mui/material";
 import axios from "axios";
 import { useState } from "react";
 import { useSelector } from "react-redux";
@@ -62,8 +62,7 @@ export default function MpegDecoderInput({ panelId, serviceId }) {
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState(null);
     const [adding, setAdding] = useState(false);
-    const [confirmRemoval, setConfirmRemoval] = useState(false);
-    const [tab, setTab] = useState("existing");
+    const [tab, setTab] = useState("new");
     const input = useApiPoller({
         url: `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/input/${encodeURIComponent(serviceId)}`,
         interval: 10000,
@@ -76,13 +75,13 @@ export default function MpegDecoderInput({ panelId, serviceId }) {
     });
     usePanelToolbarEvent("refresh", () => setRefresh((value) => value + 1));
 
-    const stageSource = async (sourceId) => {
+    const stageInput = async (selection) => {
         setSaving(true);
         setSaveError(null);
         try {
             const response = await axios.post(
                 `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/input/${encodeURIComponent(serviceId)}/draft`,
-                { sourceId }
+                selection
             );
             if (response.data?.status !== "success") {
                 throw new Error(response.data?.message || "Pending changes could not be saved");
@@ -115,28 +114,25 @@ export default function MpegDecoderInput({ panelId, serviceId }) {
     ) {
         return <Alert severity="warning">The decoder input has changed. Cancel pending changes and refresh.</Alert>;
     }
-    if ((draft && draft.sourceId === null) || (!draft && data?.state === "empty")) {
+    if ((draft && draft.sourceId === null && !draft.newInput) || (!draft && data?.state === "empty")) {
         return (
             <>
-                <Alert severity="warning">
-                    {draft
-                        ? "Select a replacement input before saving. No device changes have been applied."
-                        : "No decoder source is configured. The device may still be using its previous source."}
-                </Alert>
                 {saveError && <Alert severity="error">{saveError}</Alert>}
                 {protectedService ? (
                     <Alert severity="info">This decoder is protected or protection status is unavailable.</Alert>
                 ) : (
-                    !saving && <BugDetailsCardAdd onAdd={() => setAdding(true)} />
+                    !saving && <BugDetailsCardAdd onAdd={() => setAdding(true)} label="Add Decoder Input" />
                 )}
                 <AddDecoderInputDialog
                     open={adding}
                     onClose={() => setAdding(false)}
-                    onAdd={stageSource}
+                    onAdd={stageInput}
                     saving={saving}
                     saveError={saveError}
                     internalSources={data.internalSources}
                     externalSources={data.externalSources}
+                    interfaces={data.interfaces}
+                    showAdvanced={showAdvanced}
                     tab={tab}
                     setTab={setTab}
                 />
@@ -144,14 +140,14 @@ export default function MpegDecoderInput({ panelId, serviceId }) {
         );
     }
 
-    if (!draft?.inputId && (draft?.sourceId || data?.state === "internal")) {
+    if (!draft?.inputId && !draft?.newInput && (draft?.sourceId || data?.state === "internal")) {
         return (
             <>
                 {saveError && <Alert severity="error">{saveError}</Alert>}
                 <BugDetailsCard
                     title="Internal Encoder Input"
                     closable={!protectedService && !saving}
-                    onClose={() => stageSource(null)}
+                    onClose={() => stageInput({ sourceId: null })}
                     items={[
                         {
                             name: "Source",
@@ -176,21 +172,32 @@ export default function MpegDecoderInput({ panelId, serviceId }) {
         );
     }
 
-    const external = draft?.inputId
-        ? data.externalSources.find((source) => source.id === draft.inputId)
-        : data?.state === "external"
-          ? data
-          : null;
+    const external = draft?.newInput
+        ? {
+              ...draft.newInput,
+              sourceName: "Auto First Service",
+              paths: draft.newInput.paths.map((path) => ({
+                  ...path,
+                  interfaceName: data.interfaces.find((item) => item.id === path.interfaceId)?.name,
+              })),
+          }
+        : draft?.inputId
+          ? data.externalSources.find((source) => source.id === draft.inputId)
+          : data?.state === "external"
+            ? data
+            : null;
     if (draft?.inputId && !external) {
         return (
             <BugDetailsCard
                 title="External IP Input"
                 closable={!protectedService && !saving}
-                onClose={() => stageSource(null)}
-                footerAlert={{
-                    severity: "warning",
-                    message: "The selected input is unavailable. Remove it and select another.",
-                }}
+                onClose={() => stageInput({ sourceId: null })}
+                headerAlerts={[
+                    {
+                        severity: "warning",
+                        message: "The selected input is unavailable. Remove it and select another.",
+                    },
+                ]}
                 items={[]}
             />
         );
@@ -217,6 +224,34 @@ export default function MpegDecoderInput({ panelId, serviceId }) {
                 value: <ReadOnlySwitch label="Seamless Input" value={external.seamless} />,
             },
         ];
+        const pathWarnings = [];
+        external.paths.forEach((path, index) => {
+            const suffix = String.fromCharCode(97 + index);
+            const pathName = `Input Path ${suffix.toUpperCase()}`;
+            if (showAdvanced && !path.interfaceName) pathWarnings.push(`${pathName}: Interface name is unavailable.`);
+            if (path.fec === null) pathWarnings.push(`${pathName}: FEC status is unavailable.`);
+            items.push({ type: "divider" });
+            if (showAdvanced) {
+                items.push({
+                    name: `Interface ${suffix}`,
+                    value: <ReadOnlySelect label={`Interface ${suffix}`} value={path.interfaceName} />,
+                });
+            }
+            items.push(
+                {
+                    name: `Destination ${suffix}`,
+                    value: <ReadOnlyTextField label={`Destination ${suffix}`} value={path.address} />,
+                },
+                {
+                    name: `Port ${suffix}`,
+                    value: <ReadOnlyTextField label={`Port ${suffix}`} value={path.port} />,
+                },
+                {
+                    name: `FEC ${suffix}`,
+                    value: <ReadOnlySwitch label={`FEC ${suffix}`} value={path.fec} />,
+                }
+            );
+        });
 
         return (
             <>
@@ -224,72 +259,28 @@ export default function MpegDecoderInput({ panelId, serviceId }) {
                 <BugDetailsCard
                     title="External IP Input"
                     closable={!protectedService && !saving}
-                    onClose={() => {
-                        if (!draft && data.state === "external") setConfirmRemoval(true);
-                        else stageSource(null);
-                    }}
+                    onClose={() => stageInput({ sourceId: null })}
                     items={items}
-                    footerAlert={
-                        staleSource
+                    headerAlerts={[
+                        external.shared
                             ? {
                                   severity: "warning",
-                                  message: "The selected input or source changed. Remove it and select another.",
+                                  message: "This IP input is shared with another service or output.",
                               }
-                            : external.inputBufferSize === null
-                              ? { severity: "warning", message: "Input buffer size is unavailable." }
-                              : undefined
-                    }
+                            : null,
+                        draft?.newInput
+                            ? { severity: "info", message: "This input will be created on Save." }
+                            : staleSource
+                              ? {
+                                    severity: "warning",
+                                    message: "The selected input or source changed. Remove it and select another.",
+                                }
+                              : external.inputBufferSize === null
+                                ? { severity: "warning", message: "Input buffer size is unavailable." }
+                                : null,
+                        pathWarnings.length > 0 ? { severity: "warning", message: pathWarnings.join(" ") } : null,
+                    ]}
                 />
-                <Dialog open={confirmRemoval} onClose={() => setConfirmRemoval(false)}>
-                    <DialogTitle>Remove external IP input?</DialogTitle>
-                    <DialogContent>Save will be disabled until a replacement is selected.</DialogContent>
-                    <DialogActions>
-                        <Button onClick={() => setConfirmRemoval(false)}>Cancel</Button>
-                        <Button
-                            onClick={() => {
-                                setConfirmRemoval(false);
-                                stageSource(null);
-                            }}
-                        >
-                            Remove
-                        </Button>
-                    </DialogActions>
-                </Dialog>
-                {external.paths.map((path, index) => {
-                    const pathName = `Input Path ${String.fromCharCode(65 + index)}`;
-                    const warnings = [];
-                    if (showAdvanced && !path.interfaceName) warnings.push("Interface name is unavailable.");
-                    if (path.fec === null) warnings.push("FEC status is unavailable.");
-                    return (
-                        <BugDetailsCard
-                            key={pathName}
-                            title={pathName}
-                            items={[
-                                showAdvanced && {
-                                    name: "Interface",
-                                    value: (
-                                        <ReadOnlySelect label={`${pathName} Interface`} value={path.interfaceName} />
-                                    ),
-                                },
-                                {
-                                    name: "Destination",
-                                    value: <ReadOnlyTextField label={`${pathName} Destination`} value={path.address} />,
-                                },
-                                {
-                                    name: "Port",
-                                    value: <ReadOnlyTextField label={`${pathName} Port`} value={path.port} />,
-                                },
-                                {
-                                    name: "FEC",
-                                    value: <ReadOnlySwitch label={`${pathName} FEC`} value={path.fec} />,
-                                },
-                            ]}
-                            footerAlert={
-                                warnings.length > 0 ? { severity: "warning", message: warnings.join(" ") } : undefined
-                            }
-                        />
-                    );
-                })}
             </>
         );
     }

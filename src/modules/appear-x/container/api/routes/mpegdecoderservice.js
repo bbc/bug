@@ -70,7 +70,9 @@ router.post(
     asyncHandler(async (req, res) => {
         res.json({
             status: "success",
-            data: await mpegDecoderServiceInputDraft.set(req.params.serviceId, req.body?.sourceId),
+            data: Object.hasOwn(req.body || {}, "newInput")
+                ? await mpegDecoderServiceInputDraft.setNew(req.params.serviceId, req.body.newInput)
+                : await mpegDecoderServiceInputDraft.set(req.params.serviceId, req.body?.sourceId),
         });
     })
 );

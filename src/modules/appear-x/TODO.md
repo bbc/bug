@@ -1,3 +1,10 @@
+- GOT TO 17/12/2026
+
+I think we should swap back to a dropdown 'type' in the decoder input
+type is external or internal
+external source is 'add new' or existing
+when changing from an existing to something else we shouldn't delete
+
 - use proper api version in api calls
 - only SD/HD resolutions are currently supported
 - only integer bitrates are currently supported

@@ -1,13 +1,18 @@
 "use strict";
 
 const configGet = require("@core/config-get");
+const { randomUUID } = require("node:crypto");
+const { isDeepStrictEqual } = require("node:util");
 const mongoCollection = require("@core/mongo-collection");
 const localdataGet = require("@services/localdata-get");
 const localdataSet = require("@services/localdata-set");
 const inputGet = require("@services/mpegdecoderservice-input-get");
 const setSource = require("@services/mpegdecoderservice-input-setsource");
+const createInput = require("@services/mpegdecoderservice-input-create");
 const removeInput = require("@services/mpegdecoderservice-input-remove");
+const { validateNewInput } = require("@utils/mpegdecoder-new-input");
 const logger = require("@core/logger")(module);
+const saving = new Set();
 
 const get = async (serviceId) => {
     const draft = await localdataGet(serviceId);
@@ -68,21 +73,70 @@ const set = async (serviceId, sourceId) => {
     }
 };
 
+const setNew = async (serviceId, newInput) => {
+    try {
+        await requireUnprotected(serviceId);
+        const [current, existing] = await Promise.all([inputGet(serviceId), get(serviceId)]);
+        if (!["empty", "internal", "external"].includes(current.state)) {
+            throw new Error("This input cannot be changed here");
+        }
+        const expectedSourceId = existing ? existing.expectedSourceId : current.sourceId ?? null;
+        const expectedInputId = existing ? existing.expectedInputId ?? null : current.inputId ?? null;
+        if (expectedSourceId !== null && (typeof expectedSourceId !== "string" || !expectedSourceId.trim())) {
+            throw new Error("Current decoder source is unavailable");
+        }
+        const draft = {
+            kind: "decoder-input",
+            expectedSourceId,
+            expectedInputId,
+            sourceId: null,
+            newInputId: randomUUID(),
+            newInput: validateNewInput(newInput, current.interfaces),
+        };
+        if (!(await localdataSet(serviceId, draft))) throw new Error("Failed to save pending decoder input");
+        return draft;
+    } catch (error) {
+        logger.error(`Failed to stage new IP input for ${serviceId}: ${error?.stack || error?.message || error}`);
+        throw error;
+    }
+};
+
 const save = async (serviceId) => {
+    if (saving.has(serviceId)) throw new Error("Decoder input is already being saved");
+    saving.add(serviceId);
     try {
         await requireUnprotected(serviceId);
         const draft = await get(serviceId);
         if (!draft) throw new Error("No pending decoder input changes");
-        if (typeof draft.sourceId !== "string" || !draft.sourceId.trim()) {
+        if (!draft.newInput && (typeof draft.sourceId !== "string" || !draft.sourceId.trim())) {
             throw new Error("Select a replacement input before saving");
         }
+        let sourceId = draft.sourceId;
+        let inputId = draft.inputId ?? null;
+        if (draft.newInput) {
+            try {
+                ({ sourceId, inputId } = await createInput(serviceId, draft));
+                if (!isDeepStrictEqual(await get(serviceId), draft)) {
+                    throw new Error("Pending changes were modified during creation");
+                }
+            } catch (error) {
+                throw new Error(
+                    `New IP input ${draft.newInput.label} (${draft.newInputId}) may exist on the device. ` +
+                    `Check the Appear UI before retrying: ${error.message}`
+                );
+            }
+        }
         try {
-            await setSource(serviceId, draft.sourceId, draft.expectedSourceId, draft.inputId ?? null, draft.expectedInputId ?? null);
+            await setSource(serviceId, sourceId, draft.expectedSourceId, inputId, draft.expectedInputId ?? null);
         } catch (error) {
-            throw new Error(`The decoder update may not have completed. Check the device before retrying: ${error.message}`);
+            const created = draft.newInput ? `New IP input ${draft.newInput.label} (${draft.newInputId}) exists. ` : "";
+            throw new Error(`${created}The decoder update may not have completed. Check the device before retrying: ${error.message}`);
+        }
+        if (!isDeepStrictEqual(await get(serviceId), draft)) {
+            throw new Error("The decoder source was updated, but pending changes were modified. Check the device before retrying");
         }
         let removal = null;
-        if (draft.expectedInputId && draft.expectedInputId !== draft.inputId) {
+        if (draft.expectedInputId && draft.expectedInputId !== inputId) {
             try {
                 removal = await removeInput(serviceId, draft.expectedInputId);
             } catch (error) {
@@ -101,7 +155,9 @@ const save = async (serviceId) => {
     } catch (error) {
         logger.error(`Failed to save decoder input for ${serviceId}: ${error?.stack || error?.message || error}`);
         throw error;
+    } finally {
+        saving.delete(serviceId);
     }
 };
 
-module.exports = { get, set, save };
+module.exports = { get, set, setNew, save };

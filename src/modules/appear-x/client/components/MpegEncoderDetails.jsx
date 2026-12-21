@@ -18,7 +18,7 @@ import MpegEncoderService from "./MpegEncoderService";
 import MpegEncoderTest from "./MpegEncoderTest";
 import MpegEncoderVideo from "./MpegEncoderVideo";
 
-export default function MpegEncoder({ panelId, serviceId }) {
+export default function MpegEncoderDetails({ panelId, serviceId }) {
     const [codecdata, setCodecdata] = React.useState({});
     const panelConfig = useSelector((state) => state.panelConfig);
     const timer = React.useRef();

@@ -14,6 +14,7 @@ import {
     Tabs,
 } from "@mui/material";
 import { useState } from "react";
+import NewDecoderIpInputForm, { defaultDecoderIpInput } from "./NewDecoderIpInputForm";
 
 export default function AddDecoderInputDialog({
     open,
@@ -23,10 +24,13 @@ export default function AddDecoderInputDialog({
     saveError,
     internalSources,
     externalSources,
+    interfaces,
+    showAdvanced,
     tab,
     setTab,
 }) {
     const [selectedSource, setSelectedSource] = useState("");
+    const [newInput, setNewInput] = useState(() => defaultDecoderIpInput(interfaces));
     const sources = [...internalSources].sort((a, b) =>
         a.label.localeCompare(b.label, undefined, { numeric: true, sensitivity: "base" })
     );
@@ -36,11 +40,29 @@ export default function AddDecoderInputDialog({
 
     const close = () => {
         setSelectedSource("");
+        setNewInput(defaultDecoderIpInput(interfaces));
         onClose();
     };
 
     const add = async () => {
-        if (await onAdd(selectedSource)) setSelectedSource("");
+        const number = (value) => (String(value).trim() === "" ? null : Number(value));
+        const selection =
+            tab === "new"
+                ? {
+                      newInput: {
+                          ...newInput,
+                          inputBufferSize: number(newInput.inputBufferSize),
+                          paths: (newInput.seamless ? newInput.paths : newInput.paths.slice(0, 1)).map((path) => ({
+                              ...path,
+                              port: number(path.port),
+                          })),
+                      },
+                  }
+                : { sourceId: selectedSource };
+        if (await onAdd(selection)) {
+            setSelectedSource("");
+            setNewInput(defaultDecoderIpInput(interfaces));
+        }
     };
 
     return (
@@ -61,14 +83,20 @@ export default function AddDecoderInputDialog({
                     }}
                     aria-label="Input type"
                 >
-                    <Tab label="New IP input" value="new" disabled />
+                    <Tab label="New IP input" value="new" />
                     <Tab label="Existing IP input" value="existing" />
                     <Tab label="Internal encoder" value="internal" />
                 </Tabs>
-                <Alert severity="info">Creating a new IP input is not available yet.</Alert>
                 {saveError && <Alert severity="error">{saveError}</Alert>}
                 <Box sx={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto" }}>
-                    {tab === "internal" ? (
+                    {tab === "new" ? (
+                        <NewDecoderIpInputForm
+                            value={newInput}
+                            onChange={setNewInput}
+                            interfaces={interfaces}
+                            showAdvanced={showAdvanced}
+                        />
+                    ) : tab === "internal" ? (
                         <>
                             <List>
                                 {sources.map((source) => (
@@ -118,7 +146,7 @@ export default function AddDecoderInputDialog({
                 <Button onClick={close} disabled={saving}>
                     Cancel
                 </Button>
-                <Button onClick={add} disabled={!selectedSource || saving}>
+                <Button onClick={add} disabled={saving || (tab === "new" ? !interfaces.length : !selectedSource)}>
                     Add
                 </Button>
             </DialogActions>

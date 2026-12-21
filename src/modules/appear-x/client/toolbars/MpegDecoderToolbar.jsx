@@ -26,7 +26,8 @@ export default function MpegDecoderToolbar({ panelId, ...props }) {
         forceRefresh: refresh,
     });
     const isProtected = panelConfig?.status !== "success" || panelConfig.data?.protectedServices?.includes(serviceId);
-    const canSave = pending.status === "success" && !!pending.data?.sourceId && !isProtected && !busy;
+    const canSave =
+        pending.status === "success" && !!(pending.data?.sourceId || pending.data?.newInput) && !isProtected && !busy;
     const canCancel = pending.status === "success" && !!pending.data && !busy;
 
     const updatePending = async (save) => {

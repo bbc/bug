@@ -55,7 +55,7 @@ Verified against the supplied `ipGateway:1.61` and `Xger:2.67` API references:
 - With approval, a temporary IP input was created and linked to a disposable decoder. Clearing the decoder source left the temporary input reported in use. Replacing it with the previously used internal source released the input, after which it was deleted and its deletion verified. This does not establish a safe unlink-and-delete sequence without a replacement.
 - Auto First failure behavior and whether deleting an input clears a decoder source remain undocumented.
 
-**Blocking decisions:** Keep IP-input edits and creation disabled until their safety checks are established. Source removal requires a replacement because an empty source produced an invalid configuration. Deletion requires fresh dependency checks after switching; unknown usage blocks deletion. The native new-input enabled state is also unknown. Live writes require explicit approval.
+**Blocking decisions:** Keep IP-input edits disabled until their safety checks are established. Source removal requires a replacement because an empty source produced an invalid configuration. Deletion requires fresh dependency checks after switching; unknown usage blocks deletion. Live writes require explicit approval.
 
 ### 2. Read-only input card
 
@@ -75,7 +75,7 @@ Verified against the supplied `ipGateway:1.61` and `Xger:2.67` API references:
 
 **Exit:** verify selection, unlink, protection and device-error behavior; confirm the encoder is never changed or deleted.
 
-**Implementation:** Internal and external source removal and selection are staged in the container; Save requires a replacement and applies it with fresh device and protection checks. The add-input modal supports internal sources and selection of existing supported IP inputs; creation remains disabled. After replacing an external source, BUG checks fresh decoder and output usage before deleting the old IP input; in-use inputs are retained, and failures after switching are reported as partial changes. Encoders are never deleted. Unlink without a replacement remains disabled because runtime verification showed an empty source was invalid and the previous source remained active.
+**Implementation:** Internal and external source removal and selection are staged in the container; Save requires a replacement and applies it with fresh device and protection checks. The add-input modal supports internal sources and selection of existing supported IP inputs. After replacing an external source, BUG checks fresh decoder and output usage before deleting the old IP input; in-use inputs are retained, and failures after switching are reported as partial changes. Encoders are never deleted. Unlink without a replacement remains disabled because runtime verification showed an empty source was invalid and the previous source remained active.
 
 ### 4. Select and edit existing external inputs
 
@@ -92,6 +92,8 @@ Verified against the supplied `ipGateway:1.61` and `Xger:2.67` API references:
 - Confirm closing an unshared external input, check current dependencies again, and unlink/delete in the order verified in slice 1. Never delete an internal encoder or a shared input.
 - Handle partial success explicitly: identify what was created, linked, unlinked or deleted, and offer a safe recovery path. Do not report success for a partial operation or silently remove an input after a failed link.
 - Refresh input, source and decoder caches without allowing older in-flight polls to overwrite successful writes.
+
+**Implementation:** New UDP inputs are staged in the container and created enabled on Save, then linked via their discovered Auto First source. Creation uses DVB/PCR settings and the verified input-buffer rules. If Save fails, inspect the device in the Appear UI before retrying. An approved device check verified creation and linking of a temporary seamless input, then restored the original decoder source and removed the input.
 
 **Exit:** verify create/link and close/delete end to end, including discovery delays, failure at each step, shared or unknown dependencies, protection and cache refresh.
 
