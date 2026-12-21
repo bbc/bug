@@ -228,13 +228,6 @@ export default function MpegEncoderDetails({ panelId, serviceId, onServiceNameCh
                 padding: "4px",
             }}
         >
-            {readOnly && (
-                <Grid size={12}>
-                    <Alert severity="info">
-                        This service is protected. Unprotect it in the service list to make changes.
-                    </Alert>
-                </Grid>
-            )}
             <Grid size={{ xs: 12, md: 6, xl: 8 }}>
                 <Grid container spacing={1}>
                     <Grid size={{ xs: 12, xl: 6 }}>

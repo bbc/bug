@@ -58,6 +58,8 @@ The encoder and decoder detail pages show the same active notifications below th
 Critical, major and warning notifications are orange, and notices and events are blue.
 The bar's colour follows the selected message; the badges show all active severity counts.
 Use the arrows to navigate between messages.
+Protected services show a separate notice on both detail pages, outside the alarm counts and rotation.
+Unprotect the service from the service list to edit it.
 Without alarms, the status column shows green when the service's video, audio and alignment are healthy,
 and red otherwise, following the Appear service status display.
 

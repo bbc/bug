@@ -4,6 +4,48 @@ import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { Alert, Box, IconButton, Tooltip, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { useState } from "react";
+import { useSelector } from "react-redux";
+
+const protectionMessage = "This service is protected. Unprotect it in the service list to make changes.";
+
+function ServiceNotice({ label, color, children }) {
+    return (
+        <Box
+            component="section"
+            aria-label={label}
+            sx={{
+                boxSizing: "border-box",
+                display: "flex",
+                alignItems: "center",
+                gap: 1,
+                border: 1,
+                borderColor: `${color}.main`,
+                borderRadius: 1,
+                backgroundColor: (theme) => alpha(theme.palette[color].main, 0.12),
+                padding: "4px 8px",
+                minHeight: 44,
+                minWidth: 0,
+            }}
+        >
+            {children}
+        </Box>
+    );
+}
+
+export function ServiceProtectionNotice({ serviceId }) {
+    const isProtected = useSelector((state) => state.panelConfig?.data?.protectedServices?.includes(serviceId));
+    if (!isProtected) return null;
+
+    return (
+        <ServiceNotice label="Service protection" color="info">
+            <Tooltip title={protectionMessage}>
+                <Typography variant="body2" noWrap tabIndex={0} sx={{ flex: 1, minWidth: 0 }}>
+                    {protectionMessage}
+                </Typography>
+            </Tooltip>
+        </ServiceNotice>
+    );
+}
 
 const severityGroup = (severity) => {
     if (severity === "CRITICAL") return "error";
@@ -39,21 +81,7 @@ export default function ServiceNotifications({ panelId, serviceId, type }) {
     const description = [alarm.name, alarm.message].filter(Boolean).join(": ") || "Notification";
 
     return (
-        <Box
-            component="section"
-            aria-label="Service notifications"
-            sx={{
-                display: "flex",
-                alignItems: "center",
-                gap: 1,
-                border: 1,
-                borderColor: `${color}.main`,
-                borderRadius: 1,
-                backgroundColor: (theme) => alpha(theme.palette[color].main, 0.12),
-                padding: "4px 8px",
-                minWidth: 0,
-            }}
-        >
+        <ServiceNotice label="Service notifications" color={color}>
             {[
                 { group: "error", label: "critical" },
                 { group: "warning", label: "warning" },
@@ -113,6 +141,6 @@ export default function ServiceNotifications({ panelId, serviceId, type }) {
             >
                 <ChevronRightIcon />
             </IconButton>
-        </Box>
+        </ServiceNotice>
     );
 }

@@ -1,11 +1,11 @@
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CloseIcon from "@mui/icons-material/Close";
-import { Box, IconButton, Typography } from "@mui/material";
+import { Box, IconButton, Stack, Typography } from "@mui/material";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import MpegDecoderDetails from "../components/MpegDecoderDetails";
 import MpegDecoderStatus from "../components/MpegDecoderStatus";
-import ServiceNotifications from "../components/ServiceNotifications";
+import ServiceNotifications, { ServiceProtectionNotice } from "../components/ServiceNotifications";
 
 export default function MpegDecoderPanel({ panelId }) {
     const navigate = useNavigate();
@@ -51,14 +51,15 @@ export default function MpegDecoderPanel({ panelId }) {
                 </Typography>
                 <MpegDecoderStatus panelId={panelId} serviceId={serviceId} />
             </Box>
-            <Box sx={{ paddingX: "16px", paddingBottom: "16px" }}>
+            <Stack spacing={2} useFlexGap sx={{ paddingX: "16px", paddingBottom: "16px" }}>
+                <ServiceProtectionNotice serviceId={serviceId} />
                 <ServiceNotifications
                     key={`${panelId}:${serviceId}`}
                     panelId={panelId}
                     serviceId={serviceId}
                     type="decoder"
                 />
-            </Box>
+            </Stack>
             <MpegDecoderDetails panelId={panelId} serviceId={serviceId} onServiceNameChange={setService} />
         </>
     );

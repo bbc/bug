@@ -1,11 +1,11 @@
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CloseIcon from "@mui/icons-material/Close";
-import { Box, IconButton, Typography } from "@mui/material";
+import { Box, IconButton, Stack, Typography } from "@mui/material";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import MpegEncoderDetails from "../components/MpegEncoderDetails";
 import MpegEncoderStatus from "../components/MpegEncoderStatus";
-import ServiceNotifications from "../components/ServiceNotifications";
+import ServiceNotifications, { ServiceProtectionNotice } from "../components/ServiceNotifications";
 export default function EncoderPanel({ panelId }) {
     const navigate = useNavigate();
     const params = useParams();
@@ -58,14 +58,15 @@ export default function EncoderPanel({ panelId }) {
                 </Typography>
                 <MpegEncoderStatus panelId={panelId} serviceId={params.serviceId} />
             </Box>
-            <Box sx={{ paddingX: "16px", paddingBottom: "16px" }}>
+            <Stack spacing={2} useFlexGap sx={{ paddingX: "16px", paddingBottom: "16px" }}>
+                <ServiceProtectionNotice serviceId={params.serviceId} />
                 <ServiceNotifications
                     key={`${panelId}:${params.serviceId}`}
                     panelId={panelId}
                     serviceId={params.serviceId}
                     type="encoder"
                 />
-            </Box>
+            </Stack>
             <MpegEncoderDetails
                 key={`${panelId}:${params.serviceId}`}
                 panelId={panelId}

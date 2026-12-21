@@ -73,8 +73,9 @@ export default function MpegDecoderInput({ panelId, serviceId }) {
 function DecoderInputContent({ panelId, serviceId, creatingInput }) {
     const panelConfig = useSelector((state) => state.panelConfig);
     const showAdvanced = panelConfig?.data?.showAdvanced;
-    const protectedService =
-        panelConfig?.status !== "success" || panelConfig.data?.protectedServices?.includes(serviceId);
+    const isProtected = panelConfig?.data?.protectedServices?.includes(serviceId);
+    const protectionUnavailable = panelConfig?.status !== "success" && !isProtected;
+    const protectedService = isProtected || protectionUnavailable;
     const [refresh, setRefresh] = useState(0);
     const pending = useDecoderDraft(panelId, serviceId);
     const saving = pending.busy || creatingInput;
@@ -128,10 +129,9 @@ function DecoderInputContent({ panelId, serviceId, creatingInput }) {
         return (
             <>
                 {saveError && <Alert severity="error">{saveError}</Alert>}
-                {protectedService ? (
-                    <Alert severity="info">This decoder is protected or protection status is unavailable.</Alert>
-                ) : (
-                    !saving && <BugDetailsCardAdd onAdd={() => setAdding(true)} label="Add Decoder Input" />
+                {protectionUnavailable && <Alert severity="info">Decoder protection status is unavailable.</Alert>}
+                {!protectedService && !saving && (
+                    <BugDetailsCardAdd onAdd={() => setAdding(true)} label="Add Decoder Input" />
                 )}
                 <AddDecoderInputDialog
                     open={adding}
@@ -169,10 +169,10 @@ function DecoderInputContent({ panelId, serviceId, creatingInput }) {
                         },
                     ]}
                     footerAlert={
-                        protectedService
+                        protectionUnavailable
                             ? {
                                   severity: "warning",
-                                  message: "This decoder is protected or protection status is unavailable.",
+                                  message: "Decoder protection status is unavailable.",
                               }
                             : undefined
                     }
