@@ -4,6 +4,7 @@ import BugSelect from "@core/BugSelect";
 import BugTextField from "@core/BugTextField";
 import { useApiPoller } from "@hooks/ApiPoller";
 import { Alert, Box, Switch } from "@mui/material";
+import { useEffect } from "react";
 import { useSelector } from "react-redux";
 
 const optionalValue = (value) =>
@@ -44,12 +45,22 @@ function referenceMode(lock) {
     return source !== null ? "Locked to Source" : "None";
 }
 
-export default function MpegDecoderOutput({ panelId, serviceId }) {
+export default function MpegDecoderOutput({ panelId, serviceId, onServiceNameChange }) {
     const showAdvanced = useSelector((state) => state.panelConfig?.data?.showAdvanced);
     const output = useApiPoller({
         url: `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/output/${encodeURIComponent(serviceId)}`,
         interval: 10000,
     });
+    const name =
+        output.status === "success"
+            ? output.data?.label || "Decoder output"
+            : output.status === "failure"
+              ? "Unavailable"
+              : null;
+
+    useEffect(() => {
+        onServiceNameChange({ panelId, serviceId, name });
+    }, [panelId, serviceId, name, onServiceNameChange]);
 
     if (output.status === "idle" || output.status === "loading") return <BugLoading />;
     if (output.status !== "success") {

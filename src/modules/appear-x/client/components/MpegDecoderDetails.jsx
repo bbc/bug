@@ -3,7 +3,7 @@ import MpegDecoderAudio from "./MpegDecoderAudio";
 import MpegDecoderInput from "./MpegDecoderInput";
 import MpegDecoderOutput from "./MpegDecoderOutput";
 
-export default function MpegDecoderDetails({ panelId, serviceId }) {
+export default function MpegDecoderDetails({ panelId, serviceId, onServiceNameChange }) {
     return (
         <Grid container spacing={1} sx={{ padding: "4px" }}>
             <Grid size={{ xs: 12, md: 6, xl: 8 }}>
@@ -21,7 +21,12 @@ export default function MpegDecoderDetails({ panelId, serviceId }) {
                 </Grid>
             </Grid>
             <Grid size={{ xs: 12, md: 6, xl: 4 }}>
-                <MpegDecoderOutput key={`${panelId}:${serviceId}`} panelId={panelId} serviceId={serviceId} />
+                <MpegDecoderOutput
+                    key={`${panelId}:${serviceId}`}
+                    panelId={panelId}
+                    serviceId={serviceId}
+                    onServiceNameChange={onServiceNameChange}
+                />
             </Grid>
         </Grid>
     );

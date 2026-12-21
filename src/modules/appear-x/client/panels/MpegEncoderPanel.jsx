@@ -1,11 +1,14 @@
 import CloseIcon from "@mui/icons-material/Close";
-import { Box, IconButton } from "@mui/material";
+import { Box, IconButton, Typography } from "@mui/material";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import MpegEncoderDetails from "../components/MpegEncoderDetails";
 import MpegEncoderStatus from "../components/MpegEncoderStatus";
 export default function EncoderPanel({ panelId }) {
     const navigate = useNavigate();
     const params = useParams();
+    const [service, setService] = useState(null);
+    const name = service?.panelId === panelId && service?.serviceId === params.serviceId ? service.name : null;
 
     const handleClose = () => {
         navigate(`/panel/${panelId}/display/mpegencoders`);
@@ -34,9 +37,17 @@ export default function EncoderPanel({ panelId }) {
                     paddingLeft: "58px",
                 }}
             >
+                <Typography component="h1" variant="h6" align="center" sx={{ paddingTop: "16px" }}>
+                    MPEG ENCODER{name ? ` - ${name}` : ""}
+                </Typography>
                 <MpegEncoderStatus panelId={panelId} serviceId={params.serviceId} />
             </Box>
-            <MpegEncoderDetails panelId={panelId} serviceId={params.serviceId} />
+            <MpegEncoderDetails
+                key={`${panelId}:${params.serviceId}`}
+                panelId={panelId}
+                serviceId={params.serviceId}
+                onServiceNameChange={setService}
+            />
         </>
     );
 }

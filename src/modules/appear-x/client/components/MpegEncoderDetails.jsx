@@ -18,7 +18,7 @@ import MpegEncoderService from "./MpegEncoderService";
 import MpegEncoderTest from "./MpegEncoderTest";
 import MpegEncoderVideo from "./MpegEncoderVideo";
 
-export default function MpegEncoderDetails({ panelId, serviceId }) {
+export default function MpegEncoderDetails({ panelId, serviceId, onServiceNameChange }) {
     const [codecdata, setCodecdata] = React.useState({});
     const panelConfig = useSelector((state) => state.panelConfig);
     const timer = React.useRef();
@@ -27,6 +27,12 @@ export default function MpegEncoderDetails({ panelId, serviceId }) {
     const showAdvanced = panelConfig?.data.showAdvanced;
     const showCodecDropdown = panelConfig?.data.codecSource;
     const readOnly = panelConfig?.data?.protectedServices?.includes(serviceId) ?? false;
+    const service = codecdata?.encoderService?.key === serviceId ? codecdata.encoderService.value : null;
+    const name = service ? service.label || service.output?.ts?.serviceName || "Unavailable" : null;
+
+    React.useEffect(() => {
+        onServiceNameChange({ panelId, serviceId, name });
+    }, [panelId, serviceId, name, onServiceNameChange]);
 
     const audioProfiles = useApiPoller({
         url: `/container/${panelId}/mpegencodeprofile/audio`,
