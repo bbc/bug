@@ -6,7 +6,7 @@ const getConnectorIndex = require("@utils/connectorindex-get");
 const getVideoResolution = require("@utils/video-resolution");
 const getChromaSampling = require("@utils/chroma-sampling-format");
 const getAudioStatus = require("@utils/audio-status");
-const getDecoderAudioStreams = require("@utils/mpegdecoder-audio-streams");
+const getIncomingAudioStreams = require("@utils/mpegdecoder-audio-streams");
 const getServiceActive = require("@utils/service-active");
 const { getSourceDetails, getInputIds, getInputPaths, getInputBitrate } = require("@utils/mpegdecoder-inputs");
 const alarmsList = require("@services/alarms-list");
@@ -50,7 +50,11 @@ const getDecoderDetails = (decoder, videoProfiles, serviceStatuses) => {
         inputCodec: inputVideo?.valid === true && typeof inputVideo.codec === "string" ? inputVideo.codec : null,
         videoResolution: getVideoResolution(serviceStatus),
         videoColor: getDetectedColor(input?.raw ?? inputVideo),
-        audio: audio && { ...audio, ...getDecoderAudioStreams(decoder.value.audios, serviceStatus) },
+        audio: audio && {
+            ...audio,
+            incoming: getIncomingAudioStreams(serviceStatus),
+            entries: decoder.value.audios.length,
+        },
         active: getServiceActive(decoder.value.audios, serviceStatus, "DECODER"),
         videoProfile: videoProfile ? {
             label: videoProfile.label,

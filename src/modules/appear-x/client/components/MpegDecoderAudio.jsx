@@ -22,18 +22,6 @@ const channelModes = {
     SURROUND_714: "7.1.4 / 12 ch",
     SURROUND_916: "9.1.6 / 16 ch",
 };
-const channelCounts = {
-    MONO: 1,
-    DUALMONO: 2,
-    STEREO: 2,
-    SURROUND_31: 4,
-    SURROUND_51: 6,
-    SURROUND_71: 8,
-    SURROUND_514: 10,
-    SURROUND_714: 12,
-    SURROUND_916: 16,
-};
-
 const optionalValue = (optional) =>
     optional && typeof optional === "object" && !Array.isArray(optional) ? (optional.value ?? null) : undefined;
 
@@ -84,15 +72,7 @@ function AudioComponent({ audio, index, showAdvanced, onRemove, readOnly }) {
     const embedded = component.destination?.embedded;
     const channelMode = optionalValue(embedded?.channelMode);
     const channels = embedded?.channels?.channels;
-    let channelNumbers = Array.isArray(channels) ? channels.map((item) => item?.channel) : [];
-    if (
-        embedded?.channels?.isCustom === false &&
-        channelNumbers.length === 1 &&
-        Number.isInteger(channelNumbers[0]) &&
-        channelCounts[channelMode]
-    ) {
-        channelNumbers = Array.from({ length: channelCounts[channelMode] }, (_, index) => channelNumbers[0] + index);
-    }
+    const channelNumbers = Array.isArray(channels) ? channels.map((item) => item?.channel) : [];
     const consecutive = channelNumbers.every((channel, i) => i === 0 || channel === channelNumbers[i - 1] + 1);
     const destination =
         channelNumbers.length > 0 && channelNumbers.every(Number.isInteger)

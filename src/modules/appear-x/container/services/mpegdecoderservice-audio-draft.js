@@ -93,7 +93,10 @@ const addAudio = (audios, original) => {
             destination: {
                 embedded: {
                     codec: { value: "PCM" },
-                    channels: { channels: [{ channel, audioEssenceId: {} }], isCustom: false },
+                    channels: {
+                        channels: [{ channel, audioEssenceId: {} }, { channel: channel + 1, audioEssenceId: {} }],
+                        isCustom: false,
+                    },
                     depdec: {},
                     channelMode: { value: "STEREO" },
                     channelMapping: {},
@@ -142,6 +145,17 @@ const save = (serviceId) => withLock(serviceId, async () => {
         await requireUnprotected(serviceId);
         const draft = await get(serviceId);
         if (!draft) throw new Error("No pending decoder audio changes");
+        const added = draft.audios.filter((audio) =>
+            !draft.original.some((original) => original?.main?.uid === audio?.main?.uid)
+        );
+        if (added.some((audio) => {
+            const channels = audio.main?.destination?.embedded?.channels;
+            return channels?.isCustom !== false || channels.channels?.length !== 2 ||
+                !Number.isInteger(channels.channels[0]?.channel) ||
+                channels.channels[1]?.channel !== channels.channels[0].channel + 1;
+        })) {
+            throw new Error("Pending decoder audio has an invalid channel pair; cancel and add it again");
+        }
         await updateDecoderService(serviceId, (value) => {
             if (!isDeepStrictEqual(value.audios, draft.original)) {
                 throw new Error("Decoder audio changed; cancel pending changes and refresh");
@@ -154,16 +168,17 @@ const save = (serviceId) => withLock(serviceId, async () => {
                 if (!Array.isArray(value?.audios) || value.audios.length !== draft.audios.length) return false;
                 const ids = (audios) => audios.map((audio) => audio?.main?.uid).sort();
                 if (!isDeepStrictEqual(ids(value.audios), ids(draft.audios))) return false;
-                return draft.audios
-                    .filter((audio) => !draft.original.some((original) => original?.main?.uid === audio?.main?.uid))
-                    .every((expected) => {
-                        const actual = value.audios.find((audio) => audio?.main?.uid === expected.main.uid)?.main;
-                        return !!actual?.source?.ts &&
-                            actual.destination?.embedded?.codec?.value === "PCM" &&
-                            actual.destination.embedded.channelMode?.value === "STEREO" &&
-                            actual.destination.embedded.channels?.channels?.[0]?.channel ===
-                            expected.main.destination.embedded.channels.channels[0].channel;
-                    });
+                return added.every((expected) => {
+                    const actual = value.audios.find((audio) => audio?.main?.uid === expected.main.uid)?.main;
+                    const channels = actual?.destination?.embedded?.channels;
+                    const expectedChannels = expected.main.destination.embedded.channels.channels;
+                    return !!actual?.source?.ts &&
+                        actual.destination?.embedded?.codec?.value === "PCM" &&
+                        actual.destination.embedded.channelMode?.value === "STEREO" &&
+                        channels?.isCustom === false &&
+                        channels.channels?.length === 2 &&
+                        channels.channels.every((channel, index) => channel?.channel === expectedChannels[index].channel);
+                });
             },
         });
         await removeDraft(serviceId, draft);
