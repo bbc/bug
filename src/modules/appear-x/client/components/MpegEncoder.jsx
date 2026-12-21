@@ -270,7 +270,7 @@ export default function MpegEncoder({ panelId, serviceId }) {
                                 readOnly={readOnly}
                             />
                         ))}
-                        {!readOnly && <BugDetailsCardAdd onAdd={onAudioAdd} />}
+                        {!readOnly && <BugDetailsCardAdd onAdd={onAudioAdd} label="Add Audio" />}
                     </Grid>
                 </Grid>
             </Grid>
@@ -334,7 +334,7 @@ export default function MpegEncoder({ panelId, serviceId }) {
                         />
                     );
                 })}
-                {!readOnly && codecdata.outputsKnown && <BugDetailsCardAdd onAdd={onOutputAdd} />}
+                {!readOnly && codecdata.outputsKnown && <BugDetailsCardAdd onAdd={onOutputAdd} label="Add Output" />}
             </Grid>
         </Grid>
     );

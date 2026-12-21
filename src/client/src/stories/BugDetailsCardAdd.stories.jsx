@@ -37,6 +37,12 @@ export default {
                 defaultValue: { summary: "null" },
             },
         },
+        label: {
+            description: "Optional text shown to the right of the add icon",
+            table: {
+                type: { summary: "string" },
+            },
+        },
         width: {
             description: "The width of the card - can be in any valid CSS unit",
             table: {
