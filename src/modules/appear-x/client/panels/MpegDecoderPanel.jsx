@@ -1,3 +1,4 @@
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CloseIcon from "@mui/icons-material/Close";
 import { Box, IconButton, Typography } from "@mui/material";
 import { useState } from "react";
@@ -11,8 +12,24 @@ export default function MpegDecoderPanel({ panelId }) {
     const [service, setService] = useState(null);
     const name = service?.panelId === panelId && service?.serviceId === serviceId ? service.name : null;
 
+    const handleBack = () => navigate(`/panel/${panelId}/display/mpegdecoders`);
+
     return (
         <>
+            <IconButton
+                aria-label="back"
+                sx={{
+                    position: "absolute",
+                    left: "0px",
+                    top: "0px",
+                    color: "text.secondary",
+                    padding: "16px",
+                    zIndex: 1,
+                }}
+                onClick={handleBack}
+            >
+                <ArrowBackIcon />
+            </IconButton>
             <IconButton
                 aria-label="close"
                 sx={{
@@ -23,7 +40,7 @@ export default function MpegDecoderPanel({ panelId }) {
                     padding: "16px",
                     zIndex: 1,
                 }}
-                onClick={() => navigate(`/panel/${panelId}/display/mpegdecoders`)}
+                onClick={handleBack}
             >
                 <CloseIcon />
             </IconButton>

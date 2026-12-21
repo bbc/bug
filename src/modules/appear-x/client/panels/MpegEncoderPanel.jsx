@@ -1,3 +1,4 @@
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CloseIcon from "@mui/icons-material/Close";
 import { Box, IconButton, Typography } from "@mui/material";
 import { useState } from "react";
@@ -10,11 +11,25 @@ export default function EncoderPanel({ panelId }) {
     const [service, setService] = useState(null);
     const name = service?.panelId === panelId && service?.serviceId === params.serviceId ? service.name : null;
 
-    const handleClose = () => {
+    const handleBack = () => {
         navigate(`/panel/${panelId}/display/mpegencoders`);
     };
     return (
         <>
+            <IconButton
+                aria-label="back"
+                sx={{
+                    position: "absolute",
+                    left: "0px",
+                    top: "0px",
+                    color: "text.secondary",
+                    padding: "16px",
+                    zIndex: 1,
+                }}
+                onClick={handleBack}
+            >
+                <ArrowBackIcon />
+            </IconButton>
             <Box>
                 <IconButton
                     aria-label="close"
@@ -26,7 +41,7 @@ export default function EncoderPanel({ panelId }) {
                         padding: "16px",
                         zIndex: 1,
                     }}
-                    onClick={handleClose}
+                    onClick={handleBack}
                 >
                     <CloseIcon />
                 </IconButton>
