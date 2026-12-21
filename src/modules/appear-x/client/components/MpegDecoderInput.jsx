@@ -81,7 +81,7 @@ function DecoderInputContent({ panelId, serviceId, creatingInput }) {
     const [adding, setAdding] = useState(false);
     const [inputSettings, setInputSettings] = useState(null);
     const stageTimer = useRef(null);
-    const [tab, setTab] = useState("new");
+    const [tab, setTab] = useState("external");
     const input = useApiPoller({
         url: `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/input/${encodeURIComponent(serviceId)}`,
         interval: 10000,
@@ -159,7 +159,6 @@ function DecoderInputContent({ panelId, serviceId, creatingInput }) {
                     internalSources={data.internalSources}
                     externalSources={data.externalSources}
                     interfaces={data.interfaces}
-                    showAdvanced={showAdvanced}
                     tab={tab}
                     setTab={setTab}
                 />
@@ -405,10 +404,7 @@ function DecoderInputContent({ panelId, serviceId, creatingInput }) {
             if (settings.seamless || index === 0) {
                 items.push({ type: "divider" });
                 const settingsInterfaces = getSettingsInterfaces(index);
-                if (
-                    showAdvanced &&
-                    (settingsInterfaces.length !== 1 || settingsInterfaces[0].id !== path.interfaceId)
-                ) {
+                if (showAdvanced) {
                     items.push({
                         name: `Interface ${suffix}`,
                         value: (

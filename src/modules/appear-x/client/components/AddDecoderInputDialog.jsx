@@ -14,7 +14,6 @@ import {
     Tabs,
 } from "@mui/material";
 import { useState } from "react";
-import NewDecoderIpInputForm, { defaultDecoderIpInput } from "./NewDecoderIpInputForm";
 
 export default function AddDecoderInputDialog({
     open,
@@ -25,12 +24,12 @@ export default function AddDecoderInputDialog({
     internalSources,
     externalSources,
     interfaces,
-    showAdvanced,
     tab,
     setTab,
 }) {
-    const [selectedSource, setSelectedSource] = useState("");
-    const [newInput, setNewInput] = useState(() => defaultDecoderIpInput(interfaces));
+    const [selection, setSelection] = useState(null);
+    const firstInterface = interfaces.find((item) => item.name === "D1") ||
+        interfaces.find((item) => item.name === "D3");
     const sources = [...internalSources].sort((a, b) =>
         a.label.localeCompare(b.label, undefined, { numeric: true, sensitivity: "base" })
     );
@@ -39,29 +38,29 @@ export default function AddDecoderInputDialog({
     );
 
     const close = () => {
-        setSelectedSource("");
-        setNewInput(defaultDecoderIpInput(interfaces));
+        setSelection(null);
         onClose();
     };
 
     const add = async () => {
-        const number = (value) => (String(value).trim() === "" ? null : Number(value));
-        const selection =
-            tab === "new"
+        const draft =
+            selection.type === "new"
                 ? {
                       newInput: {
-                          ...newInput,
-                          inputBufferSize: number(newInput.inputBufferSize),
-                          paths: (newInput.seamless ? newInput.paths : newInput.paths.slice(0, 1)).map((path) => ({
-                              ...path,
-                              port: number(path.port),
-                          })),
+                          label: "New Input",
+                          seamless: false,
+                          inputBufferSize: 0,
+                          paths: [{
+                              interfaceId: firstInterface.id,
+                              address: firstInterface.address,
+                              port: 5000,
+                              fec: false,
+                          }],
                       },
                   }
-                : { sourceId: selectedSource };
-        if (await onAdd(selection)) {
-            setSelectedSource("");
-            setNewInput(defaultDecoderIpInput(interfaces));
+                : { sourceId: selection.sourceId };
+        if (await onAdd(draft)) {
+            setSelection(null);
         }
     };
 
@@ -79,33 +78,25 @@ export default function AddDecoderInputDialog({
                     value={tab}
                     onChange={(_event, value) => {
                         setTab(value);
-                        setSelectedSource("");
+                        setSelection(null);
                     }}
                     aria-label="Input type"
                 >
-                    <Tab label="New IP input" value="new" />
-                    <Tab label="Existing IP input" value="existing" />
-                    <Tab label="Internal encoder" value="internal" />
+                    <Tab label="External" value="external" />
+                    <Tab label="Internal" value="internal" />
                 </Tabs>
                 {saveError && <Alert severity="error">{saveError}</Alert>}
                 <Box sx={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto" }}>
-                    {tab === "new" ? (
-                        <NewDecoderIpInputForm
-                            value={newInput}
-                            onChange={setNewInput}
-                            interfaces={interfaces}
-                            showAdvanced={showAdvanced}
-                        />
-                    ) : tab === "internal" ? (
+                    {tab === "internal" ? (
                         <>
                             <List>
                                 {sources.map((source) => (
                                     <ListItemButton
                                         key={source.id}
-                                        selected={selectedSource === source.id}
-                                        onClick={() => setSelectedSource(source.id)}
+                                        selected={selection?.sourceId === source.id}
+                                        onClick={() => setSelection({ sourceId: source.id })}
                                     >
-                                        <Radio checked={selectedSource === source.id} />
+                                        <Radio checked={selection?.sourceId === source.id} />
                                         <ListItemText primary={source.label} />
                                     </ListItemButton>
                                 ))}
@@ -117,15 +108,23 @@ export default function AddDecoderInputDialog({
                     ) : (
                         <>
                             <List>
+                                <ListItemButton
+                                    disabled={!firstInterface}
+                                    selected={selection?.type === "new"}
+                                    onClick={() => setSelection({ type: "new" })}
+                                >
+                                    <Radio checked={selection?.type === "new"} disabled={!firstInterface} />
+                                    <ListItemText primary="Add new" />
+                                </ListItemButton>
                                 {inputs.map((source) => (
                                     <ListItemButton
                                         key={source.id}
                                         disabled={!source.selectable}
-                                        selected={!!source.sourceId && selectedSource === source.sourceId}
-                                        onClick={() => setSelectedSource(source.sourceId)}
+                                        selected={!!source.sourceId && selection?.sourceId === source.sourceId}
+                                        onClick={() => setSelection({ sourceId: source.sourceId })}
                                     >
                                         <Radio
-                                            checked={!!source.sourceId && selectedSource === source.sourceId}
+                                            checked={!!source.sourceId && selection?.sourceId === source.sourceId}
                                             disabled={!source.selectable}
                                         />
                                         <ListItemText
@@ -137,7 +136,6 @@ export default function AddDecoderInputDialog({
                                     </ListItemButton>
                                 ))}
                             </List>
-                            {inputs.length === 0 && <Alert severity="warning">No IP inputs are available.</Alert>}
                         </>
                     )}
                 </Box>
@@ -148,12 +146,7 @@ export default function AddDecoderInputDialog({
                 </Button>
                 <Button
                     onClick={add}
-                    disabled={
-                        saving ||
-                        (tab === "new"
-                            ? !interfaces.some((item) => ["D1", "D3"].includes(item.name))
-                            : !selectedSource)
-                    }
+                    disabled={saving || !selection || (selection.type === "new" && !firstInterface)}
                 >
                     Add
                 </Button>
