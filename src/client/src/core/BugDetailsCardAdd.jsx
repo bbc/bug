@@ -14,7 +14,7 @@ export default function BugDetailsCard({ width, sx = {}, onAdd, label, ...props 
             }}
             {...props}
         >
-            <IconButton onClick={onAdd} sx={{ gap: label ? 1 : 0 }}>
+            <IconButton onClick={onAdd} sx={{ gap: label ? 1 : 0, borderRadius: label ? "4px" : undefined }}>
                 <AddIcon />
                 {label && (
                     <Typography component="span" variant="body2">
