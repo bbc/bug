@@ -1,9 +1,10 @@
 import BugDetailsCard from "@core/BugDetailsCard";
 import BugLoading from "@core/BugLoading";
 import BugSelect from "@core/BugSelect";
+import BugTextField from "@core/BugTextField";
 import { useApiPoller } from "@hooks/ApiPoller";
 import { usePanelToolbarEvent } from "@hooks/PanelToolbarEvent";
-import { Alert, Box, InputAdornment, Switch, TextField } from "@mui/material";
+import { Alert, Box, InputAdornment, Switch } from "@mui/material";
 import { useAlert } from "@utils/Snackbar";
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
@@ -56,28 +57,31 @@ function ProfileSelect({ label, profile, profiles, none, disabled, onChange }) {
     );
 }
 
-function OutputText({ label, value, disabled, onChange, numeric = false }) {
-    const [input, setInput] = useState(String(value));
-    useEffect(() => setInput(String(value)), [value]);
+function OutputText({ label, value, disabled, onChange, helperText, numeric = false }) {
+    const [reset, setReset] = useState(0);
+    // Let the draft API reject out-of-range values instead of clamping them on blur.
     return (
-        <TextField
-            fullWidth
+        <BugTextField
+            key={reset}
+            changeOnBlur
             disabled={disabled}
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
+            value={String(value)}
+            helperText={helperText}
+            min={-Infinity}
+            max={Infinity}
             onKeyDown={(event) => {
                 if (event.key === "Enter") event.target.blur();
             }}
-            onBlur={async () => {
+            onChange={async (event) => {
+                const input = event.target.value;
                 if (disabled || input === String(value)) return;
                 const next = numeric && /^-?\d+$/.test(input) ? Number(input) : input;
-                if (!(await onChange(next)) || next === value) setInput(String(value));
+                if (next === value || !(await onChange(next))) setReset((count) => count + 1);
             }}
             slotProps={{
                 htmlInput: { "aria-label": label, inputMode: numeric ? "numeric" : undefined },
                 input: numeric ? { endAdornment: <InputAdornment position="end">ms</InputAdornment> } : undefined,
             }}
-            sx={{ "& .MuiInputBase-root": { borderRadius: 0 }, "& .MuiInputBase-input": { padding: "14px" } }}
         />
     );
 }
@@ -321,6 +325,7 @@ export default function MpegDecoderOutput({ panelId, serviceId, onServiceNameCha
                                         disabled={disabled}
                                         value={latency}
                                         numeric
+                                        helperText="-200 to 100 ms"
                                         onChange={(value) => stage("additionalLatency", value)}
                                     />
                                 )}

@@ -8,18 +8,11 @@
     "icon": "SmartButton",
     "author": "Geoff House",
     "license": "Apache-2.0",
-    "status": "development",
+    "status": "beta",
     "memory": 200,
     "needsContainer": true,
-    "devmounts": [
-        "api",
-        "services",
-        "workers",
-        "utils"
-    ],
-    "protectedRoutes": [
-        "config"
-    ],
+    "devmounts": ["api", "services", "workers", "utils"],
+    "protectedRoutes": ["config"],
     "defaultconfig": {
         "id": "",
         "needsConfigured": true,

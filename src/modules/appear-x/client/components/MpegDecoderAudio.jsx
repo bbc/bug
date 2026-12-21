@@ -86,7 +86,9 @@ function LipSyncField({ value, label, disabled, videoLatency, onChange }) {
             disabled={disabled}
             value={input}
             error={!!error}
-            helperText={error}
+            helperText={
+                error || (["NORMAL", "LOW", "ULL"].includes(videoLatency) ? `${min} to 500 ms` : "Video latency unavailable")
+            }
             onChange={(event) => setInput(event.target.value)}
             onBlur={async () => {
                 if (!/^-?\d+$/.test(input) || Number(input) < min || Number(input) > 500) {
