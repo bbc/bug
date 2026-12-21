@@ -62,15 +62,6 @@ module.exports = async (panelId, serviceId) => {
                 items: internal ? ["Internal"] : ["Unavailable", "See Appear UI"],
             });
         }
-        const serviceStatus = Array.isArray(serviceStatuses)
-            ? serviceStatuses.find((status) => status?.key === serviceId)?.value
-            : null;
-        const { inputParts, output: outputFormat } = getVideoResolution(serviceStatus);
-        statusBlocks.push({
-            label: "Format",
-            state: service.value.enabled && inputParts ? "success" : "inactive",
-            items: inputParts || ["Unavailable"],
-        });
         for (const input of matchingInputs) {
             const { paths, addressesKnown } = getInputPaths(input);
             for (let index = 0; index < Math.max(paths.length, 1); index++) {
@@ -93,6 +84,15 @@ module.exports = async (panelId, serviceId) => {
         if (matchingInputs.length === 0) {
             statusBlocks.push({ label: "IP Bitrate", state: "inactive", items: ["Unavailable"] });
         }
+        const serviceStatus = Array.isArray(serviceStatuses)
+            ? serviceStatuses.find((status) => status?.key === serviceId)?.value
+            : null;
+        const { inputParts, output: outputFormat } = getVideoResolution(serviceStatus);
+        statusBlocks.push({
+            label: "Video",
+            state: service.value.enabled && inputParts ? "success" : "inactive",
+            items: inputParts || ["Unavailable"],
+        });
         const audio = getAudioStatus(service.value.audios, serviceStatus);
         statusBlocks.push({
             label: "Audio",
