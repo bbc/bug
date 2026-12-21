@@ -23,6 +23,10 @@ Appear maintains backwards compatibility between API versions. Ensure your devic
 
 These are API package versions, not firmware version numbers. Device tests do not establish full compatibility; see their limitations below.
 
+## Container Tests
+
+With Docker running, run `npm test` from `src/modules/appear-x/container`. These tests mock the Appear API and persistence, so they do not require a chassis or credentials. They cover encoder services and decoder input, audio and output changes, including conflicts and failed device readback.
+
 ## Device Tests
 
 Run `npm run test:device -- appear-x` and enter the device address, username and password when prompted. The password is not saved; the session token is passed to the tests through the Jest process environment. The Appear API client accepts unverified HTTPS certificates, so use a trusted network.

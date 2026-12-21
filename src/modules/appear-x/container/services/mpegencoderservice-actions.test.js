@@ -7,6 +7,7 @@ const updateEncoderService = require("@utils/mpegencoderservice-update");
 const disableService = require("./mpegencoderservice-disable");
 const enableService = require("./mpegencoderservice-enable");
 const renameService = require("./mpegencoderservice-rename");
+const setColorProfile = require("./mpegencoderservice-setcolorprofile");
 const setVideoProfile = require("./mpegencoderservice-setvideoprofile");
 
 const makeService = () => ({
@@ -55,5 +56,26 @@ describe("encoder service mutation services", () => {
     test("rejects non-string labels", async () => {
         await expect(renameService("encoder-1", null)).rejects.toThrow("serviceLabel must be a string");
         expect(updateEncoderService).not.toHaveBeenCalled();
+    });
+
+    test("updates the color profile and timestamps the cache after device confirmation", async () => {
+        services[0].value.color = {};
+        mongoSingle.get.mockResolvedValueOnce(services).mockResolvedValueOnce([{ key: "color-new" }]);
+
+        await expect(setColorProfile("encoder-1", "color-new")).resolves.toBe(true);
+        expect(updateEncoderService).toHaveBeenCalledWith(expect.objectContaining({
+            value: expect.objectContaining({ color: { value: { profile: { id: "color-new", cpy: {} } } } }),
+        }));
+        expect(mongoSingle.set).toHaveBeenNthCalledWith(1, "mpegEncoderServicesLastUpdated", expect.any(Date), 60);
+        expect(mongoSingle.set).toHaveBeenNthCalledWith(2, "mpegEncoderServices", services, 60);
+    });
+
+    test("does not update the encoder cache if the device does not confirm a color change", async () => {
+        services[0].value.color = { value: { profile: { id: "original", cpy: {} } } };
+        updateEncoderService.mockResolvedValueOnce(false);
+
+        await expect(setColorProfile("encoder-1", "")).rejects.toThrow("Device did not confirm");
+        expect(services[0].value.color.value.profile.id).toBe("original");
+        expect(mongoSingle.set).not.toHaveBeenCalled();
     });
 });

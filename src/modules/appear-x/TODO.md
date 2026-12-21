@@ -7,7 +7,6 @@
 - codex integration
 - Config fields advertise live validation but no validation route is mounted.
 
-- add container test files
 - add decoder devicetests
 - change warning level of notifications
 - JPEG-XS is to do
