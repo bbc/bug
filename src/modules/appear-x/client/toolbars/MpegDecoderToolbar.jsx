@@ -1,5 +1,4 @@
 import BugToolbarWrapper from "@core/BugToolbarWrapper";
-import { useApiPoller } from "@hooks/ApiPoller";
 import { usePanelToolbarEventTrigger } from "@hooks/PanelToolbarEvent";
 import CheckIcon from "@mui/icons-material/Check";
 import LaunchIcon from "@mui/icons-material/Launch";
@@ -8,73 +7,37 @@ import UndoIcon from "@mui/icons-material/Undo";
 import { Button, Divider, ListItemIcon, ListItemText, MenuItem } from "@mui/material";
 import AxiosPut from "@utils/AxiosPut";
 import { useAlert } from "@utils/Snackbar";
-import axios from "axios";
-import { useState } from "react";
 import { useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
+import useDecoderDraft from "../components/useDecoderDraft";
 
 export default function MpegDecoderToolbar({ panelId, ...props }) {
     const sendAlert = useAlert();
     const panelConfig = useSelector((state) => state.panelConfig);
     const { serviceId } = useParams();
-    const [busy, setBusy] = useState(false);
-    const [refresh, setRefresh] = useState(0);
     const triggerPanelEvent = usePanelToolbarEventTrigger();
-    const pending = useApiPoller({
-        url: `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/input/${encodeURIComponent(serviceId)}/draft`,
-        interval: 1000,
-        forceRefresh: refresh,
-    });
-    const pendingAudio = useApiPoller({
-        url: `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/audio/${encodeURIComponent(serviceId)}/draft`,
-        interval: 1000,
-        forceRefresh: refresh,
-    });
+    const pending = useDecoderDraft(panelId, serviceId);
     const isProtected = panelConfig?.status !== "success" || panelConfig.data?.protectedServices?.includes(serviceId);
     const canSave =
         pending.status === "success" &&
-        pendingAudio.status === "success" &&
-        (!pending.data || !!(pending.data.sourceId || pending.data.newInput)) &&
-        !!(pending.data || pendingAudio.data) &&
+        (!pending.data?.input || !!(pending.data.input.sourceId || pending.data.input.newInput)) &&
+        !!pending.data &&
         !isProtected &&
-        !busy;
-    const canCancel =
-        pending.status === "success" &&
-        pendingAudio.status === "success" &&
-        !!(pending.data || pendingAudio.data) && !busy;
+        !pending.busy;
+    const canCancel = pending.status === "success" && !!pending.data && !pending.busy;
 
     const updatePending = async (save) => {
-        const creatingInput = save && !!pending.data?.newInput;
-        let inputCompleted = false;
-        let inputResult;
-        setBusy(true);
+        const creatingInput = save && !!pending.data?.input?.newInput;
         try {
             if (creatingInput) {
                 triggerPanelEvent(`decoderInputCreating:${panelId}:${serviceId}`);
                 sendAlert("Creating IP input. The device may take a while.", { variant: "info" });
             }
-            if (pending.data) {
-                const url = save
-                    ? `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/input/${encodeURIComponent(serviceId)}/save`
-                    : `/container/${encodeURIComponent(panelId)}/localdata/revert/${encodeURIComponent(serviceId)}`;
-                const response = save ? await axios.post(url) : await axios.get(url);
-                if (response.data?.status !== "success") {
-                    throw new Error(response.data?.message || "The operation was not confirmed");
-                }
-                inputResult = response.data.data;
-                inputCompleted = true;
-            }
-            if (pendingAudio.data) {
-                const url = `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/audio/${encodeURIComponent(serviceId)}`;
-                const response = save ? await axios.post(`${url}/save`) : await axios.delete(`${url}/draft`);
-                if (response.data?.status !== "success") {
-                    throw new Error(response.data?.message || "The audio operation was not confirmed");
-                }
-            }
+            const result = save ? await pending.save() : await pending.cancel();
             if (creatingInput) {
                 sendAlert("IP input created and decoder input saved", { variant: "success" });
             }
-            if (save && inputResult?.removal === "retained") {
+            if (save && result.input?.removal === "retained") {
                 sendAlert("Decoder input saved. The old IP input is still in use and was retained.", {
                     variant: "warning",
                     autoHideDuration: 30000,
@@ -82,9 +45,9 @@ export default function MpegDecoderToolbar({ panelId, ...props }) {
             } else if (!creatingInput) {
                 let message = "Reverted pending decoder changes";
                 if (save) {
-                    message = pendingAudio.data
+                    message = result.audio
                         ? "Saved decoder changes"
-                        : inputResult?.updated
+                        : result.input?.updated
                           ? "Saved IP input settings"
                           : "Saved decoder input";
                 }
@@ -92,14 +55,9 @@ export default function MpegDecoderToolbar({ panelId, ...props }) {
             }
         } catch (error) {
             const message = error.response?.data?.message || error.message || "Decoder changes could not be updated";
-            sendAlert(
-                inputCompleted ? `Decoder input was ${save ? "saved" : "reverted"}, but audio failed: ${message}` : message,
-                { variant: "error" }
-            );
+            sendAlert(message, { variant: "error" });
         } finally {
-            setRefresh((value) => value + 1);
             triggerPanelEvent("refresh");
-            setBusy(false);
         }
     };
 

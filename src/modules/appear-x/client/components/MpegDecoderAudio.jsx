@@ -2,14 +2,14 @@ import BugDetailsCard from "@core/BugDetailsCard";
 import BugDetailsCardAdd from "@core/BugDetailsCardAdd";
 import BugLoading from "@core/BugLoading";
 import BugSelect from "@core/BugSelect";
-import BugTextField from "@core/BugTextField";
 import { useApiPoller } from "@hooks/ApiPoller";
 import { usePanelToolbarEvent } from "@hooks/PanelToolbarEvent";
-import { Alert, Box, Switch } from "@mui/material";
+import { Alert, Box, InputAdornment, Switch, TextField } from "@mui/material";
 import { useAlert } from "@utils/Snackbar";
-import axios from "axios";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
+import audioModes from "../../container/utils/mpegdecoder-audio-modes.json";
+import useDecoderDraft from "./useDecoderDraft";
 
 const channelModes = {
     MONO: "Mono / 1 ch",
@@ -39,28 +39,74 @@ function ReadOnlySelect({ label, value }) {
     );
 }
 
-function OptionalSetting({ value, unit, label, textField = false }) {
+function OptionalSetting({ value, label, field, onChange, readOnly, videoLatency, passthrough }) {
     const setting = optionalValue(value);
     if (setting === undefined) return "Unavailable";
-    const displayed = `${setting}${unit ? ` ${unit}` : ""}`;
+    const disabled = readOnly || (field === "levelAdjustment" && passthrough) ||
+        (field === "lipSyncAdjustment" && !["NORMAL", "LOW", "ULL"].includes(videoLatency));
+    const levels = [-200, ...Array.from({ length: 41 }, (_, index) => index - 20)];
     return (
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Switch disabled checked={setting !== null} slotProps={{ input: { "aria-label": label } }} />
-            {setting !== null &&
-                (textField ? (
-                    <BugTextField
-                        disabled
-                        value={displayed}
-                        slotProps={{ htmlInput: { "aria-label": `${label} value` } }}
-                    />
-                ) : (
-                    <ReadOnlySelect label={`${label} value`} value={displayed} />
-                ))}
+            <Switch
+                disabled={disabled}
+                checked={setting !== null}
+                onChange={(event) => onChange(field, event.target.checked ? 0 : null)}
+                slotProps={{ input: { "aria-label": label } }}
+            />
+            {setting !== null && (field === "lipSyncAdjustment" ? (
+                <LipSyncField value={setting} label={`${label} value`} disabled={disabled}
+                    videoLatency={videoLatency} onChange={(next) => onChange(field, next)} />
+            ) : (
+                <BugSelect
+                    disabled={disabled}
+                    value={setting}
+                    options={[
+                        ...(!levels.includes(setting) ? [{ id: setting, label: `${setting} dB`, disabled: true }] : []),
+                        ...levels.map((level) => ({ id: level, label: `${level} dB` })),
+                    ]}
+                    onChange={(event) => onChange(field, Number(event.target.value))}
+                    slotProps={{ select: { inputProps: { "aria-label": `${label} value` } } }}
+                />
+            ))}
         </Box>
     );
 }
 
-function AudioComponent({ audio, index, showAdvanced, onRemove, readOnly }) {
+function LipSyncField({ value, label, disabled, videoLatency, onChange }) {
+    const [input, setInput] = useState(String(value));
+    const [error, setError] = useState("");
+    useEffect(() => {
+        setInput(String(value));
+        setError("");
+    }, [value]);
+    const min = videoLatency === "NORMAL" ? -150 : 0;
+    return (
+        <TextField
+            fullWidth
+            disabled={disabled}
+            value={input}
+            error={!!error}
+            helperText={error}
+            onChange={(event) => setInput(event.target.value)}
+            onBlur={async () => {
+                if (!/^-?\d+$/.test(input) || Number(input) < min || Number(input) > 500) {
+                    setError(`Enter ${min} to 500 ms`);
+                    setInput(String(value));
+                    return;
+                }
+                setError("");
+                if (Number(input) !== value && !(await onChange(Number(input)))) setInput(String(value));
+            }}
+            slotProps={{
+                htmlInput: { "aria-label": label, inputMode: "numeric" },
+                input: { endAdornment: <InputAdornment position="end">ms</InputAdornment> },
+            }}
+            sx={{ "& .MuiInputBase-root": { borderRadius: 0 }, "& .MuiInputBase-input": { padding: "14px" } }}
+        />
+    );
+}
+
+function AudioComponent({ audio, index, showAdvanced, onRemove, onUpdate, readOnly, videoLatency }) {
     const component = audio?.main;
     if (!component) {
         return (
@@ -74,6 +120,11 @@ function AudioComponent({ audio, index, showAdvanced, onRemove, readOnly }) {
     const channels = embedded?.channels?.channels;
     const channelNumbers = Array.isArray(channels) ? channels.map((item) => item?.channel) : [];
     const consecutive = channelNumbers.every((channel, i) => i === 0 || channel === channelNumbers[i - 1] + 1);
+    const mode = Object.hasOwn(audioModes, channelMode) ? audioModes[channelMode] : null;
+    const mappingEditable = Number.isSafeInteger(component.uid) && !!source && embedded?.codec?.value === "PCM" && !!mode &&
+        embedded.channels?.isCustom === false && channelNumbers.length === mode.count &&
+        channelNumbers.every(Number.isInteger) && consecutive &&
+        channels.every((item) => !item?.audioEssenceId?.value);
     const destination =
         channelNumbers.length > 0 && channelNumbers.every(Number.isInteger)
             ? `Embedded ${
@@ -93,38 +144,63 @@ function AudioComponent({ audio, index, showAdvanced, onRemove, readOnly }) {
             {
                 name: "Channel Mode",
                 value: (
-                    <ReadOnlySelect
-                        label={`Audio ${index + 1} Channel Mode`}
-                        value={channelModes[channelMode] || displayValue(channelMode)}
-                    />
+                    mappingEditable ? (
+                        <BugSelect
+                            disabled={readOnly}
+                            value={channelMode}
+                            options={Object.entries(audioModes).map(([id, option]) => ({ id, label: option.label }))}
+                            onChange={(event) => onUpdate(component.uid, "channelMode", event.target.value)}
+                            slotProps={{ select: { inputProps: { "aria-label": `Audio ${index + 1} Channel Mode` } } }}
+                        />
+                    ) : (
+                        <ReadOnlySelect
+                            label={`Audio ${index + 1} Channel Mode`}
+                            value={channelModes[channelMode] || displayValue(channelMode)}
+                        />
+                    )
                 ),
             },
             {
                 name: "Destination",
-                value: <ReadOnlySelect label={`Audio ${index + 1} Destination`} value={destination} />,
+                value: mappingEditable && mode.starts.includes(channelNumbers[0]) ? (
+                    <BugSelect
+                        disabled={readOnly}
+                        value={channelNumbers[0]}
+                        options={mode.starts.map((start) => ({
+                            id: start, label: `Embedded ${start}-${start + mode.count - 1}`,
+                        }))}
+                        onChange={(event) => onUpdate(component.uid, "destination", Number(event.target.value))}
+                        slotProps={{ select: { inputProps: { "aria-label": `Audio ${index + 1} Destination` } } }}
+                    />
+                ) : <ReadOnlySelect label={`Audio ${index + 1} Destination`} value={destination} />,
             },
             embedded.channels?.isCustom && {
                 name: "Mapping",
                 value: "Custom mapping. View in the Appear UI.",
             },
-            showAdvanced && {
+            (showAdvanced || optionalValue(component.levelAdjustment) != null) && {
                 name: "Adjust Level",
                 value: (
                     <OptionalSetting
                         value={component.levelAdjustment}
-                        unit="dB"
                         label={`Audio ${index + 1} Level Adjustment`}
+                        field="levelAdjustment"
+                        onChange={(field, value) => onUpdate(component.uid, field, value)}
+                        readOnly={readOnly || !source || embedded.codec?.value !== "PCM"}
+                        passthrough={component.passthrough && !component.profile?.id?.value}
                     />
                 ),
             },
-            showAdvanced && {
+            (showAdvanced || optionalValue(component.lipSyncAdjustment) != null) && {
                 name: "Adjust Lip Sync",
                 value: (
                     <OptionalSetting
                         value={component.lipSyncAdjustment}
-                        unit="ms"
                         label={`Audio ${index + 1} Lip Sync Adjustment`}
-                        textField
+                        field="lipSyncAdjustment"
+                        onChange={(field, value) => onUpdate(component.uid, field, value)}
+                        readOnly={readOnly || !source || embedded.codec?.value !== "PCM"}
+                        videoLatency={videoLatency}
                     />
                 ),
             }
@@ -157,40 +233,26 @@ export default function MpegDecoderAudio({ panelId, serviceId }) {
         panelConfig?.status !== "success" || panelConfig.data?.protectedServices?.includes(serviceId);
     const sendAlert = useAlert();
     const [refresh, setRefresh] = useState(0);
-    const [staging, setStaging] = useState(false);
-    const [stagedAudios, setStagedAudios] = useState(undefined);
+    const pending = useDecoderDraft(panelId, serviceId);
     const audioUrl = `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/audio/${encodeURIComponent(serviceId)}`;
     const audio = useApiPoller({
         url: audioUrl,
         interval: 10000,
         forceRefresh: refresh,
     });
-    const pending = useApiPoller({
-        url: `${audioUrl}/draft`,
-        interval: 1000,
-        forceRefresh: refresh,
-    });
-
     usePanelToolbarEvent("refresh", () => {
-        setStagedAudios(undefined);
         setRefresh((value) => value + 1);
     });
 
-    const stage = async (action, uid) => {
-        setStaging(true);
+    const stage = async (action, uid, field, value) => {
         try {
-            const response = await axios.post(`${audioUrl}/draft`, { action, uid });
-            if (response.data?.status !== "success") {
-                throw new Error(response.data?.message || "Pending decoder audio could not be saved");
-            }
-            setStagedAudios(response.data.data?.audios ?? audio.data.audios);
-            setRefresh((value) => value + 1);
+            await pending.stageAudio({ action, uid, field, value });
+            return true;
         } catch (error) {
             sendAlert(error.response?.data?.message || error.message || "Decoder audio could not be updated", {
                 variant: "error",
             });
-        } finally {
-            setStaging(false);
+            return false;
         }
     };
 
@@ -205,7 +267,7 @@ export default function MpegDecoderAudio({ panelId, serviceId }) {
 
     const autoSelect = optionalValue(audio.data?.commonAudioOptions?.autoSelectUniqueAudioSourcePids);
     const autoSelectKnown = autoSelect === null || typeof autoSelect === "boolean";
-    const audios = stagedAudios ?? pending.data?.audios ?? audio.data.audios;
+    const audios = pending.data?.audio?.audios ?? audio.data.audios;
     return (
         <>
             {autoSelectKnown && autoSelect !== true && (
@@ -225,11 +287,13 @@ export default function MpegDecoderAudio({ panelId, serviceId }) {
                     index={index}
                     showAdvanced={showAdvanced}
                     onRemove={(uid) => stage("remove", uid)}
-                    readOnly={protectedService || staging}
+                    onUpdate={(uid, field, value) => stage("update", uid, field, value)}
+                    readOnly={protectedService || pending.busy || !Number.isSafeInteger(item?.main?.uid)}
+                    videoLatency={audio.data.videoLatency}
                 />
             ))}
             {!protectedService && audios.length < 8 && (
-                <BugDetailsCardAdd onAdd={() => stage("add")} label="Add Audio" disabled={staging} />
+                <BugDetailsCardAdd onAdd={() => stage("add")} label="Add Audio" disabled={pending.busy} />
             )}
         </>
     );

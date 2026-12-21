@@ -3,9 +3,7 @@
 const configGet = require("@core/config-get");
 const { randomUUID } = require("node:crypto");
 const { isDeepStrictEqual } = require("node:util");
-const mongoCollection = require("@core/mongo-collection");
-const localdataGet = require("@services/localdata-get");
-const localdataSet = require("@services/localdata-set");
+const draftStore = require("@services/mpegdecoderservice-draft-store");
 const inputGet = require("@services/mpegdecoderservice-input-get");
 const setSource = require("@services/mpegdecoderservice-input-setsource");
 const createInput = require("@services/mpegdecoderservice-input-create");
@@ -13,13 +11,7 @@ const updateInput = require("@services/mpegdecoderservice-input-update");
 const removeInput = require("@services/mpegdecoderservice-input-remove");
 const { validateNewInput } = require("@utils/mpegdecoder-new-input");
 const logger = require("@core/logger")(module);
-const saving = new Set();
-
-const get = async (serviceId) => {
-    const draft = await localdataGet(serviceId);
-    if (draft && draft.kind !== "decoder-input") throw new Error("Pending data is not a decoder input draft");
-    return draft;
-};
+const get = async (serviceId) => (await draftStore.get(serviceId))?.input ?? null;
 
 const requireUnprotected = async (serviceId) => {
     const config = await configGet();
@@ -52,21 +44,18 @@ const set = async (serviceId, sourceId) => {
         }
         if (sourceId === null && expectedSourceId === null) {
             if (!existing) throw new Error("No input to remove");
-            const collection = await mongoCollection("localdata");
-            const result = await collection.deleteOne({ key: serviceId, localdata: existing });
-            if (result.deletedCount !== 1) throw new Error("Pending input changed; refresh and try again");
+            await draftStore.setPart(serviceId, "input", null, existing);
             return null;
         }
 
         const draft = {
-            kind: "decoder-input",
             expectedSourceId,
             expectedInputId,
             sourceId,
             sourceName: internal[0]?.label ?? external[0]?.sourceName ?? null,
         };
         if (external.length === 1) draft.inputId = external[0].id;
-        if (!(await localdataSet(serviceId, draft))) throw new Error("Failed to save pending decoder input");
+        await draftStore.setPart(serviceId, "input", draft);
         return draft;
     } catch (error) {
         logger.error(`Failed to stage decoder input for ${serviceId}: ${error?.stack || error?.message || error}`);
@@ -87,14 +76,13 @@ const setNew = async (serviceId, newInput) => {
             throw new Error("Current decoder source is unavailable");
         }
         const draft = {
-            kind: "decoder-input",
             expectedSourceId,
             expectedInputId,
             sourceId: null,
             newInputId: randomUUID(),
             newInput: validateNewInput(newInput, current.interfaces),
         };
-        if (!(await localdataSet(serviceId, draft))) throw new Error("Failed to save pending decoder input");
+        await draftStore.setPart(serviceId, "input", draft);
         return draft;
     } catch (error) {
         logger.error(`Failed to stage new IP input for ${serviceId}: ${error?.stack || error?.message || error}`);
@@ -118,7 +106,6 @@ const setUpdate = async (serviceId, inputSettings) => {
         const expectedSourceId = existing ? existing.expectedSourceId : current.sourceId;
         const expectedInputId = existing ? existing.expectedInputId : current.inputId;
         const draft = {
-            kind: "decoder-input",
             expectedSourceId,
             expectedInputId,
             sourceId: current.sourceId,
@@ -127,7 +114,7 @@ const setUpdate = async (serviceId, inputSettings) => {
                 current.interfaces.filter((item) => item.slot === current.slot)
             ),
         };
-        if (!(await localdataSet(serviceId, draft))) throw new Error("Failed to save pending IP input settings");
+        await draftStore.setPart(serviceId, "input", draft);
         return draft;
     } catch (error) {
         logger.error(`Failed to stage IP input settings for ${serviceId}: ${error?.stack || error?.message || error}`);
@@ -136,18 +123,16 @@ const setUpdate = async (serviceId, inputSettings) => {
 };
 
 const save = async (serviceId) => {
-    if (saving.has(serviceId)) throw new Error("Decoder input is already being saved");
-    saving.add(serviceId);
     try {
         await requireUnprotected(serviceId);
         const draft = await get(serviceId);
         if (!draft) throw new Error("No pending decoder input changes");
         if (draft.updateInput) {
             await updateInput(serviceId, draft);
-            const collection = await mongoCollection("localdata");
-            const result = await collection.deleteOne({ key: serviceId, localdata: draft });
-            if (result.deletedCount !== 1) {
-                throw new Error("IP input was updated, but pending changes were not cleared");
+            try {
+                await draftStore.setPart(serviceId, "input", null, draft);
+            } catch (error) {
+                throw new Error(`IP input was updated, but pending changes were not cleared: ${error.message}`);
             }
             return { updated: true };
         }
@@ -190,17 +175,15 @@ const save = async (serviceId) => {
                 );
             }
         }
-        const collection = await mongoCollection("localdata");
-        const result = await collection.deleteOne({ key: serviceId, localdata: draft });
-        if (result.deletedCount !== 1) {
-            throw new Error("Decoder source was updated, but pending changes were not cleared; refresh before retrying");
+        try {
+            await draftStore.setPart(serviceId, "input", null, draft);
+        } catch (error) {
+            throw new Error(`Decoder source was updated, but pending changes were not cleared: ${error.message}`);
         }
         return { removal };
     } catch (error) {
         logger.error(`Failed to save decoder input for ${serviceId}: ${error?.stack || error?.message || error}`);
         throw error;
-    } finally {
-        saving.delete(serviceId);
     }
 };
 

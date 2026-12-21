@@ -6,11 +6,12 @@ import BugTextField from "@core/BugTextField";
 import { useApiPoller } from "@hooks/ApiPoller";
 import { usePanelToolbarEvent } from "@hooks/PanelToolbarEvent";
 import { Alert, Box, Switch } from "@mui/material";
-import axios from "axios";
-import { useEffect, useRef, useState } from "react";
+import isEqual from "lodash/isEqual";
+import { useState } from "react";
 import { useSelector } from "react-redux";
 import AddDecoderInputDialog from "./AddDecoderInputDialog";
 import DecoderDestinationField from "./DecoderDestinationField";
+import useDecoderDraft from "./useDecoderDraft";
 
 const displayValue = (value) => (value === undefined || value === null || value === "" ? "Unavailable" : String(value));
 
@@ -75,52 +76,34 @@ function DecoderInputContent({ panelId, serviceId, creatingInput }) {
     const protectedService =
         panelConfig?.status !== "success" || panelConfig.data?.protectedServices?.includes(serviceId);
     const [refresh, setRefresh] = useState(0);
-    const [staging, setStaging] = useState(false);
-    const saving = staging || creatingInput;
+    const pending = useDecoderDraft(panelId, serviceId);
+    const saving = pending.busy || creatingInput;
     const [saveError, setSaveError] = useState(null);
     const [adding, setAdding] = useState(false);
     const [inputSettings, setInputSettings] = useState(null);
-    const stageTimer = useRef(null);
     const [tab, setTab] = useState("external");
     const input = useApiPoller({
         url: `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/input/${encodeURIComponent(serviceId)}`,
         interval: 10000,
         forceRefresh: refresh,
     });
-    const pending = useApiPoller({
-        url: `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/input/${encodeURIComponent(serviceId)}/draft`,
-        interval: 1000,
-        forceRefresh: refresh,
-    });
     usePanelToolbarEvent("refresh", () => {
-        clearTimeout(stageTimer.current);
         setInputSettings(null);
         setRefresh((value) => value + 1);
     });
-    useEffect(() => {
-        setInputSettings(null);
-        return () => clearTimeout(stageTimer.current);
-    }, []);
 
     const stageInput = async (selection) => {
-        setStaging(true);
         setSaveError(null);
         try {
-            const response = await axios.post(
-                `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/input/${encodeURIComponent(serviceId)}/draft`,
-                selection
-            );
-            if (response.data?.status !== "success") {
-                throw new Error(response.data?.message || "Pending changes could not be saved");
-            }
+            await pending.stageInput(selection);
             setAdding(false);
             return true;
         } catch (error) {
+            setInputSettings(null);
             setSaveError(error.response?.data?.message || error.message || "Failed to stage decoder input");
             return false;
         } finally {
             setRefresh((value) => value + 1);
-            setStaging(false);
         }
     };
 
@@ -134,7 +117,7 @@ function DecoderInputContent({ panelId, serviceId, creatingInput }) {
     }
 
     const data = input.data;
-    const draft = pending.data;
+    const draft = pending.data?.input;
     if (
         draft &&
         (!["empty", "internal", "external"].includes(data?.state) || (data.sourceId ?? null) !== draft.expectedSourceId)
@@ -274,20 +257,19 @@ function DecoderInputContent({ panelId, serviceId, creatingInput }) {
                     next.inputBufferSize = fec ? 300 : next.seamless ? 20 : 0;
                 }
             }
+            const number = (value) => (String(value).trim() === "" ? null : Number(value));
+            const normalize = (value) => ({
+                ...value,
+                inputBufferSize: number(value.inputBufferSize),
+                paths: (value.seamless ? value.paths : value.paths.slice(0, 1)).map((path) => ({
+                    ...path,
+                    port: number(path.port),
+                })),
+            });
+            const settingsToSave = normalize(next);
+            if (isEqual(settingsToSave, normalize(settings))) return;
             setInputSettings(next);
-            clearTimeout(stageTimer.current);
-            stageTimer.current = setTimeout(() => {
-                const number = (value) => (String(value).trim() === "" ? null : Number(value));
-                const settingsToSave = {
-                    ...next,
-                    inputBufferSize: number(next.inputBufferSize),
-                    paths: (next.seamless ? next.paths : next.paths.slice(0, 1)).map((path) => ({
-                        ...path,
-                        port: number(path.port),
-                    })),
-                };
-                stageInput(draft?.newInput ? { newInput: settingsToSave } : { updateInput: settingsToSave });
-            }, 400);
+            stageInput(draft?.newInput ? { newInput: settingsToSave } : { updateInput: settingsToSave });
         };
         const updatePath = (index, changes) => {
             const paths = settings.paths.map((path, pathIndex) =>
