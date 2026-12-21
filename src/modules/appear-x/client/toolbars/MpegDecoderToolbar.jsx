@@ -25,30 +25,56 @@ export default function MpegDecoderToolbar({ panelId, ...props }) {
         interval: 1000,
         forceRefresh: refresh,
     });
+    const pendingAudio = useApiPoller({
+        url: `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/audio/${encodeURIComponent(serviceId)}/draft`,
+        interval: 1000,
+        forceRefresh: refresh,
+    });
     const isProtected = panelConfig?.status !== "success" || panelConfig.data?.protectedServices?.includes(serviceId);
     const canSave =
-        pending.status === "success" && !!(pending.data?.sourceId || pending.data?.newInput) && !isProtected && !busy;
-    const canCancel = pending.status === "success" && !!pending.data && !busy;
+        pending.status === "success" &&
+        pendingAudio.status === "success" &&
+        (!pending.data || !!(pending.data.sourceId || pending.data.newInput)) &&
+        !!(pending.data || pendingAudio.data) &&
+        !isProtected &&
+        !busy;
+    const canCancel =
+        pending.status === "success" &&
+        pendingAudio.status === "success" &&
+        !!(pending.data || pendingAudio.data) && !busy;
 
     const updatePending = async (save) => {
         const creatingInput = save && !!pending.data?.newInput;
+        let inputCompleted = false;
+        let inputResult;
         setBusy(true);
         try {
             if (creatingInput) {
                 triggerPanelEvent(`decoderInputCreating:${panelId}:${serviceId}`);
                 sendAlert("Creating IP input. The device may take a while.", { variant: "info" });
             }
-            const url = save
-                ? `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/input/${encodeURIComponent(serviceId)}/save`
-                : `/container/${encodeURIComponent(panelId)}/localdata/revert/${encodeURIComponent(serviceId)}`;
-            const response = save ? await axios.post(url) : await axios.get(url);
-            if (response.data?.status !== "success") {
-                throw new Error(response.data?.message || "The operation was not confirmed");
+            if (pending.data) {
+                const url = save
+                    ? `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/input/${encodeURIComponent(serviceId)}/save`
+                    : `/container/${encodeURIComponent(panelId)}/localdata/revert/${encodeURIComponent(serviceId)}`;
+                const response = save ? await axios.post(url) : await axios.get(url);
+                if (response.data?.status !== "success") {
+                    throw new Error(response.data?.message || "The operation was not confirmed");
+                }
+                inputResult = response.data.data;
+                inputCompleted = true;
+            }
+            if (pendingAudio.data) {
+                const url = `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/audio/${encodeURIComponent(serviceId)}`;
+                const response = save ? await axios.post(`${url}/save`) : await axios.delete(`${url}/draft`);
+                if (response.data?.status !== "success") {
+                    throw new Error(response.data?.message || "The audio operation was not confirmed");
+                }
             }
             if (creatingInput) {
                 sendAlert("IP input created and decoder input saved", { variant: "success" });
             }
-            if (save && response.data.data?.removal === "retained") {
+            if (save && inputResult?.removal === "retained") {
                 sendAlert("Decoder input saved. The old IP input is still in use and was retained.", {
                     variant: "warning",
                     autoHideDuration: 30000,
@@ -56,14 +82,20 @@ export default function MpegDecoderToolbar({ panelId, ...props }) {
             } else if (!creatingInput) {
                 let message = "Reverted pending decoder changes";
                 if (save) {
-                    message = response.data.data?.updated ? "Saved IP input settings" : "Saved decoder input";
+                    message = pendingAudio.data
+                        ? "Saved decoder changes"
+                        : inputResult?.updated
+                          ? "Saved IP input settings"
+                          : "Saved decoder input";
                 }
                 sendAlert(message, { variant: "success" });
             }
         } catch (error) {
-            sendAlert(error.response?.data?.message || error.message || "Decoder changes could not be updated", {
-                variant: "error",
-            });
+            const message = error.response?.data?.message || error.message || "Decoder changes could not be updated";
+            sendAlert(
+                inputCompleted ? `Decoder input was ${save ? "saved" : "reverted"}, but audio failed: ${message}` : message,
+                { variant: "error" }
+            );
         } finally {
             setRefresh((value) => value + 1);
             triggerPanelEvent("refresh");

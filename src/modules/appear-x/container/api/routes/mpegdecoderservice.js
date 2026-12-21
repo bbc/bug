@@ -10,6 +10,7 @@ const mpegDecoderServiceSetColorProfile = require("@services/mpegdecoderservice-
 const mpegDecoderServiceSetLatency = require("@services/mpegdecoderservice-setlatency");
 const mpegDecoderServiceStatusGet = require("@services/mpegdecoderservicestatus-get");
 const mpegDecoderServiceAudioGet = require("@services/mpegdecoderservice-audio-get");
+const mpegDecoderServiceAudioDraft = require("@services/mpegdecoderservice-audio-draft");
 const mpegDecoderServiceOutputGet = require("@services/mpegdecoderservice-output-get");
 const mpegDecoderServiceInputGet = require("@services/mpegdecoderservice-input-get");
 const mpegDecoderServiceInputDraft = require("@services/mpegdecoderservice-input-draft");
@@ -42,6 +43,37 @@ router.get(
             status: "success",
             data: await mpegDecoderServiceAudioGet(req.params.serviceId),
         });
+    })
+);
+
+router.get(
+    "/audio/:serviceId/draft",
+    asyncHandler(async (req, res) => {
+        res.json({ status: "success", data: await mpegDecoderServiceAudioDraft.get(req.params.serviceId) });
+    })
+);
+
+router.post(
+    "/audio/:serviceId/draft",
+    asyncHandler(async (req, res) => {
+        res.json({
+            status: "success",
+            data: await mpegDecoderServiceAudioDraft.stage(req.params.serviceId, req.body?.action, req.body?.uid),
+        });
+    })
+);
+
+router.delete(
+    "/audio/:serviceId/draft",
+    asyncHandler(async (req, res) => {
+        res.json({ status: "success", data: await mpegDecoderServiceAudioDraft.cancel(req.params.serviceId) });
+    })
+);
+
+router.post(
+    "/audio/:serviceId/save",
+    asyncHandler(async (req, res) => {
+        res.json({ status: "success", data: await mpegDecoderServiceAudioDraft.save(req.params.serviceId) });
     })
 );
 

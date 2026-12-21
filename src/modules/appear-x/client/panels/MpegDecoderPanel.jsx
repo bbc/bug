@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import MpegDecoderDetails from "../components/MpegDecoderDetails";
 import MpegDecoderStatus from "../components/MpegDecoderStatus";
+import ServiceNotifications from "../components/ServiceNotifications";
 
 export default function MpegDecoderPanel({ panelId }) {
     const navigate = useNavigate();
@@ -49,6 +50,14 @@ export default function MpegDecoderPanel({ panelId }) {
                     MPEG DECODER{name ? ` - ${name}` : ""}
                 </Typography>
                 <MpegDecoderStatus panelId={panelId} serviceId={serviceId} />
+            </Box>
+            <Box sx={{ paddingX: "16px", paddingBottom: "16px" }}>
+                <ServiceNotifications
+                    key={`${panelId}:${serviceId}`}
+                    panelId={panelId}
+                    serviceId={serviceId}
+                    type="decoder"
+                />
             </Box>
             <MpegDecoderDetails panelId={panelId} serviceId={serviceId} onServiceNameChange={setService} />
         </>

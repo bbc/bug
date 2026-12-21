@@ -125,6 +125,7 @@ export default function MpegDecoderOutput({ panelId, serviceId, onServiceNameCha
                 showAdvanced && { name: "Slot", value: <ReadOnlySelect label="Slot" value={data.slot} /> },
                 { name: "SDI Type", value: <ReadOnlySelect label="SDI Type" value={sdiType} /> },
                 showAdvanced && { name: "Connector", value: <ReadOnlySelect label="Connector" value={port} /> },
+                { type: "divider" },
                 showAdvanced && {
                     name: "Video Profile",
                     value: (
@@ -172,11 +173,12 @@ export default function MpegDecoderOutput({ panelId, serviceId, onServiceNameCha
                             "Unavailable"
                         ),
                 },
+                { type: "divider" },
                 {
                     name: "Reference Mode",
                     value: <ReadOnlySelect label="Reference Clock Mode" value={referenceMode(data.lock)} />,
                 },
-                {
+                (latency !== null || showAdvanced) && {
                     name: "Adjust Latency",
                     value:
                         latency === undefined ? (

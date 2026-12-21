@@ -5,6 +5,7 @@ const formatBps = require("@core/format-bps");
 const getConnectorIndex = require("@utils/connectorindex-get");
 const getVideoResolution = require("@utils/video-resolution");
 const getAudioStatus = require("@utils/audio-status");
+const getDecoderAudioStreams = require("@utils/mpegdecoder-audio-streams");
 const { getSourceDetails, getInputIds, getInputPaths, getInputBitrate } = require("@utils/mpegdecoder-inputs");
 const logger = require("@core/logger")(module);
 
@@ -94,6 +95,8 @@ module.exports = async (panelId, serviceId) => {
             items: inputParts || ["Unavailable"],
         });
         const audio = getAudioStatus(service.value.audios, serviceStatus);
+        const streams = getDecoderAudioStreams(service.value.audios, serviceStatus);
+        const streamsKnown = streams.incoming != null && streams.consumed != null;
         statusBlocks.push({
             label: "Audio",
             state:
@@ -101,11 +104,13 @@ module.exports = async (panelId, serviceId) => {
                     ? "inactive"
                     : audio.running !== audio.configured
                         ? "warning"
-                        : "success",
+                        : !streamsKnown
+                            ? "inactive"
+                            : "success",
             items: audio
                 ? [
-                    `${audio.running ?? "Unavailable"}/${audio.configured}`,
-                    "CHANNELS",
+                    streamsKnown ? `${streams.incoming}/${streams.consumed}` : "Unavailable",
+                    "IN / USED",
                 ]
                 : ["Unavailable"],
         });

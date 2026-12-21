@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import MpegEncoderDetails from "../components/MpegEncoderDetails";
 import MpegEncoderStatus from "../components/MpegEncoderStatus";
+import ServiceNotifications from "../components/ServiceNotifications";
 export default function EncoderPanel({ panelId }) {
     const navigate = useNavigate();
     const params = useParams();
@@ -56,6 +57,14 @@ export default function EncoderPanel({ panelId }) {
                     MPEG ENCODER{name ? ` - ${name}` : ""}
                 </Typography>
                 <MpegEncoderStatus panelId={panelId} serviceId={params.serviceId} />
+            </Box>
+            <Box sx={{ paddingX: "16px", paddingBottom: "16px" }}>
+                <ServiceNotifications
+                    key={`${panelId}:${params.serviceId}`}
+                    panelId={panelId}
+                    serviceId={params.serviceId}
+                    type="encoder"
+                />
             </Box>
             <MpegEncoderDetails
                 key={`${panelId}:${params.serviceId}`}

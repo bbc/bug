@@ -395,10 +395,15 @@ export default function MpegDecoderServicesList({ panelId }) {
                                             : item.audio.running !== null &&
                                                 item.audio.running !== item.audio.configured
                                               ? "warning.main"
-                                              : "text.primary",
+                                              : item.audio.incoming == null || item.audio.consumed == null
+                                                ? "text.secondary"
+                                                : "text.primary",
                                 }}
+                                title="Audio streams: incoming / consumed"
                             >
-                                {item.audio.running ?? "Unavailable"} / {item.audio.configured}
+                                {item.audio.incoming == null || item.audio.consumed == null
+                                    ? "Unavailable"
+                                    : `${item.audio.incoming} / ${item.audio.consumed}`}
                             </Box>
                         ),
                 },
