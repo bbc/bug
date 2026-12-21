@@ -163,6 +163,7 @@ const save = async (serviceId) => {
                     throw new Error("Pending changes were modified during creation");
                 }
             } catch (error) {
+                if (error.code === "IP_INPUT_CONFLICT") throw error;
                 throw new Error(
                     `New IP input ${draft.newInput.label} (${draft.newInputId}) may exist on the device. ` +
                     `Check the Appear UI before retrying: ${error.message}`

@@ -5,6 +5,7 @@ const mongoSingle = require("@core/mongo-single");
 const AppearXApi = require("@utils/appearx-api");
 const inputGet = require("@services/mpegdecoderservice-input-get");
 const { validateNewInput, updateDeviceInput } = require("@utils/mpegdecoder-new-input");
+const writeUniqueInput = require("@utils/mpegdecoder-input-write");
 const logger = require("@core/logger")(module);
 
 module.exports = async (serviceId, draft) => {
@@ -30,17 +31,19 @@ module.exports = async (serviceId, draft) => {
         const api = new AppearXApi({ host: config.address, username: config.username, password: config.password });
         if (!(await api.connect())) throw new Error("Device connection failed");
 
-        if (!(await mongoSingle.set("mpegDecoderInputDataLastUpdated", new Date(), 60))) {
-            throw new Error("Failed to protect the input cache");
-        }
         const slot = input.slot.toString(16);
-        writeAttempted = true;
-        const result = await api.post({
-            path: `board/${slot}/ui/firewall-gui/board/${slot}/api/jsonrpc`,
-            method: "ipGateway:1.56/input/SetInputs",
-            params: { data: [{ key: input.key, value }] },
+        await writeUniqueInput(api, settings.paths, { id: input.key, slot: input.slot }, async () => {
+            if (!(await mongoSingle.set("mpegDecoderInputDataLastUpdated", new Date(), 60))) {
+                throw new Error("Failed to protect the input cache");
+            }
+            writeAttempted = true;
+            const result = await api.post({
+                path: `board/${slot}/ui/firewall-gui/board/${slot}/api/jsonrpc`,
+                method: "ipGateway:1.56/input/SetInputs",
+                params: { data: [{ key: input.key, value }] },
+            });
+            if (!result) throw new Error("The device did not confirm the IP input update");
         });
-        if (!result) throw new Error("The device did not confirm the IP input update");
         if (!(await mongoSingle.set("mpegDecoderInputDataLastUpdated", new Date(), 60))) {
             throw new Error("Failed to protect the input cache");
         }

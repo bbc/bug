@@ -7,6 +7,7 @@ const mongoSingle = require("@core/mongo-single");
 const AppearXApi = require("@utils/appearx-api");
 const { getIpAutoFirstSource } = require("@utils/mpegdecoder-inputs");
 const { validateNewInput, toDeviceInput } = require("@utils/mpegdecoder-new-input");
+const writeUniqueInput = require("@utils/mpegdecoder-input-write");
 const logger = require("@core/logger")(module);
 
 module.exports = async (serviceId, draft) => {
@@ -75,24 +76,26 @@ module.exports = async (serviceId, draft) => {
         if ((refs[0]?.value ?? null) !== draft.expectedSourceId) {
             throw new Error("Decoder source changed; refresh and try again");
         }
-        if ((await getInputs()).some((item) => item.key === draft.newInputId)) {
-            throw new Error("The new IP input ID is already in use");
-        }
-        const latestConfig = await configGet();
-        if (!latestConfig || latestConfig.address !== config.address ||
-            (latestConfig.protectedServices != null && !Array.isArray(latestConfig.protectedServices))) {
-            throw new Error("Device configuration or protection data changed");
-        }
-        if (latestConfig.protectedServices?.includes(serviceId)) throw new Error("Decoder service is protected");
-        if (!(await mongoSingle.set("mpegDecoderInputDataLastUpdated", new Date(), 60))) {
-            throw new Error("Failed to protect the input cache before creation");
-        }
-        const result = await api.post({
-            path,
-            method: "ipGateway:1.56/input/SetInputs",
-            params: { data: [{ key: draft.newInputId, value }] },
+        await writeUniqueInput(api, input.paths, null, async () => {
+            if ((await getInputs()).some((item) => item.key === draft.newInputId)) {
+                throw new Error("The new IP input ID is already in use");
+            }
+            const latestConfig = await configGet();
+            if (!latestConfig || latestConfig.address !== config.address ||
+                (latestConfig.protectedServices != null && !Array.isArray(latestConfig.protectedServices))) {
+                throw new Error("Device configuration or protection data changed");
+            }
+            if (latestConfig.protectedServices?.includes(serviceId)) throw new Error("Decoder service is protected");
+            if (!(await mongoSingle.set("mpegDecoderInputDataLastUpdated", new Date(), 60))) {
+                throw new Error("Failed to protect the input cache before creation");
+            }
+            const result = await api.post({
+                path,
+                method: "ipGateway:1.56/input/SetInputs",
+                params: { data: [{ key: draft.newInputId, value }] },
+            });
+            if (!result) throw new Error("The device did not confirm IP input creation");
         });
-        if (!result) throw new Error("The device did not confirm IP input creation");
         if (!(await mongoSingle.set("mpegDecoderInputDataLastUpdated", new Date(), 60))) {
             throw new Error("Failed to protect the input cache after creation");
         }

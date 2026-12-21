@@ -63,7 +63,6 @@ export default function MpegDecoderToolbar({ panelId, ...props }) {
         } catch (error) {
             sendAlert(error.response?.data?.message || error.message || "Decoder changes could not be updated", {
                 variant: "error",
-                autoHideDuration: 30000,
             });
         } finally {
             setRefresh((value) => value + 1);
