@@ -45,7 +45,7 @@ export default function MpegDecoderToolbar({ panelId, ...props }) {
             } else if (!creatingInput) {
                 let message = "Reverted pending decoder changes";
                 if (save) {
-                    message = result.audio
+                    message = result.audio || result.output
                         ? "Saved decoder changes"
                         : result.input?.updated
                           ? "Saved IP input settings"

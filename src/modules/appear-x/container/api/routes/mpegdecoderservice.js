@@ -62,6 +62,16 @@ router.get(
     })
 );
 
+router.post(
+    "/draft/:serviceId/output",
+    asyncHandler(async (req, res) => {
+        res.json({
+            status: "success",
+            data: await mpegDecoderServiceDraft.stageOutput(req.params.serviceId, req.body || {}),
+        });
+    })
+);
+
 router.get(
     "/input/:serviceId",
     asyncHandler(async (req, res) => {

@@ -34,7 +34,7 @@ const setPart = async (serviceId, part, value, expected) => {
         const next = { ...draft, kind: "decoder", [part]: value };
         if (value === null) delete next[part];
         const collection = await mongoCollection("localdata");
-        if (!next.input && !next.audio) {
+        if (!next.input && !next.audio && !next.output) {
             if (!draft) return;
             const result = await collection.deleteOne({ key: serviceId, localdata: draft });
             if (result.deletedCount !== 1) throw new Error("Pending decoder changes were modified; refresh and try again");

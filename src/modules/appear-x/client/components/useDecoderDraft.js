@@ -60,6 +60,7 @@ function createStore(baseUrl) {
         },
         stageInput: (data) => perform("post", "/input", data),
         stageAudio: (data) => perform("post", "/audio", data),
+        stageOutput: (data) => perform("post", "/output", data),
         save: () => perform("post", "/save"),
         cancel: () => perform("delete", ""),
     };
@@ -72,5 +73,12 @@ export default function useDecoderDraft(panelId, serviceId) {
         return stores.get(baseUrl);
     }, [baseUrl]);
     const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
-    return { ...state, stageInput: store.stageInput, stageAudio: store.stageAudio, save: store.save, cancel: store.cancel };
+    return {
+        ...state,
+        stageInput: store.stageInput,
+        stageAudio: store.stageAudio,
+        stageOutput: store.stageOutput,
+        save: store.save,
+        cancel: store.cancel,
+    };
 }
