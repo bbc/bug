@@ -2,6 +2,7 @@
 
 const mongoSingle = require("@core/mongo-single");
 const { isIPv4 } = require("node:net");
+const ipOutputsFilter = require("@services/ipoutputs-filter");
 const {
     getInputPaths, getInternalSources, getSourceDetails, isSupportedIpInput, getIpAutoFirstSource,
 } = require("@utils/mpegdecoder-inputs");
@@ -99,6 +100,7 @@ const getInputConfiguration = (input, ipInterfaces) => {
                 ? transportSettings.udp.inputBufferSize
                 : null,
         paths: paths.map((path) => ({
+            interfaceId: path?.interfaceId ?? null,
             interfaceName: getInterfaceName(ipInterfaces, path?.interfaceId),
             address: path?.destination?.address ?? null,
             port: Number.isInteger(path?.destination?.port) ? path.destination.port : null,
@@ -107,19 +109,29 @@ const getInputConfiguration = (input, ipInterfaces) => {
     };
 };
 
-const getExternalSources = (ipInputs, inputServices, ipInterfaces, decoderServices, sourceDetails, inputUsage, decoderId) =>
-    ipInputs.map((input) => {
+const getExternalSources = async (
+    ipInputs,
+    inputServices,
+    ipInterfaces,
+    decoderServices,
+    sourceDetails,
+    ipOutputs,
+    decoderId
+) =>
+    Promise.all(ipInputs.map(async (input) => {
         const configuration = getInputConfiguration(input, ipInterfaces);
         const sourceId = getIpAutoFirstSource(input.key, inputServices);
-        const usage = getSharedStatus({
+        const usage = await getSharedStatus({
             inputId: input.key,
             currentDecoderId: decoderId,
             decoderServices,
+            inputServices,
             sourceDetails,
-            inputUsage,
+            ipOutputs,
         });
         return {
             id: input.key,
+            slot: input.slot,
             sourceId,
             sourceName: "Auto First Service",
             ...configuration,
@@ -130,9 +142,16 @@ const getExternalSources = (ipInputs, inputServices, ipInterfaces, decoderServic
             shared: usage.shared,
             usage: usage.shared ? "In use" : usage.sharedStatus === "Unknown" ? "Usage unknown" : "No use reported",
         };
-    });
+    }));
 
-const getSharedStatus = ({ inputId, currentDecoderId, decoderServices, sourceDetails, inputUsage }) => {
+const getSharedStatus = async ({
+    inputId,
+    currentDecoderId,
+    decoderServices,
+    inputServices,
+    sourceDetails,
+    ipOutputs,
+}) => {
     const decoderIds = new Set();
     let decoderUsageKnown = true;
     for (const decoder of decoderServices) {
@@ -143,8 +162,7 @@ const getSharedStatus = ({ inputId, currentDecoderId, decoderServices, sourceDet
             decoderUsageKnown = false;
             continue;
         }
-        if (sources.length === 0 ||
-            sources.some((entry) => typeof entry?.value !== "string" || !sourceDetails.has(entry.value))) {
+        if (sources.some((entry) => typeof entry?.value !== "string" || !sourceDetails.has(entry.value))) {
             decoderUsageKnown = false;
         }
         if (sources.some((source) => sourceDetails.get(source?.value)?.inputId === inputId)) {
@@ -152,32 +170,45 @@ const getSharedStatus = ({ inputId, currentDecoderId, decoderServices, sourceDet
         }
     }
 
-    const usageValue = Array.isArray(inputUsage)
-        ? inputUsage.find((entry) => entry?.key === inputId)?.value
-        : undefined;
-    const usage = typeof usageValue === "boolean" ? usageValue : undefined;
     const otherDecoderUses = [...decoderIds].some((id) => id !== currentDecoderId);
-    const isShared = usage === true || otherDecoderUses;
+    const owners = inputServices.filter((service) =>
+        service?.key === inputId &&
+        typeof service.value?.nodeType === "string" &&
+        service.value.nodeType.startsWith("Flow::FlowSource::IpInputProxy::")
+    );
+    const sourceKeys = owners.length === 1 && Array.isArray(owners[0].value.sources)
+        ? owners[0].value.sources.map((source) => source?.key)
+        : [];
+    const outputUsageKnown =
+        Array.isArray(ipOutputs) &&
+        owners.length === 1 &&
+        Array.isArray(owners[0].value.sources) &&
+        sourceKeys.every((key) => typeof key === "string" && key.trim());
+    const outputs = outputUsageKnown
+        ? await ipOutputsFilter([inputId, ...sourceKeys], ipOutputs)
+        : [];
+    const outputUsesInput = outputs.length > 0;
+    const isShared = outputUsesInput || otherDecoderUses;
 
     return {
         shared: isShared ? true : null,
         sharedStatus:
             isShared
                 ? "Shared"
-                : usage === false && decoderUsageKnown
-                  ? "No output use reported; no other decoder use found in available data"
+                : outputUsageKnown && decoderUsageKnown
+                  ? "No output use or other decoder use found in available data"
                   : "Unknown",
     };
 };
 
 module.exports = async (serviceId) => {
     try {
-        const [decoderServices, inputServices, ipInputs, ipInterfaces, inputUsage, ipInputInterfaces] = await Promise.all([
+        const [decoderServices, inputServices, ipInputs, ipInterfaces, ipOutputs, ipInputInterfaces] = await Promise.all([
             mongoSingle.get("mpegDecoderServices"),
             mongoSingle.get("mpegDecoderInputServices"),
             mongoSingle.get("mpegIpInputs"),
             mongoSingle.get("ipInterfaces"),
-            mongoSingle.get("mpegIpInputUsage"),
+            mongoSingle.get("mpegIpOutputs"),
             mongoSingle.get("ipInputInterfaces"),
         ]);
         if (!Array.isArray(decoderServices)) throw new Error("Decoder service data is unavailable");
@@ -221,6 +252,7 @@ module.exports = async (serviceId) => {
         const interfaces = (Array.isArray(ipInputInterfaces) ? ipInputInterfaces : [])
             .filter((ipInterface) =>
                 Number.isInteger(ipInterface?.slot) && typeof ipInterface.key === "string" &&
+                (ipInterface.value?.ipv4?.enabled === true || ipInterface.value?.ipv6?.enabled === true) &&
                 isIPv4(ipInterface.value?.ipv4?.ipAddress || "") &&
                 ipInterface.value.ipv4.ipAddress !== "0.0.0.0"
             )
@@ -229,14 +261,20 @@ module.exports = async (serviceId) => {
                 slot: ipInterface.slot,
                 name: ipInterface.value.name,
                 address: ipInterface.value.ipv4.ipAddress,
+                enabled: true,
             }));
         const resolved = getDecoderSources(decoder, sourceDetails, ipInputsById);
         if (resolved.state !== "external") {
             const externalSources = getExternalSources(
-                ipInputs, inputServices, ipInterfaces, decoderServices, sourceDetails, inputUsage, decoder.key
+                ipInputs, inputServices, ipInterfaces, decoderServices, sourceDetails, ipOutputs, decoder.key
             );
             if (resolved.state === "empty") {
-                return { ...resolved, internalSources: getInternalSources(inputServices), externalSources, interfaces };
+                return {
+                    ...resolved,
+                    internalSources: getInternalSources(inputServices),
+                    externalSources: await externalSources,
+                    interfaces,
+                };
             }
             if (resolved.state === "internal") {
                 const source = resolved.sources[0];
@@ -254,7 +292,7 @@ module.exports = async (serviceId) => {
                     sourceLabel: [parentName !== source?.name && parentName, source?.name].filter(Boolean).join(" - ") || null,
                     sourceId: matchingRef,
                     internalSources: getInternalSources(inputServices),
-                    externalSources,
+                    externalSources: await externalSources,
                     interfaces,
                     shared: otherDecoders ? true : null,
                     sharedStatus: otherDecoders
@@ -282,23 +320,26 @@ module.exports = async (serviceId) => {
             inputId: input.key,
             currentDecoderId: decoder.key,
             decoderServices,
+            inputServices,
             sourceDetails,
-            inputUsage,
+            ipOutputs,
         });
+        const sharedStatus = await shared;
         return {
             state: "external",
             inputId: input.key,
+            slot: input.slot,
             sourceId: decoder.value.video.source.ts.sources[0].value,
             sourceName: source.name,
             label: configuration.label,
             seamless: configuration.seamless,
             inputBufferSize: configuration.inputBufferSize,
             paths: configuration.paths,
-            ...shared,
+            ...sharedStatus,
             interfaceNamesKnown: configuration.paths.every((path) => typeof path.interfaceName === "string"),
             internalSources: getInternalSources(inputServices),
-            externalSources: getExternalSources(
-                ipInputs, inputServices, ipInterfaces, decoderServices, sourceDetails, inputUsage, decoder.key
+            externalSources: await getExternalSources(
+                ipInputs, inputServices, ipInterfaces, decoderServices, sourceDetails, ipOutputs, decoder.key
             ),
             interfaces,
         };

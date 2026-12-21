@@ -146,7 +146,15 @@ export default function AddDecoderInputDialog({
                 <Button onClick={close} disabled={saving}>
                     Cancel
                 </Button>
-                <Button onClick={add} disabled={saving || (tab === "new" ? !interfaces.length : !selectedSource)}>
+                <Button
+                    onClick={add}
+                    disabled={
+                        saving ||
+                        (tab === "new"
+                            ? !interfaces.some((item) => ["D1", "D3"].includes(item.name))
+                            : !selectedSource)
+                    }
+                >
                     Add
                 </Button>
             </DialogActions>

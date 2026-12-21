@@ -31,8 +31,13 @@ export default function MpegDecoderToolbar({ panelId, ...props }) {
     const canCancel = pending.status === "success" && !!pending.data && !busy;
 
     const updatePending = async (save) => {
+        const creatingInput = save && !!pending.data?.newInput;
         setBusy(true);
         try {
+            if (creatingInput) {
+                triggerPanelEvent(`decoderInputCreating:${panelId}:${serviceId}`);
+                sendAlert("Creating IP input. The device may take a while.", { variant: "info" });
+            }
             const url = save
                 ? `/container/${encodeURIComponent(panelId)}/mpegdecoderservice/input/${encodeURIComponent(serviceId)}/save`
                 : `/container/${encodeURIComponent(panelId)}/localdata/revert/${encodeURIComponent(serviceId)}`;
@@ -40,13 +45,20 @@ export default function MpegDecoderToolbar({ panelId, ...props }) {
             if (response.data?.status !== "success") {
                 throw new Error(response.data?.message || "The operation was not confirmed");
             }
+            if (creatingInput) {
+                sendAlert("IP input created and decoder input saved", { variant: "success" });
+            }
             if (save && response.data.data?.removal === "retained") {
                 sendAlert("Decoder input saved. The old IP input is still in use and was retained.", {
                     variant: "warning",
                     autoHideDuration: 30000,
                 });
-            } else {
-                sendAlert(save ? "Saved decoder input" : "Reverted pending decoder changes", { variant: "success" });
+            } else if (!creatingInput) {
+                let message = "Reverted pending decoder changes";
+                if (save) {
+                    message = response.data.data?.updated ? "Saved IP input settings" : "Saved decoder input";
+                }
+                sendAlert(message, { variant: "success" });
             }
         } catch (error) {
             sendAlert(error.response?.data?.message || error.message || "Decoder changes could not be updated", {

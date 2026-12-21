@@ -11,9 +11,13 @@ const validateNewInput = (input, interfaces) => {
         throw new Error("Invalid IP input paths");
     }
     if (!Array.isArray(interfaces)) throw new Error("IP interface data is unavailable");
-    const paths = input.paths.map((path) => {
+    const paths = input.paths.map((path, index) => {
         const matches = interfaces.filter((ipInterface) => ipInterface.id === path?.interfaceId);
         if (matches.length !== 1) throw new Error("The selected IP interface is unavailable or ambiguous");
+        const allowedNames = index === 0 ? ["D1", "D3"] : ["D2", "D4"];
+        if (matches[0].enabled !== true || !allowedNames.includes(matches[0].name)) {
+            throw new Error(`Input path ${index === 0 ? "A" : "B"} must use an enabled ${allowedNames.join(" or ")} interface`);
+        }
         if (!isIPv4(path.address || "") || path.address === "0.0.0.0" || path.address === "255.255.255.255") {
             throw new Error("Enter a valid destination IPv4 address");
         }
@@ -71,4 +75,46 @@ const toDeviceInput = (input) => {
     };
 };
 
-module.exports = { validateNewInput, toDeviceInput };
+const updateDeviceInput = (currentValue, input) => {
+    const value = structuredClone(currentValue);
+    const udp = value.transportSettings.udp;
+    const currentInput = udp.input;
+    const currentPaths = currentInput.single
+        ? [currentInput.single]
+        : currentInput.seamless
+          ? [currentInput.seamless.a, currentInput.seamless.b]
+          : [];
+    const paths = input.paths.map((path, index) => {
+        const currentPath = currentPaths[index];
+        const fields = {
+            interfaceId: path.interfaceId,
+            destination: {
+                ...currentPath?.destination,
+                address: path.address,
+                port: path.port,
+            },
+            fec: path.fec,
+        };
+        return currentPath
+            ? { ...currentPath, ...fields }
+            : { ...fields, rtp: true, sources: [] };
+    });
+
+    udp.input = input.seamless
+        ? {
+              seamless: {
+                  ...(currentInput.seamless || {}),
+                  a: paths[0],
+                  b: paths[1],
+                  preferred: currentInput.seamless?.preferred ?? "FLOATING",
+                  identical: currentInput.seamless?.identical ?? true,
+                  optimizeLatency: currentInput.seamless?.optimizeLatency ?? false,
+              },
+          }
+        : { single: paths[0] };
+    udp.inputBufferSize = input.inputBufferSize;
+    value.label = input.label;
+    return value;
+};
+
+module.exports = { validateNewInput, toDeviceInput, updateDeviceInput };

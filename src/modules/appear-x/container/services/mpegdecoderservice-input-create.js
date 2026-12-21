@@ -38,8 +38,12 @@ module.exports = async (serviceId, draft) => {
         const interfaceResult = await api.post({ path, method: "ipGateway:1.56/ipinterface/GetIpInterfaces" });
         if (!Array.isArray(interfaceResult?.data)) throw new Error("IP interface data is unavailable");
         const interfaces = interfaceResult.data
-            .filter((item) => isIPv4(item?.value?.ipv4?.ipAddress || "") && item.value.ipv4.ipAddress !== "0.0.0.0")
-            .map((item) => ({ id: item.key, slot }));
+            .filter((item) =>
+                (item?.value?.ipv4?.enabled === true || item?.value?.ipv6?.enabled === true) &&
+                isIPv4(item?.value?.ipv4?.ipAddress || "") &&
+                item.value.ipv4.ipAddress !== "0.0.0.0"
+            )
+            .map((item) => ({ id: item.key, name: item.value.name, slot, enabled: true }));
         const input = validateNewInput(draft.newInput, interfaces);
         const value = toDeviceInput(input);
         const getInputs = async () => {
@@ -98,12 +102,15 @@ module.exports = async (serviceId, draft) => {
         }
         let services;
         let sourceId;
-        for (let attempt = 0; !sourceId && attempt < 15; attempt++) {
+        const deadline = Date.now() + 60000;
+        while (!sourceId) {
             services = await getServices();
             sourceId = getIpAutoFirstSource(draft.newInputId, services);
-            if (!sourceId && attempt < 14) await new Promise((resolve) => setTimeout(resolve, 2000));
+            const remaining = deadline - Date.now();
+            if (sourceId || remaining <= 0) break;
+            await new Promise((resolve) => setTimeout(resolve, Math.min(2000, remaining)));
         }
-        if (!sourceId) throw new Error("The new input's Auto First source is not available yet");
+        if (!sourceId) throw new Error("Timed out waiting 60 seconds for the new input's Auto First source");
 
         const cachedInputs = await mongoSingle.get("mpegIpInputs");
         const cachedServices = await mongoSingle.get("mpegDecoderInputServices");

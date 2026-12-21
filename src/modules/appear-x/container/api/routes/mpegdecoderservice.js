@@ -72,7 +72,9 @@ router.post(
             status: "success",
             data: Object.hasOwn(req.body || {}, "newInput")
                 ? await mpegDecoderServiceInputDraft.setNew(req.params.serviceId, req.body.newInput)
-                : await mpegDecoderServiceInputDraft.set(req.params.serviceId, req.body?.sourceId),
+                : Object.hasOwn(req.body || {}, "updateInput")
+                  ? await mpegDecoderServiceInputDraft.setUpdate(req.params.serviceId, req.body.updateInput)
+                  : await mpegDecoderServiceInputDraft.set(req.params.serviceId, req.body?.sourceId),
         });
     })
 );
