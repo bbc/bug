@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.0.14
+
+- 2026-12-22: fix release workflow (#439) ([cced300](https://github.com/bbc/bug/commit/cced300ad15bf2b10af706885347f90bb0307db1))
+
 ### version 1.0.13
 
 - 2026-12-22: appear updates (#437) ([ac3b62a](https://github.com/bbc/bug/commit/ac3b62ae2c5d522d19db27989e608c3ad1dd8796))
