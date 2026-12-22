@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.122
+
+- 2026-12-22: Bump the dependencies group with 18 updates (#441) ([0d36635](https://github.com/bbc/bug/commit/0d36635b6fa0113a6b0b9ca5b3342f99262b795d))
+
 ### version 3.1.121
 
 - 2026-12-22: fix release workflow (#439) ([cced300](https://github.com/bbc/bug/commit/cced300ad15bf2b10af706885347f90bb0307db1))
