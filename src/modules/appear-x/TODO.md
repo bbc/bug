@@ -7,10 +7,7 @@
 - codex integration
 - Config fields advertise live validation but no validation route is mounted.
 
-- verify decoder device tests on a decoder-equipped chassis
-- change warning level of notifications
 - JPEG-XS is to do
-- make sure all routes using express-async-handler
 - heartbeat?
 - filename log prefixes?
 - update readme
