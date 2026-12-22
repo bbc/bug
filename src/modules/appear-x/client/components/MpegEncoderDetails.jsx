@@ -189,6 +189,13 @@ export default function MpegEncoderDetails({ panelId, serviceId, onServiceNameCh
             });
             return;
         }
+        const dscp = panelConfig.data?.defaultQos;
+        if (!Number.isInteger(dscp) || dscp < 0 || dscp > 63) {
+            sendAlert("Cannot add an output: set Default QoS (DSCP) to a value from 0 to 63 in panel settings.", {
+                variant: "error",
+            });
+            return;
+        }
         const clonedCodecData = { ...codecdata };
 
         const newOutput = output({
@@ -197,6 +204,7 @@ export default function MpegEncoderDetails({ panelId, serviceId, onServiceNameCh
                 codecdata.outputs.length + 1
             }`,
             interfaceId: d1InterfaceId,
+            dscp,
             sourceId: codecdata.outputServiceKeys[0],
             slot: codecdata?.ipOutputCards?.[0],
         });

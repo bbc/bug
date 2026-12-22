@@ -8,6 +8,10 @@ The Appear UI can be fiddly to use, and difficult to adjust quickly. With this m
 
 ![Screenshot](./assets/screenshot.png)
 
+## Panel Settings
+
+**Default QoS (DSCP)** sets the initial DSCP value for new encoder IP outputs created in BUG. Choose a value from 0 to 63; the default is 26. Changing the setting does not modify existing outputs.
+
 ## API Versions
 
 Appear maintains backwards compatibility between API versions. Ensure your device provides at least the following API package versions:

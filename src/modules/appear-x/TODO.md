@@ -8,12 +8,9 @@
 - Config fields advertise live validation but no validation route is mounted.
 
 - JPEG-XS is to do
-- heartbeat?
-- filename log prefixes?
 - update readme
 - on encoders changes check if video profile has multiple exncodes using it
 - warn if using ULL and AVC
-- DSCP should be in the config
 - test protected encode/decode for details page
 - show warning with pending changes
 - add per-encoder errors to edit page
