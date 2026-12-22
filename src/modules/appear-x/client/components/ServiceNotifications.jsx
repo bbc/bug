@@ -80,7 +80,12 @@ export default function ServiceNotifications({ panelId, serviceId, type }) {
     const color = severityGroup(alarm.severity) === "info" ? "info" : "warning";
     const badgeColor = severityGroup(alarms[0].severity) === "info" ? "info" : "warning";
     const countLabel = `${alarms.length} service ${alarms.length === 1 ? "notification" : "notifications"}`;
-    const description = [alarm.name, alarm.message].filter(Boolean).join(": ") || "Notification";
+    const description = (
+        <>
+            {alarm.name && <strong>{alarm.name}</strong>}:{alarm.name && alarm.message && " "}
+            {alarm.message || (!alarm.name && "Notification")}
+        </>
+    );
 
     return (
         <ServiceNotice label="Service notifications" color={color}>

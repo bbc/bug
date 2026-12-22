@@ -14,6 +14,11 @@ const alarmsList = require("@services/alarms-list");
 const localdataNotifications = require("@services/localdata-notifications");
 const logger = require("@core/logger")(module);
 
+const linkedVideoProfileId = (service) => {
+    const profile = service.value?.video?.profile;
+    return typeof profile?.id === "string" && profile.id.trim() && profile.cpy?.value == null ? profile.id : null;
+};
+
 module.exports = async () => {
     let config;
     try {
@@ -87,6 +92,11 @@ module.exports = async () => {
     if (!mpegEncoderServices) {
         return mpegEncoderServices;
     }
+    const videoProfileUsage = new Map();
+    for (const service of mpegEncoderServices) {
+        const id = linkedVideoProfileId(service);
+        if (id) videoProfileUsage.set(id, (videoProfileUsage.get(id) ?? 0) + 1);
+    }
     const pendingNotifications = await localdataNotifications(mpegEncoderServices.map((service) => service.key));
     let serviceStatuses;
     try {
@@ -115,6 +125,19 @@ module.exports = async () => {
 
             // check outputs
             const outputs = outputsKnown ? await ipOutputsFilter(sources.map((source) => source.key), mpegIpOutputs) : [];
+            const videoProfileId = es.value?.video?.profile?.id;
+            const videoProfile = filterVideoProfile(videoProfileId);
+            const profileName = videoProfile?.label || videoProfileId || "";
+            const profileUsers = videoProfileUsage.get(linkedVideoProfileId(es)) ?? 0;
+            const sharedProfileWarning =
+                videoProfile && profileUsers > 1
+                    ? {
+                        id: `bug:shared-video-profile:${videoProfileId}`,
+                        severity: "WARNING",
+                        name: "Shared video profile",
+                        message: `${profileName.charAt(0).toUpperCase()}${profileName.slice(1)} is shared with with ${profileUsers} other service(s). This module requires a dedicated video profile for each encoder service.`,
+                    }
+                    : null;
 
             return {
                 id: es?.key,
@@ -130,8 +153,8 @@ module.exports = async () => {
                     ? `${es?.value?.slot} | ${sourceType}`
                     : `${es?.value?.slot} | ${connector}`,
                 outputsKnown: outputsKnown,
-                videoProfileId: es?.value?.video?.profile?.id,
-                videoProfile: filterVideoProfile(es?.value?.video?.profile?.id),
+                videoProfileId,
+                videoProfile,
                 videoResolution: getVideoResolution(serviceStatus),
                 audio: getAudioStatus(es?.value?.audios, serviceStatus),
                 active: getServiceActive(es?.value?.audios, serviceStatus, "ENCODER"),
@@ -163,7 +186,7 @@ module.exports = async () => {
                     ...(Array.isArray(sources) ? sources.map((source) => source?.key) : []),
                     ...outputs.map((output) => output.key),
                 ].some((id) => typeof id === "string" && id && id === alarm.objectId))
-                    .concat(pendingNotifications.get(es.key) ?? []),
+                    .concat(pendingNotifications.get(es.key) ?? [], sharedProfileWarning ?? []),
                 outputs: outputs
                     .filter((o) => o.value.enabled)
                     .map((o) => {

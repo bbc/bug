@@ -9,5 +9,4 @@
 
 - JPEG-XS is to do
 - update readme
-- on encoders changes check if video profile has multiple exncodes using it
 - warn if using ULL and AVC

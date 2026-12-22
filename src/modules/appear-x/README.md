@@ -91,7 +91,7 @@ This module follows BUG’s standard capabilities model. For more information, s
 ## Device Configuration
 
 - we recommend adding a specific 'BUG' user with write (but not admin) privileges
-- BUG assumes that you have a separate video profile defined for each encode and decode service. Sharing them between services will get confusing ...
+- The Appear X module requires a dedicated video profile for each encoder service. A **Shared video profile** warning appears in the encoder list and details when two or more encoders are assigned the same profile. Editing a shared profile affects every encoder assigned to it, including disabled encoders when they are next enabled.
 - CBR video bitrate can be changed in BUG. CVBR average bitrate is displayed, but bitrate changes must be made in the Appear UI.
 - Encoder and decoder slot and port are separated by a secondary-coloured dot. Encoder output addresses are shown beside aligned, bold blue chassis interface names, with IP addresses and ports aligned in separate columns.
 - In the encoder list, select the colour profile beneath the colour depth to change or remove the profile assigned to that service. Profiles must already exist on the device.
