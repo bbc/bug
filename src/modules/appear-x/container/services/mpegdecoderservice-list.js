@@ -10,6 +10,7 @@ const getIncomingAudioStreams = require("@utils/mpegdecoder-audio-streams");
 const getServiceActive = require("@utils/service-active");
 const { getSourceDetails, getInputIds, getInputPaths, getInputBitrate } = require("@utils/mpegdecoder-inputs");
 const alarmsList = require("@services/alarms-list");
+const localdataNotifications = require("@services/localdata-notifications");
 const logger = require("@core/logger")(module);
 
 const getDetectedColor = (video) => {
@@ -98,6 +99,7 @@ module.exports = async () => {
         const decoders = Array.isArray(decoderServices)
             ? decoderServices.filter((service) => service?.value?.coderType === "DECODER")
             : [];
+        const pendingNotifications = await localdataNotifications(decoders.map((service) => service.key));
         const sourceDetails = getSourceDetails(Array.isArray(inputServices) ? inputServices : []);
         const hasInternalSource = (decoder) => {
             const sources = decoder.value.video?.source?.ts?.sources;
@@ -173,7 +175,8 @@ module.exports = async () => {
                     decoder.key,
                     ...matchingInputs.map((input) => input.id),
                     ...(Array.isArray(sources) ? sources.map((source) => source?.value) : []),
-                ].some((id) => typeof id === "string" && id && id === alarm.objectId)),
+                ].some((id) => typeof id === "string" && id && id === alarm.objectId))
+                    .concat(pendingNotifications.get(decoder.key) ?? []),
                 sources: getSelectedSources(decoder),
                 autoFirst: hasAutoFirstSource(decoder),
                 addressesInternal,

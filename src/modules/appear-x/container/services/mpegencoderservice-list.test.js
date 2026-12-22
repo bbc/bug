@@ -9,6 +9,7 @@ jest.mock("@core/mongo-single", () => ({
     get: jest.fn(),
 }));
 jest.mock("@services/mpegencodevideoprofile-list", () => jest.fn());
+jest.mock("@services/localdata-notifications", () => async () => new Map());
 
 const configGet = require("@core/config-get");
 const mongoSingle = require("@core/mongo-single");

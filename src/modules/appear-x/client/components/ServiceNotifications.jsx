@@ -78,41 +78,32 @@ export default function ServiceNotifications({ panelId, serviceId, type }) {
     const index = selectedIndex < 0 ? 0 : selectedIndex;
     const alarm = alarms[index];
     const color = severityGroup(alarm.severity) === "info" ? "info" : "warning";
+    const badgeColor = severityGroup(alarms[0].severity) === "info" ? "info" : "warning";
+    const countLabel = `${alarms.length} service ${alarms.length === 1 ? "notification" : "notifications"}`;
     const description = [alarm.name, alarm.message].filter(Boolean).join(": ") || "Notification";
 
     return (
         <ServiceNotice label="Service notifications" color={color}>
-            {[
-                { group: "error", label: "critical" },
-                { group: "warning", label: "warning" },
-                { group: "info", label: "informational" },
-            ].map(({ group, label }) => {
-                const count = alarms.filter((item) => severityGroup(item.severity) === group).length;
-                if (!count) return null;
-                const badgeColor = group === "info" ? "info" : "warning";
-                return (
-                    <Tooltip key={group} title={`${count} ${label} ${count === 1 ? "notification" : "notifications"}`}>
-                        <Box
-                            role="img"
-                            aria-label={`${count} ${label} ${count === 1 ? "notification" : "notifications"}`}
-                            sx={{
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                flexShrink: 0,
-                                minWidth: 28,
-                                height: 28,
-                                paddingX: 0.5,
-                                borderRadius: "50%",
-                                backgroundColor: `${badgeColor}.main`,
-                                color: `${badgeColor}.contrastText`,
-                            }}
-                        >
-                            {count}
-                        </Box>
-                    </Tooltip>
-                );
-            })}
+            <Tooltip title={countLabel}>
+                <Box
+                    role="img"
+                    aria-label={countLabel}
+                    sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0,
+                        minWidth: 28,
+                        height: 28,
+                        paddingX: 0.5,
+                        borderRadius: "50%",
+                        backgroundColor: `${badgeColor}.main`,
+                        color: `${badgeColor}.contrastText`,
+                    }}
+                >
+                    {alarms.length > 99 ? "99+" : alarms.length}
+                </Box>
+            </Tooltip>
             <Tooltip title={description}>
                 <Typography variant="body2" noWrap tabIndex={0} aria-live="polite" sx={{ flex: 1, minWidth: 0 }}>
                     {description}

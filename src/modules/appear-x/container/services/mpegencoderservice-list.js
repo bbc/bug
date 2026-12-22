@@ -11,6 +11,7 @@ const getChromaSampling = require("@utils/chroma-sampling-format");
 const getAudioStatus = require("@utils/audio-status");
 const getServiceActive = require("@utils/service-active");
 const alarmsList = require("@services/alarms-list");
+const localdataNotifications = require("@services/localdata-notifications");
 const logger = require("@core/logger")(module);
 
 module.exports = async () => {
@@ -86,6 +87,7 @@ module.exports = async () => {
     if (!mpegEncoderServices) {
         return mpegEncoderServices;
     }
+    const pendingNotifications = await localdataNotifications(mpegEncoderServices.map((service) => service.key));
     let serviceStatuses;
     try {
         serviceStatuses = await mongoSingle.get("mpegEncoderServiceStatus");
@@ -160,7 +162,8 @@ module.exports = async () => {
                     matchingInputService?.key,
                     ...(Array.isArray(sources) ? sources.map((source) => source?.key) : []),
                     ...outputs.map((output) => output.key),
-                ].some((id) => typeof id === "string" && id && id === alarm.objectId)),
+                ].some((id) => typeof id === "string" && id && id === alarm.objectId))
+                    .concat(pendingNotifications.get(es.key) ?? []),
                 outputs: outputs
                     .filter((o) => o.value.enabled)
                     .map((o) => {

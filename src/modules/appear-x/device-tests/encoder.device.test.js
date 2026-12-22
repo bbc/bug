@@ -3,6 +3,7 @@ require("module-alias/register");
 jest.mock("@core/mongo-single", () => ({ get: jest.fn(), set: jest.fn() }));
 jest.mock("@core/config-get", () => jest.fn());
 jest.mock("@services/localdata-get", () => jest.fn());
+jest.mock("@services/localdata-notifications", () => async () => new Map());
 jest.mock("@services/localdata-revert", () => jest.fn().mockResolvedValue(true));
 jest.mock("@utils/mpegencoderservice-update", () => jest.fn().mockResolvedValue(true));
 jest.mock("@utils/mpegencodevideoprofile-update", () => jest.fn().mockResolvedValue(true));

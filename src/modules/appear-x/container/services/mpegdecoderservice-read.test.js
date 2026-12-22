@@ -1,6 +1,7 @@
 jest.mock("@core/config-get", () => jest.fn());
 jest.mock("@core/logger", () => () => ({ debug: jest.fn(), error: jest.fn() }));
 jest.mock("@core/mongo-single", () => ({ get: jest.fn() }));
+jest.mock("@services/localdata-notifications", () => async () => new Map());
 
 const configGet = require("@core/config-get");
 const mongoSingle = require("@core/mongo-single");

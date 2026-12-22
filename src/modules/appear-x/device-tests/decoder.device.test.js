@@ -2,6 +2,7 @@ require("module-alias/register");
 
 jest.mock("@core/config-get", () => jest.fn().mockResolvedValue({}));
 jest.mock("@core/mongo-single", () => ({ get: jest.fn() }));
+jest.mock("@services/localdata-notifications", () => async () => new Map());
 
 const mongoSingle = require("@core/mongo-single");
 const { deviceSession, poll, decoderServices } = require("./decoder-device");
