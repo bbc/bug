@@ -250,7 +250,13 @@ export default function MpegEncoderVideo({ codecdata, onChange, showAdvanced, re
                         value: (
                             <BugSelect
                                 disabled={readOnly || !bitrates}
-                                value={codecdata?.videoProfile?.value?.latency}
+                                value={profile.latency}
+                                helperText={
+                                    profile.codec === "AVC" && profile.latency === "ULL"
+                                        ? "Ultra Low does not reduce AVC encoding latency compared with Low."
+                                        : undefined
+                                }
+                                slotProps={{ formHelperText: { sx: { color: "warning.main" } } }}
                                 options={[
                                     { id: "NORMAL", label: "Normal" },
                                     { id: "LOW", label: "Low" },

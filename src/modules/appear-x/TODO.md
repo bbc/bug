@@ -9,4 +9,3 @@
 
 - JPEG-XS is to do
 - update readme
-- warn if using ULL and AVC
