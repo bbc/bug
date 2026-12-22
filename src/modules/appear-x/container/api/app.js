@@ -15,6 +15,7 @@ const thumbRouter = require("@routes/thumb");
 const chassisRouter = require("@routes/chassis");
 const localdataRouter = require("@routes/localdata");
 const validateRouter = require("@routes/validate");
+const codecDbRouter = require("@routes/codecdb");
 
 const heapInfo = require("@core/heap-info");
 
@@ -44,6 +45,7 @@ app.use("/api/thumb", thumbRouter);
 app.use("/api/chassis", chassisRouter);
 app.use("/api/localdata", localdataRouter);
 app.use("/api/validate", validateRouter);
+app.use("/api/codecdb", codecDbRouter);
 
 app.use("*", defaultRouter);
 

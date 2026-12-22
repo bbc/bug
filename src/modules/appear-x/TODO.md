@@ -3,6 +3,4 @@
 - add JPEG-XS encoder tab
 - add JPEG-XS decoder tab
 - add ability to change LED color
-- add protectedservices feature
-- codex integration
 - update readme

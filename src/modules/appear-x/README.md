@@ -12,6 +12,8 @@ The Appear UI can be fiddly to use, and difficult to adjust quickly. With this m
 
 **Default QoS (DSCP)** sets the initial DSCP value for new encoder IP outputs created in BUG. Choose a value from 0 to 63; the default is 26. Changing the setting does not modify existing outputs.
 
+Set **Codec Database Source** to a Codec API Poller panel (such as Codex) to enable the **Codec** picker on single-destination UDP and RTP MPEG encoder outputs without FEC. The picker lists IPv4 destinations for the selected transport. Selecting a codec stages only the destination address and port; choose **Save** to apply or **Cancel** to discard. Manual entry remains available.
+
 When you edit the address, BUG checks whether it can reach TCP port 443. Editing the username or password checks whether the entered credentials can log in to the Appear X API. Neither check saves settings or verifies write permissions.
 
 ## API Versions
@@ -83,10 +85,10 @@ and red otherwise, following the Appear service status display.
 
 This module follows BUG’s standard capabilities model. For more information, see [BUG Capabilities Documentation]({DOCS_BASEURL}pages/development/capabilities.html).
 
-| Type         | List |
-| ------------ | ---- |
-| **Exposes**  | None |
-| **Consumes** | None |
+| Type         | List       |
+| ------------ | ---------- |
+| **Exposes**  | None       |
+| **Consumes** | `codec-db` |
 
 ---
 

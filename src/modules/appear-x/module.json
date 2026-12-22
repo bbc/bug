@@ -25,6 +25,7 @@
         "password": "",
         "enabled": false,
         "defaultQos": 26,
+        "codecSource": "",
         "protectedServices": [],
         "ignoredAlarms": []
     }

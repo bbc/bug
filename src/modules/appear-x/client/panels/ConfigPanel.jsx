@@ -1,5 +1,6 @@
 import BugConfigFormChipInput from "@core/BugConfigFormChipInput";
 import BugConfigFormPanelGroup from "@core/BugConfigFormPanelGroup";
+import BugConfigFormPanelSelect from "@core/BugConfigFormPanelSelect";
 import BugConfigFormPasswordTextField from "@core/BugConfigFormPasswordTextField";
 import BugConfigFormSelect from "@core/BugConfigFormSelect";
 import BugConfigFormTextField from "@core/BugConfigFormTextField";
@@ -101,6 +102,17 @@ export default function ConfigPanel() {
                     defaultValue={panelConfig.data.defaultQos}
                     options={Array.from({ length: 64 }, (_, id) => ({ id, label: String(id) }))}
                     helperText="Applied to newly created encoder IP outputs only"
+                />
+            </Grid>
+            <Grid size={{ xs: 12 }}>
+                <BugConfigFormPanelSelect
+                    name="codecSource"
+                    label="Codec Database Source"
+                    control={control}
+                    defaultValue={panelConfig.data.codecSource}
+                    error={errors.codecSource}
+                    helperText="Optional source of encoder output destinations"
+                    capability="codec-db"
                 />
             </Grid>
             <Grid size={{ xs: 12 }}>

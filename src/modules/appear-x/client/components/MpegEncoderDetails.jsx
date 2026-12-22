@@ -24,7 +24,7 @@ export default function MpegEncoderDetails({ panelId, serviceId, onServiceNameCh
     const lastDraftError = React.useRef(null);
 
     const showAdvanced = panelConfig?.data.showAdvanced;
-    const showCodecDropdown = panelConfig?.data.codecSource;
+    const codecSource = panelConfig?.data.codecSource;
     const readOnly = draft.committing || !!panelConfig?.data?.protectedServices?.includes(serviceId);
     const service = codecdata?.encoderService?.key === serviceId ? codecdata.encoderService.value : null;
     const name = service ? service.label || service.output?.ts?.serviceName || "Unavailable" : null;
@@ -316,7 +316,7 @@ export default function MpegEncoderDetails({ panelId, serviceId, onServiceNameCh
                             onClose={onOutputClose}
                             showAdvanced={showAdvanced}
                             panelId={panelId}
-                            showCodecDropdown={showCodecDropdown}
+                            codecSource={codecSource}
                             ipInterfaces={ipInterfaces.data}
                             readOnly={readOnly}
                         />
