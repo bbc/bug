@@ -28,6 +28,13 @@ module.exports = async (serviceId) => {
         if (!Array.isArray(localdata.outputs)) {
             throw new Error("Output data is missing from the pending changes; revert changes and try again");
         }
+        if (
+            localdata.testGeneratorProfileEdited &&
+            (!localdata.testGeneratorProfile?.key ||
+                localdata.testGeneratorProfile.key !== localdata.encoderService?.value?.testGenerator?.value?.profile?.id)
+        ) {
+            throw new Error("The edited test profile no longer matches the encoder assignment");
+        }
         const profiles = await mongoSingle.get("mpegEncodeVideoProfiles");
         const original = profiles?.find((profile) => profile.key === localdata.videoProfile?.key)?.value;
         const pending = localdata.videoProfile?.value;
@@ -125,7 +132,7 @@ module.exports = async (serviceId) => {
             throw new Error("Cache update was not confirmed");
         }
 
-        if (localdata.testGeneratorProfile != null) {
+        if (localdata.testGeneratorProfileEdited) {
             step = "update test generator profile on the device";
             deviceWriteInProgress = true;
             await mpegTestGeneratorProfileProfileUpdate(localdata.testGeneratorProfile);

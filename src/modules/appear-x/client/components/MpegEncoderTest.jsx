@@ -7,7 +7,11 @@ import rgbHex from "rgb-hex";
 export default function MpegEncoderTest({ codecdata, onChange, showAdvanced, panelId, serviceId, readOnly }) {
     const updateOutput = (callback) => {
         if (readOnly) return;
-        const clonedCodecData = { ...codecdata };
+        const clonedCodecData = {
+            ...codecdata,
+            testGeneratorProfile: structuredClone(codecdata.testGeneratorProfile),
+            testGeneratorProfileEdited: true,
+        };
         callback(clonedCodecData);
         onChange(clonedCodecData);
     };
