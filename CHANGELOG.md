@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.120
+
+- 2026-12-22: appear updates (#437) ([ac3b62a](https://github.com/bbc/bug/commit/ac3b62ae2c5d522d19db27989e608c3ad1dd8796))
+
 ### version 3.1.119
 
 - 2026-12-16: Starlink Location (#435) ([fa96928](https://github.com/bbc/bug/commit/fa969281c88beb9e25dbddd9ea8a98bb8992897f))
