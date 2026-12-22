@@ -86,6 +86,7 @@ export default function Toolbar({ panelId, ...props }) {
                 disabled={!isPending || hasCritical || isProtected}
                 variant="outlined"
                 color={isPending ? "warning" : "primary"}
+                sx={{ marginLeft: "0.5rem" }}
                 onClick={handleSaveClicked}
                 timeout={5000}
                 icon={<SaveIcon />}

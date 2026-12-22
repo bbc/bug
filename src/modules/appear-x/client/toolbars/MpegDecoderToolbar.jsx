@@ -18,13 +18,13 @@ export default function MpegDecoderToolbar({ panelId, ...props }) {
     const triggerPanelEvent = usePanelToolbarEventTrigger();
     const pending = useDecoderDraft(panelId, serviceId);
     const isProtected = panelConfig?.status !== "success" || panelConfig.data?.protectedServices?.includes(serviceId);
+    const hasPending = pending.status === "success" && !!pending.data;
     const canSave =
-        pending.status === "success" &&
+        hasPending &&
         (!pending.data?.input || !!(pending.data.input.sourceId || pending.data.input.newInput)) &&
-        !!pending.data &&
         !isProtected &&
         !pending.busy;
-    const canCancel = pending.status === "success" && !!pending.data && !pending.busy;
+    const canCancel = hasPending && !pending.busy;
 
     const updatePending = async (save) => {
         const creatingInput = save && !!pending.data?.input?.newInput;
@@ -82,7 +82,14 @@ export default function MpegDecoderToolbar({ panelId, ...props }) {
 
     const buttons = (
         <>
-            <Button disabled={!canSave} variant="outlined" startIcon={<SaveIcon />} onClick={() => updatePending(true)}>
+            <Button
+                disabled={!canSave}
+                variant="outlined"
+                color={hasPending ? "warning" : "primary"}
+                sx={{ marginLeft: "0.5rem" }}
+                startIcon={<SaveIcon />}
+                onClick={() => updatePending(true)}
+            >
                 Save
             </Button>
             <Button disabled={!canCancel} variant="outlined" onClick={() => updatePending(false)}>
