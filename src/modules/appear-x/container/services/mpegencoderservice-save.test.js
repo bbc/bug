@@ -42,9 +42,12 @@ describe("mpegencoderservice-save", () => {
     });
 
     test("rejects when the saved output mapping no longer matches the device", async () => {
+        const encoderService = { key: "encoder-1" };
+        const profile = { key: "video-1", value: videoProfile };
         localdataGet.mockResolvedValue({
-            encoderService: { key: "encoder-1" },
-            videoProfile: { key: "video-1", value: videoProfile },
+            encoderService,
+            videoProfile: profile,
+            original: { encoderService, videoProfile: profile, outputs: [{ key: "output-1" }] },
             outputs: [],
             outputsKnown: false,
             inputServiceKeys: [],

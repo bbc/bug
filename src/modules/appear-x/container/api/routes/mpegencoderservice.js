@@ -5,7 +5,7 @@ const mpegEncoderServiceEnable = require("@services/mpegencoderservice-enable");
 const mpegEncoderServiceRename = require("@services/mpegencoderservice-rename");
 const mpegEncoderServiceList = require("@services/mpegencoderservice-list");
 const mpegEncoderServiceGet = require("@services/mpegencoderservice-get");
-const mpegEncoderServiceSave = require("@services/mpegencoderservice-save");
+const encoderDraft = require("@services/mpegencoderservice-draft");
 const mpegEncoderServiceSetVideoProfile = require("@services/mpegencoderservice-setvideoprofile");
 const mpegEncoderServiceSetColorProfile = require("@services/mpegencoderservice-setcolorprofile");
 const mpegEncoderServiceStatusGet = require("@services/mpegencoderservicestatus-get");
@@ -100,7 +100,7 @@ router.get(
 router.get(
     "/save/:serviceId",
     asyncHandler(async (req, res) => {
-        const result = await mpegEncoderServiceSave(req?.params?.serviceId);
+        const result = await encoderDraft.save(req.params.serviceId);
         res.json({
             status: result ? "success" : "failure",
             data: result,

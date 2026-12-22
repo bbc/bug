@@ -88,6 +88,11 @@ module.exports = async (serviceId, useLocalData = true) => {
         // and now use that to fetch any matching outputs
         returnObject.outputs = outputsKnown ? await ipOutputsFilter(returnObject.inputServiceKeys) : [];
         returnObject.editableOutputKeys = returnObject.outputs.filter(isEditableOutput).map((output) => output.key);
+        returnObject.original = structuredClone({
+            encoderService: returnObject.encoderService,
+            videoProfile: returnObject.videoProfile,
+            outputs: returnObject.outputs,
+        });
     }
 
     return returnObject;

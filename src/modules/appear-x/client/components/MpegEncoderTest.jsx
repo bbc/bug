@@ -10,7 +10,7 @@ export default function MpegEncoderTest({ codecdata, onChange, showAdvanced, pan
         const clonedCodecData = {
             ...codecdata,
             testGeneratorProfile: structuredClone(codecdata.testGeneratorProfile),
-            testGeneratorProfileEdited: true,
+            originalTestGeneratorProfile: codecdata.originalTestGeneratorProfile ?? codecdata.testGeneratorProfile,
         };
         callback(clonedCodecData);
         onChange(clonedCodecData);

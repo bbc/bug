@@ -4,12 +4,9 @@ import BugLoading from "@core/BugLoading";
 import { useApiPoller } from "@hooks/ApiPoller";
 import { usePanelToolbarEvent } from "@hooks/PanelToolbarEvent";
 import { Alert, Grid } from "@mui/material";
-import AxiosGet from "@utils/AxiosGet";
-import AxiosPost from "@utils/AxiosPost";
 import { useAlert } from "@utils/Snackbar";
 import React from "react";
 import { useSelector } from "react-redux";
-import useAsyncEffect from "use-async-effect";
 import { v4 as uuidv4 } from "uuid";
 import output from "../templates/output";
 import MpegEncoderAudio from "./MpegEncoderAudio";
@@ -17,16 +14,18 @@ import MpegEncoderOutput from "./MpegEncoderOutput";
 import MpegEncoderService from "./MpegEncoderService";
 import MpegEncoderTest from "./MpegEncoderTest";
 import MpegEncoderVideo from "./MpegEncoderVideo";
+import useEncoderDraft from "./useEncoderDraft";
 
 export default function MpegEncoderDetails({ panelId, serviceId, onServiceNameChange }) {
-    const [codecdata, setCodecdata] = React.useState({});
+    const draft = useEncoderDraft(panelId, serviceId);
+    const codecdata = draft.data;
     const panelConfig = useSelector((state) => state.panelConfig);
-    const timer = React.useRef();
     const sendAlert = useAlert();
+    const lastDraftError = React.useRef(null);
 
     const showAdvanced = panelConfig?.data.showAdvanced;
     const showCodecDropdown = panelConfig?.data.codecSource;
-    const readOnly = panelConfig?.data?.protectedServices?.includes(serviceId) ?? false;
+    const readOnly = draft.committing || !!panelConfig?.data?.protectedServices?.includes(serviceId);
     const service = codecdata?.encoderService?.key === serviceId ? codecdata.encoderService.value : null;
     const name = service ? service.label || service.output?.ts?.serviceName || "Unavailable" : null;
 
@@ -44,26 +43,18 @@ export default function MpegEncoderDetails({ panelId, serviceId, onServiceNameCh
         interval: 22000,
     });
 
-    usePanelToolbarEvent("refresh", () => {
-        refreshCodecdata();
-    });
+    usePanelToolbarEvent("refresh", () => draft.refresh());
 
-    useAsyncEffect(async () => {
-        refreshCodecdata();
-    }, [panelId]);
-
-    const refreshCodecdata = async () => {
-        setCodecdata(await AxiosGet(`/container/${panelId}/mpegencoderservice/${encodeURIComponent(serviceId)}`));
-    };
+    React.useEffect(() => {
+        if (draft.error && draft.error !== lastDraftError.current) {
+            sendAlert(draft.error, { variant: "error" });
+        }
+        lastDraftError.current = draft.error;
+    }, [draft.error, sendAlert]);
 
     const onChange = (modifiedCodecData) => {
         if (readOnly) return;
-        // the way we do this is to pass the full codecdata to the control, then receive it back on a change
-        // this way we can make large specific changes to the data without any dependencies
-        setCodecdata(modifiedCodecData);
-        timer.current = setTimeout(() => {
-            updateBackend(modifiedCodecData);
-        }, 400);
+        draft.stage(modifiedCodecData);
     };
 
     const onAudioClose = async (index) => {
@@ -212,16 +203,6 @@ export default function MpegEncoderDetails({ panelId, serviceId, onServiceNameCh
         clonedCodecData.outputs.push(newOutput);
         clonedCodecData.editableOutputKeys = [...(codecdata.editableOutputKeys || []), newOutput.key];
         onChange(clonedCodecData);
-    };
-
-    const updateBackend = async (codecdata) => {
-        // and send to backend to persist
-        const url = `/container/${encodeURIComponent(panelId)}/localdata/${encodeURIComponent(serviceId)}`;
-        if (!(await AxiosPost(url, codecdata))) {
-            sendAlert(`Changes could not be saved`, { variant: "error" });
-        } else {
-            refreshCodecdata();
-        }
     };
 
     if (!codecdata || Object.keys(codecdata).length === 0) {

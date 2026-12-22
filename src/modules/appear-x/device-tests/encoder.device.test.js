@@ -394,24 +394,19 @@ for (const name of ["udpSingle", "udpCloned", "nonUdp", "dvb", "mpeg", "atsc", "
     }, 180000);
 }
 
-(discovery.services ? test : test.skip)("saves encoder services without writing read-only outputs", async () => {
+(discovery.services ? test : test.skip)("clears unchanged encoder drafts without writing to the device", async () => {
     if (!services.length) throw new Error("Encoder services are no longer available.");
     for (const service of services) {
         resetStored();
         const detail = await encoderGet(service.key, false);
-        const readOnlyOutputs = detail.outputs.filter(isReadOnly);
         localdataGet.mockResolvedValue(structuredClone(detail));
+        encoderServiceUpdate.mockClear();
+        videoProfileUpdate.mockClear();
         encoderOutputsUpdate.mockClear();
         expect(await encoderSave(service.key)).toBe(true);
-        if (detail.outputsKnown) {
-            expect(encoderOutputsUpdate).toHaveBeenCalledTimes(1);
-            const updatedOutputs = encoderOutputsUpdate.mock.calls[0][0];
-            for (const output of readOnlyOutputs) {
-                expect(updatedOutputs.map((item) => item.key)).not.toContain(output.key);
-            }
-        } else {
-            expect(encoderOutputsUpdate).not.toHaveBeenCalled();
-        }
+        expect(encoderServiceUpdate).not.toHaveBeenCalled();
+        expect(videoProfileUpdate).not.toHaveBeenCalled();
+        expect(encoderOutputsUpdate).not.toHaveBeenCalled();
     }
 }, 180000);
 

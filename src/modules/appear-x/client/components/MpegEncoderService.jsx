@@ -52,7 +52,7 @@ export default function MpegEncoderService({ codecdata, onChange, showAdvanced, 
         if (
             testProfiles.status !== "success" ||
             testProfileCopy ||
-            codecdata.testGeneratorProfileEdited ||
+            codecdata.originalTestGeneratorProfile ||
             (id ? !profile : testRequired)
         ) {
             return;
@@ -156,14 +156,14 @@ export default function MpegEncoderService({ codecdata, onChange, showAdvanced, 
                             disabled={
                                 readOnly ||
                                 !!testProfileCopy ||
-                                codecdata.testGeneratorProfileEdited ||
+                                !!codecdata.originalTestGeneratorProfile ||
                                 testProfiles.status !== "success"
                             }
                             value={testProfileId}
                             onChange={(event) => selectTestProfile(event.target.value)}
                             options={testProfileOptions}
                             helperText={
-                                codecdata.testGeneratorProfileEdited
+                                codecdata.originalTestGeneratorProfile
                                     ? "Save or cancel the profile edits before changing the assignment."
                                     : undefined
                             }
