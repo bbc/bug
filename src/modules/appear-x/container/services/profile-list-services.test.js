@@ -4,14 +4,16 @@ jest.mock("@core/mongo-single", () => ({ get: jest.fn() }));
 const mongoSingle = require("@core/mongo-single");
 const audioProfileList = require("./mpegencodeaudioprofile-list");
 const colorProfileList = require("./mpegencodecolorprofile-list");
+const decoderColorProfileList = require("./mpegdecodecolorprofile-list");
 const videoProfileList = require("./mpegencodevideoprofile-list");
 
-describe("encoder profile list services", () => {
+describe("profile list services", () => {
     beforeEach(() => jest.clearAllMocks());
 
     test.each([
         ["audio", audioProfileList, "mpegEncodeAudioProfiles"],
-        ["color", colorProfileList, "mpegEncodeColorProfiles"],
+        ["encoder color", colorProfileList, "mpegEncodeColorProfiles"],
+        ["decoder color", decoderColorProfileList, "mpegDecodeColorProfiles"],
     ])("maps and sorts %s profiles by label", async (_name, listProfiles, collectionName) => {
         mongoSingle.get.mockResolvedValue([
             { key: "z", value: { label: "Zulu", codec: "PCM" } },
@@ -23,6 +25,11 @@ describe("encoder profile list services", () => {
             { id: "z", label: "Zulu", codec: "PCM" },
         ]);
         expect(mongoSingle.get).toHaveBeenCalledWith(collectionName);
+    });
+
+    test("rejects an unavailable decoder color profile cache", async () => {
+        mongoSingle.get.mockResolvedValue(null);
+        await expect(decoderColorProfileList()).rejects.toThrow("Decoder color profiles are unavailable");
     });
 
     test("formats video resolutions including scan type", async () => {

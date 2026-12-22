@@ -8,7 +8,7 @@ export default function output(data) {
             transportSettings: {
                 udp: {
                     settings: {
-                        dscp: 26,
+                        dscp: data?.dscp,
                         ttl: 64,
                         rtp: true,
                         ts: {

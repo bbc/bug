@@ -11,7 +11,7 @@ import { useApiPoller } from "@hooks/ApiPoller";
 import { useForceRefresh } from "@hooks/ForceRefresh";
 import CheckIcon from "@mui/icons-material/Check";
 import EditIcon from "@mui/icons-material/Edit";
-import SettingsInputComponentIcon from "@mui/icons-material/SettingsInputComponent";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import ToggleOffIcon from "@mui/icons-material/ToggleOff";
 import ToggleOnIcon from "@mui/icons-material/ToggleOn";
 import { Box } from "@mui/material";
@@ -349,7 +349,7 @@ export default function InterfaceList({ panelId, stackId = null }) {
             menuItems={[
                 {
                     title: "View Details",
-                    icon: <SettingsInputComponentIcon fontSize="small" />,
+                    icon: <InfoOutlinedIcon fontSize="small" />,
                     onClick: handleDetailsClicked,
                 },
                 {

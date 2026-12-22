@@ -4,6 +4,7 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { Alert, AlertTitle, Box, Card, CardHeader, Collapse, IconButton, Paper } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import React from "react";
+
 const ExpandMore = styled((props) => {
     const { expand, ...other } = props;
     return <IconButton {...other} />;
@@ -23,6 +24,7 @@ function BugDetailsCard({
     title,
     width = "10rem",
     items = [],
+    headerAlerts = [],
     footerAlert,
     collapsible = false,
     closable = false,
@@ -37,23 +39,16 @@ function BugDetailsCard({
         setExpanded(!expanded);
     };
 
-    const renderFooterAlert = () => {
-        if (!footerAlert?.message) {
+    const renderAlert = (alert, sx) => {
+        if (!alert?.message) {
             return null;
         }
 
         return (
-            <Box
-                sx={{
-                    borderTopWidth: "1px",
-                    borderTopStyle: "solid",
-                    borderTopColor: "border.light",
-                    padding: "8px",
-                }}
-            >
-                <Alert severity={footerAlert?.severity || "info"}>
-                    {footerAlert?.title && <AlertTitle>{footerAlert.title}</AlertTitle>}
-                    {footerAlert.message}
+            <Box sx={{ padding: "8px", ...sx }}>
+                <Alert severity={alert.severity || "info"}>
+                    {alert.title && <AlertTitle>{alert.title}</AlertTitle>}
+                    {alert.message}
                 </Alert>
             </Box>
         );
@@ -115,10 +110,17 @@ function BugDetailsCard({
             )}
             {items && (
                 <Collapse in={expanded} timeout="auto" unmountOnExit>
+                    {headerAlerts.map((alert, index) => (
+                        <React.Fragment key={index}>{renderAlert(alert)}</React.Fragment>
+                    ))}
                     <Box sx={{ margin: "2px" }}>
                         <MemoizedBugDetailsTable width={width} gridLines={false} items={items} />
                     </Box>
-                    {renderFooterAlert()}
+                    {renderAlert(footerAlert, {
+                        borderTopWidth: "1px",
+                        borderTopStyle: "solid",
+                        borderTopColor: "border.light",
+                    })}
                 </Collapse>
             )}
         </Card>

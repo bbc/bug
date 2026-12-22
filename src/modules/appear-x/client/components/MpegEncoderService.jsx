@@ -15,6 +15,11 @@ export default function MpegEncoderService({ codecdata, onChange, showAdvanced, 
         interval: 20000,
     });
 
+    const testProfiles = useApiPoller({
+        url: showAdvanced ? `/container/${panelId}/mpegencodeprofile/testgenerator` : null,
+        interval: 20000,
+    });
+
     const updateOutput = (callback) => {
         if (readOnly) return;
         const clonedCodecData = { ...codecdata };
@@ -22,7 +27,50 @@ export default function MpegEncoderService({ codecdata, onChange, showAdvanced, 
         onChange(clonedCodecData);
     };
 
-    const source = codecdata?.encoderService?.value?.video?.source;
+    const service = codecdata?.encoderService?.value;
+    const testGenerator = service?.testGenerator?.value;
+    const testProfileId = typeof testGenerator?.profile?.id === "string" ? testGenerator.profile.id : "";
+    const testProfileCopy = testGenerator?.profile?.cpy?.value;
+    const testRequired = testGenerator?.enable === true || service?.signalLoss === "TEST_GENERATOR";
+    const availableTestProfiles = Array.isArray(testProfiles?.data) ? testProfiles.data : [];
+    const testProfileOptions = testProfileCopy
+        ? [{ id: testProfileId, label: testProfileCopy.label || "Custom test profile" }]
+        : [
+              { id: "", label: "No test profile", disabled: testRequired },
+              ...availableTestProfiles.map(({ key, value }) => ({ id: key, label: value.label || key })),
+          ];
+    if (!testProfileOptions.some(({ id }) => id === testProfileId)) {
+        testProfileOptions.unshift({
+            id: testProfileId,
+            label: codecdata?.testGeneratorProfile?.value?.label || `Unavailable (${testProfileId})`,
+            disabled: true,
+        });
+    }
+
+    const selectTestProfile = (id) => {
+        const profile = availableTestProfiles.find(({ key }) => key === id);
+        if (
+            testProfiles.status !== "success" ||
+            testProfileCopy ||
+            codecdata.originalTestGeneratorProfile ||
+            (id ? !profile : testRequired)
+        ) {
+            return;
+        }
+        const reference = { ...testGenerator?.profile, id, cpy: {} };
+        updateOutput((draft) => {
+            draft.encoderService = {
+                ...draft.encoderService,
+                value: {
+                    ...service,
+                    testGenerator: profile ? { value: { enable: false, ...testGenerator, profile: reference } } : {},
+                },
+            };
+            draft.testGeneratorProfile = profile ?? null;
+        });
+    };
+
+    const source = service?.video?.source;
     const connector = source?.sdi?.connectors?.split("_")[1];
     const sourceType =
         Object.keys(source || {})
@@ -101,17 +149,34 @@ export default function MpegEncoderService({ codecdata, onChange, showAdvanced, 
                         ></BugSelect>
                     ),
                 },
+                showAdvanced && {
+                    name: "Test Profile",
+                    value: (
+                        <BugSelect
+                            disabled={
+                                readOnly ||
+                                !!testProfileCopy ||
+                                !!codecdata.originalTestGeneratorProfile ||
+                                testProfiles.status !== "success"
+                            }
+                            value={testProfileId}
+                            onChange={(event) => selectTestProfile(event.target.value)}
+                            options={testProfileOptions}
+                            helperText={
+                                codecdata.originalTestGeneratorProfile
+                                    ? "Save or cancel the profile edits before changing the assignment."
+                                    : undefined
+                            }
+                            slotProps={{ select: { displayEmpty: true, inputProps: { "aria-label": "Test Profile" } } }}
+                        />
+                    ),
+                },
                 {
                     name: "On Signal Loss",
                     value: (
                         <BugSelect
                             disabled={readOnly}
                             value={codecdata?.encoderService.value.signalLoss}
-                            helperText={
-                                !codecdata?.testGeneratorProfile
-                                    ? "Test generator profile unavailable. Select it in the Appear UI or refresh."
-                                    : undefined
-                            }
                             onChange={(event) =>
                                 updateOutput((codecdata) => {
                                     codecdata.encoderService.value.signalLoss = event.target.value;

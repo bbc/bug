@@ -1,3 +1,4 @@
+import BugCodecAutocomplete from "@core/BugCodecAutocomplete";
 import BugDetailsCard from "@core/BugDetailsCard";
 import BugSelect from "@core/BugSelect";
 import BugTextField from "@core/BugTextField";
@@ -15,7 +16,7 @@ export default function MpegEncoderOutput({
     onClose,
     showAdvanced,
     panelId,
-    showCodecDropdown,
+    codecSource,
     ipInterfaces,
     readOnly,
 }) {
@@ -336,23 +337,29 @@ export default function MpegEncoderOutput({
                         />
                     ),
                 },
-                // showCodecDropdown && {
-                //     name: "Codec",
-                //     value: (
-                //         <BugCodecAutocomplete
-                //             addressValue={outputData?.outputIP}
-                //             portValue={outputData?.outputPort}
-                //             apiUrl={`/container/${panelId}/codecdb`}
-                //             capability={codecCapability}
-                //             onChange={(event, codec) => {
-                //                 onChange({
-                //                     outputIP: codec.address,
-                //                     outputPort: codec.port,
-                //                 });
-                //             }}
-                //         />
-                //     ),
-                // },
+                codecSource &&
+                    !isClonedOutput &&
+                    (outputType === "UDP" || outputType === "RTP") && {
+                        name: "Codec",
+                        value: (
+                            <BugCodecAutocomplete
+                                key={`${codecSource}:${outputType}`}
+                                disabled={readOnly}
+                                addressValue={outputData.value.transportSettings.udp.output.single.destination.address}
+                                portValue={outputData.value.transportSettings.udp.output.single.destination.port}
+                                apiUrl={`/container/${panelId}/codecdb`}
+                                capability={outputType.toLowerCase()}
+                                onChange={(_event, codec) =>
+                                    updateOutput((output) => {
+                                        const destination =
+                                            output.value.transportSettings.udp.output.single.destination;
+                                        destination.address = codec.address;
+                                        destination.port = codec.port;
+                                    })
+                                }
+                            />
+                        ),
+                    },
                 !isClonedOutput && {
                     name: "Interface",
                     value: (

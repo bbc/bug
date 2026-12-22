@@ -3,6 +3,7 @@ const router = express.Router();
 const mpegEncodeVideoProfileList = require("@services/mpegencodevideoprofile-list");
 const mpegEncodeAudioProfileList = require("@services/mpegencodeaudioprofile-list");
 const mpegEncodeColorProfileList = require("@services/mpegencodecolorprofile-list");
+const mpegEncodeTestGeneratorProfileList = require("@services/mpegencodertestgeneratorprofile-list");
 const mpegEncodeVideoProfileSetColor = require("@services/mpegencodevideoprofile-setcolor");
 const mpegEncodeVideoProfileSetBitrate = require("@services/mpegencodevideoprofile-setbitrate");
 const mpegEncodeVideoProfileSetLatency = require("@services/mpegencodevideoprofile-setlatency");
@@ -34,6 +35,16 @@ router.all(
         res.json({
             status: "success",
             data: await mpegEncodeColorProfileList(req?.body?.sortField, req?.body?.sortDirection, req?.body?.filters),
+        });
+    })
+);
+
+router.get(
+    "/testgenerator",
+    asyncHandler(async (_req, res) => {
+        res.json({
+            status: "success",
+            data: await mpegEncodeTestGeneratorProfileList(),
         });
     })
 );

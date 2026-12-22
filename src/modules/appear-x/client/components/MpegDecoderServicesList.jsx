@@ -10,7 +10,7 @@ import { useForceRefresh } from "@hooks/ForceRefresh";
 import { useInterval } from "@hooks/Interval";
 import CheckIcon from "@mui/icons-material/Check";
 import EditIcon from "@mui/icons-material/Edit";
-import SettingsInputComponentIcon from "@mui/icons-material/SettingsInputComponent";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import ToggleOffIcon from "@mui/icons-material/ToggleOff";
 import ToggleOnIcon from "@mui/icons-material/ToggleOn";
 import { Box, Typography } from "@mui/material";
@@ -182,7 +182,7 @@ export default function MpegDecoderServicesList({ panelId }) {
             menuItems={[
                 {
                     title: "View Details",
-                    icon: <SettingsInputComponentIcon fontSize="small" />,
+                    icon: <InfoOutlinedIcon fontSize="small" />,
                     onClick: handleDetailsClicked,
                 },
                 {
@@ -325,7 +325,7 @@ export default function MpegDecoderServicesList({ panelId }) {
                         return (
                             <>
                                 <Box sx={{ color: item.videoColor ? "text.primary" : "text.secondary" }}>
-                                    {item.videoColor || "Unavailable"}
+                                    {item.videoColor || "No Input"}
                                 </Box>
                                 <BugTableLinkButton
                                     sx={{
@@ -395,10 +395,15 @@ export default function MpegDecoderServicesList({ panelId }) {
                                             : item.audio.running !== null &&
                                                 item.audio.running !== item.audio.configured
                                               ? "warning.main"
-                                              : "text.primary",
+                                              : item.audio.incoming == null
+                                                ? "text.secondary"
+                                                : "text.primary",
                                 }}
+                                title="Audio: incoming streams / configured entries"
                             >
-                                {item.audio.running ?? "Unavailable"} / {item.audio.configured}
+                                {item.audio.incoming == null
+                                    ? "Unavailable"
+                                    : `${item.audio.incoming} / ${item.audio.entries}`}
                             </Box>
                         ),
                 },

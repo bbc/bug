@@ -3,6 +3,7 @@ require("module-alias/register");
 jest.mock("@core/mongo-single", () => ({ get: jest.fn(), set: jest.fn() }));
 jest.mock("@core/config-get", () => jest.fn());
 jest.mock("@services/localdata-get", () => jest.fn());
+jest.mock("@services/localdata-notifications", () => async () => new Map());
 jest.mock("@services/localdata-revert", () => jest.fn().mockResolvedValue(true));
 jest.mock("@utils/mpegencoderservice-update", () => jest.fn().mockResolvedValue(true));
 jest.mock("@utils/mpegencodevideoprofile-update", () => jest.fn().mockResolvedValue(true));
@@ -95,6 +96,19 @@ beforeAll(async () => {
     }
 
     stored = new Map([["chassisInfo", chassis.data]]);
+    const ipCards = chassis.data.cards.filter(
+        (card) => card.value.features.includes("ipinput") || card.value.features.includes("ipoutput")
+    );
+    const interfaceLists = await Promise.all(ipCards.map(async ({ value }) => {
+        const slot = value.slot.toString(16);
+        const result = await read(
+            `board/${slot}/ui/firewall-gui/board/${slot}/api/jsonrpc`,
+            "ipGateway:1.56/ipinterface/GetIpInterfaces"
+        );
+        expect(Array.isArray(result?.data)).toBe(true);
+        return result.data;
+    }));
+    stored.set("ipInterfaces", interfaceLists.flat());
     mongoSingle.get.mockImplementation(async (key) => stored.get(key));
     mongoSingle.set.mockImplementation(async (key, value) => {
         stored.set(key, value);
@@ -280,6 +294,7 @@ test("summarises encoder service status", async () => {
                     paths.every((path) => path?.destination?.address != null && path?.destination?.port != null)) {
                     expect(listed.outputs[index].interfaces).toEqual(paths.map((path) => ({
                         interfaceId: path.interfaceId,
+                        interfaceName: stored.get("ipInterfaces").find(({ key }) => key === path.interfaceId)?.value?.name ?? null,
                         address: path.destination.address,
                         port: path.destination.port,
                     })));
@@ -380,24 +395,19 @@ for (const name of ["udpSingle", "udpCloned", "nonUdp", "dvb", "mpeg", "atsc", "
     }, 180000);
 }
 
-(discovery.services ? test : test.skip)("saves encoder services without writing read-only outputs", async () => {
+(discovery.services ? test : test.skip)("clears unchanged encoder drafts without writing to the device", async () => {
     if (!services.length) throw new Error("Encoder services are no longer available.");
     for (const service of services) {
         resetStored();
         const detail = await encoderGet(service.key, false);
-        const readOnlyOutputs = detail.outputs.filter(isReadOnly);
         localdataGet.mockResolvedValue(structuredClone(detail));
+        encoderServiceUpdate.mockClear();
+        videoProfileUpdate.mockClear();
         encoderOutputsUpdate.mockClear();
         expect(await encoderSave(service.key)).toBe(true);
-        if (detail.outputsKnown) {
-            expect(encoderOutputsUpdate).toHaveBeenCalledTimes(1);
-            const updatedOutputs = encoderOutputsUpdate.mock.calls[0][0];
-            for (const output of readOnlyOutputs) {
-                expect(updatedOutputs.map((item) => item.key)).not.toContain(output.key);
-            }
-        } else {
-            expect(encoderOutputsUpdate).not.toHaveBeenCalled();
-        }
+        expect(encoderServiceUpdate).not.toHaveBeenCalled();
+        expect(videoProfileUpdate).not.toHaveBeenCalled();
+        expect(encoderOutputsUpdate).not.toHaveBeenCalled();
     }
 }, 180000);
 

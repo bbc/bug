@@ -4,7 +4,7 @@ import BugPowerIcon from "@core/BugPowerIcon";
 import CheckIcon from "@mui/icons-material/Check";
 import CommentIcon from "@mui/icons-material/Comment";
 import EditIcon from "@mui/icons-material/Edit";
-import SettingsInputComponentIcon from "@mui/icons-material/SettingsInputComponent";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import ToggleOffIcon from "@mui/icons-material/ToggleOff";
 import ToggleOnIcon from "@mui/icons-material/ToggleOn";
 import { action } from "@storybook/addon-actions";
@@ -97,7 +97,7 @@ export default {
         menuItems: [
             {
                 title: "View Details",
-                icon: <SettingsInputComponentIcon fontSize="small" />,
+                icon: <InfoOutlinedIcon fontSize="small" />,
                 onClick: handleMenuClicked,
             },
             { title: "-" },

@@ -5,6 +5,7 @@ const formatBps = require("@core/format-bps");
 const getConnectorIndex = require("@utils/connectorindex-get");
 const getVideoResolution = require("@utils/video-resolution");
 const getAudioStatus = require("@utils/audio-status");
+const getIncomingAudioStreams = require("@utils/mpegdecoder-audio-streams");
 const { getSourceDetails, getInputIds, getInputPaths, getInputBitrate } = require("@utils/mpegdecoder-inputs");
 const logger = require("@core/logger")(module);
 
@@ -62,15 +63,6 @@ module.exports = async (panelId, serviceId) => {
                 items: internal ? ["Internal"] : ["Unavailable", "See Appear UI"],
             });
         }
-        const serviceStatus = Array.isArray(serviceStatuses)
-            ? serviceStatuses.find((status) => status?.key === serviceId)?.value
-            : null;
-        const { inputParts, output: outputFormat } = getVideoResolution(serviceStatus);
-        statusBlocks.push({
-            label: "Format",
-            state: service.value.enabled && inputParts ? "success" : "inactive",
-            items: inputParts || ["Unavailable"],
-        });
         for (const input of matchingInputs) {
             const { paths, addressesKnown } = getInputPaths(input);
             for (let index = 0; index < Math.max(paths.length, 1); index++) {
@@ -93,7 +85,17 @@ module.exports = async (panelId, serviceId) => {
         if (matchingInputs.length === 0) {
             statusBlocks.push({ label: "IP Bitrate", state: "inactive", items: ["Unavailable"] });
         }
+        const serviceStatus = Array.isArray(serviceStatuses)
+            ? serviceStatuses.find((status) => status?.key === serviceId)?.value
+            : null;
+        const { inputParts, output: outputFormat } = getVideoResolution(serviceStatus);
+        statusBlocks.push({
+            label: "Video",
+            state: service.value.enabled && inputParts ? "success" : "inactive",
+            items: inputParts || ["Unavailable"],
+        });
         const audio = getAudioStatus(service.value.audios, serviceStatus);
+        const incoming = getIncomingAudioStreams(serviceStatus);
         statusBlocks.push({
             label: "Audio",
             state:
@@ -101,13 +103,10 @@ module.exports = async (panelId, serviceId) => {
                     ? "inactive"
                     : audio.running !== audio.configured
                         ? "warning"
-                        : "success",
-            items: audio
-                ? [
-                    `${audio.running ?? "Unavailable"}/${audio.configured}`,
-                    "CHANNELS",
-                ]
-                : ["Unavailable"],
+                        : incoming == null
+                            ? "inactive"
+                            : "success",
+            items: [audio && incoming != null ? `${incoming}/${service.value.audios.length}` : "Unavailable", "CHANNELS"],
         });
         const destination = service.value.video?.destination;
         const outputValid = destination?.sdi && serviceStatus?.video?.value?.output?.output?.raw?.valid === true;

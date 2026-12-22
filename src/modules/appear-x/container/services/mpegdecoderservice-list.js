@@ -6,9 +6,11 @@ const getConnectorIndex = require("@utils/connectorindex-get");
 const getVideoResolution = require("@utils/video-resolution");
 const getChromaSampling = require("@utils/chroma-sampling-format");
 const getAudioStatus = require("@utils/audio-status");
+const getIncomingAudioStreams = require("@utils/mpegdecoder-audio-streams");
 const getServiceActive = require("@utils/service-active");
 const { getSourceDetails, getInputIds, getInputPaths, getInputBitrate } = require("@utils/mpegdecoder-inputs");
 const alarmsList = require("@services/alarms-list");
+const localdataNotifications = require("@services/localdata-notifications");
 const logger = require("@core/logger")(module);
 
 const getDetectedColor = (video) => {
@@ -32,6 +34,7 @@ const getDecoderDetails = (decoder, videoProfiles, serviceStatuses) => {
     const serviceStatus = serviceStatuses?.find((status) => status.key === decoder.key)?.value;
     const input = serviceStatus?.video?.value?.input?.input;
     const inputVideo = input?.ts?.es;
+    const audio = getAudioStatus(decoder.value.audios, serviceStatus);
     return {
         id: decoder.key,
         label: decoder.value.label,
@@ -48,7 +51,11 @@ const getDecoderDetails = (decoder, videoProfiles, serviceStatuses) => {
         inputCodec: inputVideo?.valid === true && typeof inputVideo.codec === "string" ? inputVideo.codec : null,
         videoResolution: getVideoResolution(serviceStatus),
         videoColor: getDetectedColor(input?.raw ?? inputVideo),
-        audio: getAudioStatus(decoder.value.audios, serviceStatus),
+        audio: audio && {
+            ...audio,
+            incoming: getIncomingAudioStreams(serviceStatus),
+            entries: decoder.value.audios.length,
+        },
         active: getServiceActive(decoder.value.audios, serviceStatus, "DECODER"),
         videoProfile: videoProfile ? {
             label: videoProfile.label,
@@ -92,6 +99,7 @@ module.exports = async () => {
         const decoders = Array.isArray(decoderServices)
             ? decoderServices.filter((service) => service?.value?.coderType === "DECODER")
             : [];
+        const pendingNotifications = await localdataNotifications(decoders.map((service) => service.key));
         const sourceDetails = getSourceDetails(Array.isArray(inputServices) ? inputServices : []);
         const hasInternalSource = (decoder) => {
             const sources = decoder.value.video?.source?.ts?.sources;
@@ -167,7 +175,8 @@ module.exports = async () => {
                     decoder.key,
                     ...matchingInputs.map((input) => input.id),
                     ...(Array.isArray(sources) ? sources.map((source) => source?.value) : []),
-                ].some((id) => typeof id === "string" && id && id === alarm.objectId)),
+                ].some((id) => typeof id === "string" && id && id === alarm.objectId))
+                    .concat(pendingNotifications.get(decoder.key) ?? []),
                 sources: getSelectedSources(decoder),
                 autoFirst: hasAutoFirstSource(decoder),
                 addressesInternal,

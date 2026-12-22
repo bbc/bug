@@ -53,7 +53,7 @@ Development and beta modules may be unstable.
 <!-- MODULES_START -->
 | Module | Description | Status |
 |---|---|---|
-| `appear-x` | Control of Appear X10/X20 codec chassis | development |
+| `appear-x` | Control of Appear X10/X20 codec chassis | beta |
 | `arista-switch` | Monitoring and control of Arista switches | stable |
 | `audio-player` | Audio Player | stable |
 | `bmd-multiview16` | Configure Blackmagic multiviewers with auto labelling | stable |

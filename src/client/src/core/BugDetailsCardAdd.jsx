@@ -1,6 +1,6 @@
 import AddIcon from "@mui/icons-material/Add";
-import { Card, IconButton } from "@mui/material";
-export default function BugDetailsCard({ width, sx = {}, onAdd, ...props }) {
+import { Card, IconButton, Typography } from "@mui/material";
+export default function BugDetailsCard({ width, sx = {}, onAdd, label, disabled, ...props }) {
     return (
         <Card
             sx={{
@@ -14,8 +14,17 @@ export default function BugDetailsCard({ width, sx = {}, onAdd, ...props }) {
             }}
             {...props}
         >
-            <IconButton onClick={onAdd}>
+            <IconButton
+                disabled={disabled}
+                onClick={onAdd}
+                sx={{ gap: label ? 1 : 0, borderRadius: label ? "4px" : undefined }}
+            >
                 <AddIcon />
+                {label && (
+                    <Typography component="span" variant="body2">
+                        {label}
+                    </Typography>
+                )}
             </IconButton>
         </Card>
     );

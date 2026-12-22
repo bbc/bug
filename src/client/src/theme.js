@@ -269,16 +269,17 @@ const theme = (selectedTheme = "dark") => {
                         },
                     },
                     root: {
-                        "& .MuiButton-outlinedPrimary": {
+                        "& .MuiButton-outlinedPrimary, & .MuiButton-containedPrimary": {
+                            marginLeft: "0.5rem",
+                        },
+                        "& .MuiButton-outlinedPrimary:not(.Mui-disabled)": {
                             color: getPalette(selectedTheme).text.primary,
                             borderColor: alpha(getPalette(selectedTheme).text.primary, 0.3),
                             borderBottomStyle: "solid",
                             borderBottomWidth: "1px",
-                            marginLeft: "0.5rem",
                         },
-                        "& .MuiButton-containedPrimary": {
+                        "& .MuiButton-containedPrimary:not(.Mui-disabled)": {
                             color: getPalette(selectedTheme).text.primary,
-                            marginLeft: "0.5rem",
                         },
                     },
                 },

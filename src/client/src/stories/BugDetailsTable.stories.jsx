@@ -27,15 +27,22 @@ export default {
         gridLines: true,
         width: "10rem",
         items: [
-            { name: "Voltage 1", value: "12.3 V" },
-            { name: "Voltage 2", value: "12.3 V" },
+            { name: "Label", value: "Program 1" },
+            { name: "Selected Service", value: "Primary Encoder" },
+            { type: "divider" },
+            { name: "Destination a", value: "239.1.1.1" },
+            { name: "Port a", value: "1234" },
+            { type: "divider" },
+            { name: "Destination b", value: "239.1.1.2" },
+            { name: "Port b", value: "1234" },
         ],
         sx: {},
     },
 
     argTypes: {
         items: {
-            description: "An array of objects with name and value properties to display.",
+            description:
+                "An array of rows with name and value properties. Use { type: 'divider' } for a full-width horizontal divider.",
             table: {
                 type: { summary: "array" },
                 defaultValue: { summary: "[]" },

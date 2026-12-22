@@ -9,14 +9,8 @@ export default function ServiceAlarms({ alarms, active, enabled }) {
         const status = enabled === false ? "Disabled" : active ? "Healthy" : "Not healthy";
         return (
             <Tooltip title={status}>
-                <Box
-                    role="img"
-                    aria-label={status}
-                >
-                    <BugPowerIcon
-                        disabled={enabled === false}
-                        activeColor={active ? "success.main" : "error.main"}
-                    />
+                <Box role="img" aria-label={status}>
+                    <BugPowerIcon disabled={enabled === false} activeColor={active ? "primary.main" : "error.main"} />
                 </Box>
             </Tooltip>
         );
