@@ -12,6 +12,8 @@ The Appear UI can be fiddly to use, and difficult to adjust quickly. With this m
 
 **Default QoS (DSCP)** sets the initial DSCP value for new encoder IP outputs created in BUG. Choose a value from 0 to 63; the default is 26. Changing the setting does not modify existing outputs.
 
+When you edit the address, BUG checks whether it can reach TCP port 443. Editing the username or password checks whether the entered credentials can log in to the Appear X API. Neither check saves settings or verifies write permissions.
+
 ## API Versions
 
 Appear maintains backwards compatibility between API versions. Ensure your device provides at least the following API package versions:

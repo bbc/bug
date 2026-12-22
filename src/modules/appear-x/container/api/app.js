@@ -14,6 +14,7 @@ const mpegEncodeProfileRouter = require("@routes/mpegencodeprofile");
 const thumbRouter = require("@routes/thumb");
 const chassisRouter = require("@routes/chassis");
 const localdataRouter = require("@routes/localdata");
+const validateRouter = require("@routes/validate");
 
 const heapInfo = require("@core/heap-info");
 
@@ -42,6 +43,7 @@ app.use("/api/mpegencodeprofile", mpegEncodeProfileRouter);
 app.use("/api/thumb", thumbRouter);
 app.use("/api/chassis", chassisRouter);
 app.use("/api/localdata", localdataRouter);
+app.use("/api/validate", validateRouter);
 
 app.use("*", defaultRouter);
 

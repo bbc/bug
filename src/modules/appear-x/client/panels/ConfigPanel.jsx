@@ -60,7 +60,7 @@ export default function ConfigPanel() {
                     validationResult={validationResults.address}
                     defaultValue={panelConfig.data.address}
                     supportsValidation
-                    onChange={(event) => validateServer(event, "address")}
+                    onChange={(event) => validateServer(event, "address", [], { clearFields: ["username", "password"] })}
                     label="IP Address or FQDN"
                 />
             </Grid>

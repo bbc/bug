@@ -12,6 +12,7 @@ export function useConfigFormHandler({ panelId = null }) {
     };
 
     const fetch = async (url, fieldData) => {
+        if (!isCurrentValidationRequest(fieldData)) return;
         try {
             const result = await AxiosPost(url, fieldData, { throwOnError: true });
             if (!result || !Array.isArray(result.validationResults)) {
@@ -54,7 +55,7 @@ export function useConfigFormHandler({ panelId = null }) {
                 return nextValidatedFields;
             });
             if (error?.response?.status !== 404 || error?.response?.data?.code === "PANEL_NOT_FOUND") {
-                console.error("Validation request failed", error);
+                console.error("Validation request failed", error.response?.status || error.code || "Invalid response");
                 for (const field of Object.keys(fieldData)) {
                     setError(field, { type: "server", message: "Unable to validate this field." });
                 }
@@ -104,21 +105,16 @@ export function useConfigFormHandler({ panelId = null }) {
         }, 350);
     };
 
-    const validateServer = (event, field, dependencies = []) => {
+    const validateServer = (event, field, dependencies = [], { clearFields = [] } = {}) => {
         const fieldData = {};
         fieldData[field] = event.target.value;
 
-        // clear errors for this field and all dependencies
-        clearErrors(field);
-        for (const eachField of dependencies) {
-            clearErrors(eachField);
-        }
+        const affectedFields = [field, ...dependencies, ...clearFields];
+        clearErrors(affectedFields);
 
         setValidatedFields((currentValidatedFields) => {
             const nextValidatedFields = { ...currentValidatedFields };
-            delete nextValidatedFields[field];
-
-            for (const eachField of dependencies) {
+            for (const eachField of affectedFields) {
                 delete nextValidatedFields[eachField];
             }
 

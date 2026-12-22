@@ -66,7 +66,7 @@ module.exports = class AppearXAPI {
         return true;
     };
 
-    connect = async () => {
+    connect = async ({ maxRedirects } = {}) => {
         const url = `${this.opts.protocol}://${this.opts.host}:${this.opts.port}/api/jsonrpc`;
         const jsonBody = {
             jsonrpc: "2.0",
@@ -82,6 +82,7 @@ module.exports = class AppearXAPI {
         const response = await axios.post(url, jsonBody, {
             httpsAgent: this.agent,
             timeout: 5000,
+            maxRedirects,
         });
         if (response?.data?.error) {
             throw new Error(response.data.error.message || "Failed to connect to Appear X API");

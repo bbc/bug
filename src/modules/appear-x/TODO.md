@@ -5,7 +5,4 @@
 - add ability to change LED color
 - add protectedservices feature
 - codex integration
-- Config fields advertise live validation but no validation route is mounted.
-
-- JPEG-XS is to do
 - update readme
