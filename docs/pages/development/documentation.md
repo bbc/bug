@@ -115,7 +115,7 @@ Before enabling the workflow:
 
 Then set `RELEASE_AUTOMATION` to `enabled` and run the Release workflow on `main`. Manual runs still require successful push CI for the exact commits they process.
 
-Publication keeps a `sha-<commit>` staging tag for recovery. It refuses conflicting version tags, records the image digest in an annotated Git tag, and does not move `latest` backwards. If a release fails partway through, rerun the Release workflow; do not delete the staging image or rewrite the Git tag.
+Publication keeps a `sha-<commit>` staging tag for recovery. It refuses conflicting version tags, records the image digest in an annotated Git tag, and does not move `latest` backwards. After writing an image tag, it briefly retries verification to allow for registry propagation, but still requires an exact digest match. If a release fails partway through, rerun the Release workflow; do not delete the staging image or rewrite the Git tag.
 
 For the first batch only, the existing incorrect `v3.1.93` Git tag is bypassed in favour of the commit recorded in the published `3.1.93` image. The batch includes the pending Cisco SG and Pinger changes. Do not merge the old generated Cisco SG pull request separately.
 

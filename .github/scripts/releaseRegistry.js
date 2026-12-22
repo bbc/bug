@@ -3,6 +3,7 @@
 const crypto = require("crypto");
 const fs = require("fs");
 const { execFileSync } = require("child_process");
+const { setTimeout: delay } = require("node:timers/promises");
 
 const repository = (process.env.GITHUB_REPOSITORY || "").toLowerCase();
 const actor = process.env.GITHUB_ACTOR;
@@ -103,9 +104,15 @@ async function main() {
             body: image.bytes,
         });
         if (!response.ok) throw new Error(`Cannot publish image ${ref}: HTTP ${response.status}`);
-        const result = await manifest(ref);
-        if (!result || result.digest !== image.digest)
-            throw new Error(`Image ${ref} did not retain the expected digest`);
+        let result;
+        for (const wait of [0, 1000, 2000, 4000]) {
+            if (wait) await delay(wait);
+            result = await manifest(ref);
+            if (result?.digest === image.digest) return;
+        }
+        throw new Error(
+            `Image ${ref} did not retain the expected digest (${image.digest}); observed ${result?.digest ?? "no manifest"}`
+        );
     }
 
     const latest = await manifest("latest");
