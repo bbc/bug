@@ -19,27 +19,43 @@ if (!host || !token) throw new Error("Device test session is unavailable.");
 const api = new AppearXAPI({ host });
 api.token = token;
 
-async function read(method, params = {}) {
+async function read(path, method, params = {}) {
     try {
-        return await api.post({ path: "mmi/service_encoderpool/api/jsonrpc", method, params });
+        return await api.post({ path, method, params });
     } catch (error) {
         throw new Error(`${method}: ${error.message.split(token).join("[redacted]")}`);
     }
 }
 
+const encoderPath = "mmi/service_encoderpool/api/jsonrpc";
 let services;
 let stored;
 let response;
+let expectedQuery;
 
 beforeAll(async () => {
-    services = await read("Xger:2.65/coderService/GetCoderServices");
+    const chassis = await read("mmi/api/jsonrpc", "mmi:5.1/cards/GetChassisInfo");
+    expect(Array.isArray(chassis?.data?.cards)).toBe(true);
+    const encoderSlots = new Set();
+    for (const card of chassis.data.cards) {
+        expect(Array.isArray(card?.value?.features)).toBe(true);
+        if (card.value.features.includes("encoder")) {
+            expect(Number.isInteger(card.value.slot)).toBe(true);
+            encoderSlots.add(card.value.slot);
+        }
+    }
+
+    services = await read(encoderPath, "Xger:2.65/coderService/GetCoderServices");
     expect(Array.isArray(services?.data)).toBe(true);
     for (const service of services.data) {
         expect(typeof service?.key).toBe("string");
         expect(Number.isInteger(service?.value?.slot)).toBe(true);
     }
 
-    stored = new Map([["mpegEncoderServices", services.data]]);
+    expectedQuery = services.data
+        .filter(({ value }) => encoderSlots.has(value.slot))
+        .map(({ key, value }) => ({ id: key, slot: value.slot }));
+    stored = new Map([["chassisInfo", chassis.data], ["mpegEncoderServices", services.data]]);
     mongoSingle.get.mockImplementation(async (key) => stored.get(key));
     mongoSingle.set.mockImplementation(async (key, value) => stored.set(key, value));
 
@@ -48,13 +64,11 @@ beforeAll(async () => {
             runTaskExclusive: (task) => task(),
             refreshSession: async () => true,
             post: async ({ path, method, params }) => {
-                expect(path).toBe("mmi/service_encoderpool/api/jsonrpc");
+                expect(expectedQuery.length).toBeGreaterThan(0);
+                expect(path).toBe(encoderPath);
                 expect(method).toBe("Xger:2.65/serviceStatus/GetServiceStatus");
-                expect(params.query).toEqual(services.data.map((service) => ({
-                    id: service.key,
-                    slot: service.value.slot,
-                })));
-                response = await read(method, params);
+                expect(params.query).toEqual(expectedQuery);
+                response = await read(path, method, params);
                 expect(Array.isArray(response?.data)).toBe(true);
                 return response;
             },
@@ -78,8 +92,13 @@ beforeAll(async () => {
 }, 120000);
 
 test("polls and caches encoder service status", () => {
-    expect(response).toBeDefined();
-    expect(stored.get("mpegEncoderServiceStatus")).toBe(response.data);
+    if (expectedQuery.length > 0) {
+        expect(response).toBeDefined();
+        expect(stored.get("mpegEncoderServiceStatus")).toBe(response.data);
+    } else {
+        expect(response).toBeUndefined();
+        expect(stored.get("mpegEncoderServiceStatus")).toEqual([]);
+    }
 });
 
 for (const [type, available] of [["SDI", discovery.sdiServices], ["non-SDI", discovery.nonSdiServices]]) {
@@ -89,7 +108,7 @@ for (const [type, available] of [["SDI", discovery.sdiServices], ["non-SDI", dis
         );
         if (!selected.length) throw new Error(`${type} encoder services are no longer available.`);
         for (const service of selected) {
-            const status = response.data.find((entry) => entry?.key === service.key);
+            const status = stored.get("mpegEncoderServiceStatus").find((entry) => entry?.key === service.key);
             const source = service.value.video?.source;
             const sdiStatus = source?.sdi && status?.value?.sdi?.[0]?.value;
             if (sdiStatus) {

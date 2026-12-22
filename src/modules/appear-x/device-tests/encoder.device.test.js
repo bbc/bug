@@ -95,6 +95,19 @@ beforeAll(async () => {
     }
 
     stored = new Map([["chassisInfo", chassis.data]]);
+    const ipCards = chassis.data.cards.filter(
+        (card) => card.value.features.includes("ipinput") || card.value.features.includes("ipoutput")
+    );
+    const interfaceLists = await Promise.all(ipCards.map(async ({ value }) => {
+        const slot = value.slot.toString(16);
+        const result = await read(
+            `board/${slot}/ui/firewall-gui/board/${slot}/api/jsonrpc`,
+            "ipGateway:1.56/ipinterface/GetIpInterfaces"
+        );
+        expect(Array.isArray(result?.data)).toBe(true);
+        return result.data;
+    }));
+    stored.set("ipInterfaces", interfaceLists.flat());
     mongoSingle.get.mockImplementation(async (key) => stored.get(key));
     mongoSingle.set.mockImplementation(async (key, value) => {
         stored.set(key, value);
@@ -280,6 +293,7 @@ test("summarises encoder service status", async () => {
                     paths.every((path) => path?.destination?.address != null && path?.destination?.port != null)) {
                     expect(listed.outputs[index].interfaces).toEqual(paths.map((path) => ({
                         interfaceId: path.interfaceId,
+                        interfaceName: stored.get("ipInterfaces").find(({ key }) => key === path.interfaceId)?.value?.name ?? null,
                         address: path.destination.address,
                         port: path.destination.port,
                     })));

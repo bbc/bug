@@ -5,11 +5,56 @@ const { buildCases } = require("./video-profile-cases");
 const { buildAudioCases } = require("./audio-cases");
 const { buildOutputCases } = require("./output-write-cases");
 const { outputReferences, isReadOnly, variants } = require("./output-cases");
+const { deviceSession, poll, decoderServices, sourceChoices, writeChanges, inputVariants } = require("./decoder-device");
+
+async function confirmDecoderWrites(services, stored) {
+    const candidates = services.filter(({ value }) => typeof value.video?.destination?.sdi?.connectors === "string");
+    if (!candidates.length) {
+        console.log("Decoder write tests skipped: no SDI decoder services found.");
+        return;
+    }
+    console.log("Optional decoder writes can interrupt video and audio. Choose only a decoder safe to modify:");
+    candidates.forEach(({ key, value }, index) => {
+        console.log(`${index + 1}. ${JSON.stringify(value.label)} (id: ${JSON.stringify(key)}, ` +
+            `slot: ${value.slot}, port: ${JSON.stringify(value.video.destination.sdi.connectors)})`);
+    });
+    const { selection } = await prompt([{ name: "selection", label: "Decoder service number [Enter to skip]: ", trim: true }]);
+    if (!selection) return;
+    const service = candidates[Number(selection) - 1];
+    if (!/^[1-9]\d*$/.test(selection) || !service) throw new Error("Invalid decoder service selection.");
+
+    let temporaryLabel = "BUG decoder test";
+    let suffix = 2;
+    while (services.some(({ value }) => value.label === temporaryLabel)) temporaryLabel = `BUG decoder test ${suffix++}`;
+    const changes = writeChanges(service, sourceChoices(stored), temporaryLabel);
+    console.log(`Selected decoder ${JSON.stringify(service.value.label)} (id: ${JSON.stringify(service.key)}):`);
+    for (const { field, uid, original, next, current, alternate } of changes) {
+        const name = uid === undefined ? field : `${field} (audio ID ${uid})`;
+        const describe = (source) => `${JSON.stringify(source.label ?? source.id)} (id: ${JSON.stringify(source.id)})`;
+        console.log(`- ${name}: ${current ? describe(current) : JSON.stringify(original)} -> ` +
+            `${alternate ? describe(alternate) : JSON.stringify(next)}`);
+    }
+    console.log(
+        "Each setting will be changed, read back, restored and checked again. No shared profiles or inputs will be changed. " +
+        "Do not edit this decoder concurrently. An interruption or disconnect can prevent restoration; " +
+        "check the displayed original values and restore them manually if needed."
+    );
+    const { write } = await prompt([{ name: "write", label: "Run these decoder write tests? [y/N]: ", trim: true }]);
+    if (!/^y(?:es)?$/i.test(write)) return;
+    return {
+        key: service.key,
+        label: service.value.label,
+        slot: service.value.slot,
+        connector: service.value.video.destination.sdi.connectors,
+        changes,
+    };
+}
 
 module.exports = async () => {
     const { host, token } = await connect();
     process.env.APPEAR_X_TEST_HOST = host;
     process.env.APPEAR_X_TEST_TOKEN = token;
+    delete process.env.APPEAR_X_TEST_DECODER_WRITE;
 
     const api = new AppearXAPI({ host });
     api.token = token;
@@ -174,6 +219,31 @@ module.exports = async () => {
         latencySetter: capabilities?.latencySetter || false,
     };
     const saveDiscovery = () => { process.env.APPEAR_X_TEST_DISCOVERY = JSON.stringify(discovery); };
+    if (chassisResult?.some((card) => card.value?.features?.includes("decoder"))) {
+        const chassis = { cards: chassisResult.map(({ value }) => ({
+            value: { slot: value?.slot, features: value?.features },
+        })) };
+        const decoder = await discover("decoder polling", async () => {
+            const stored = await poll(deviceSession(host, token), chassis);
+            return { stored, services: decoderServices(stored) };
+        });
+        if (decoder) {
+            const { stored, services } = decoder;
+            discovery.decoder = {
+                chassis,
+                services: services.length,
+                sdi: services.some(({ value }) => !!value.video?.destination?.sdi),
+                video: stored.get("mpegDecoderServiceStatus").some((entry) =>
+                    entry?.value?.video?.value?.output?.output?.raw?.valid === true),
+                audio: services.some(({ value }) => value.audios?.length > 0),
+                ...inputVariants(stored),
+            };
+            const selection = await confirmDecoderWrites(services, stored);
+            if (selection) process.env.APPEAR_X_TEST_DECODER_WRITE = JSON.stringify(selection);
+        }
+    } else if (chassisResult) {
+        console.log("Decoder device tests skipped: no decoder-capable card found.");
+    }
     saveDiscovery();
 
     console.log(
@@ -186,7 +256,7 @@ module.exports = async () => {
     );
     const { write } = await prompt([{
         name: "write",
-        label: "Run the device write test? [y/N]: ",
+        label: "Run the encoder device write tests? [y/N]: ",
         trim: true,
     }]);
     if (write.toLowerCase() !== "y" && write.toLowerCase() !== "yes") {
