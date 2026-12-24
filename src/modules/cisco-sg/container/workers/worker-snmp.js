@@ -34,6 +34,9 @@ const main = async () => {
         await mongoSingle.clear("pending");
         await mongoSingle.clear("system");
         await mongoSingle.clear("vlans");
+        if ((await mongoSingle.get("model"))?.address !== workerData.address) {
+            await mongoSingle.clear("model");
+        }
 
         // create new snmp session
         const snmpAwait = new SnmpAwait({

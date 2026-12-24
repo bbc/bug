@@ -1,5 +1,5 @@
 const SnmpAwait = require("@core/snmp-await");
-const configGet = require("@core/config-get");
+const ciscoSGWriteConfig = require("@utils/ciscosg-writeconfig");
 const mongoCollection = require("@core/mongo-collection");
 const deviceSetPending = require("@services/device-setpending");
 const logger = require("@core/logger")(module);
@@ -16,10 +16,7 @@ module.exports = async (interfaceId, newName) => {
             throw new Error("interfaceName is required");
         }
 
-        const config = await configGet();
-        if (!config) {
-            throw new Error("failed to load config");
-        }
+        const config = await ciscoSGWriteConfig();
 
         snmpAwait = new SnmpAwait({
             host: config.address,

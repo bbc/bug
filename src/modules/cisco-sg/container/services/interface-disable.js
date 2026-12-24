@@ -1,7 +1,7 @@
 "use strict";
 
 const SnmpAwait = require("@core/snmp-await");
-const configGet = require("@core/config-get");
+const ciscoSGWriteConfig = require("@utils/ciscosg-writeconfig");
 const mongoCollection = require("@core/mongo-collection");
 const deviceSetPending = require("@services/device-setpending");
 const logger = require("@core/logger")(module);
@@ -14,10 +14,7 @@ module.exports = async (interfaceId) => {
             throw new Error("invalid input: interfaceId is required");
         }
 
-        const config = await configGet();
-        if (!config) {
-            throw new Error("failed to load config");
-        }
+        const config = await ciscoSGWriteConfig();
 
         logger.info(`disabling interface ${interfaceId} via SNMP`);
 
