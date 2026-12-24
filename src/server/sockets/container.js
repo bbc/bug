@@ -2,10 +2,11 @@ const getPanel = require("@services/panel-get");
 const getPanelConfig = require("@services/panelconfig-get");
 const logger = require("@core/logger")(module);
 const { io } = require("socket.io-client");
+const isValidPanelId = require("@utils/panel-id-isvalid");
 
-const containerSockets = {};
-const panelTimers = {};
-const enablePanelPoll = {};
+const containerSockets = Object.create(null);
+const panelTimers = Object.create(null);
+const enablePanelPoll = Object.create(null);
 
 // client subscribes to panelID
 // BUG Core opens socket connection to container if not already in existance.
@@ -115,22 +116,23 @@ module.exports = (namespace, socket) => {
 
     // socket-specific listeners
     socket.on("subscribe", async (panelId) => {
-        if (panelId) {
-            // we store this in case the client gets disconnected - it's the last panel id they were looking at
-            lastPanelId = panelId;
-            logger.debug(`socket id ${socket.id} subscribed to panelId ${panelId}`);
-
-            // join the room
-            socket.join(`panelId:${panelId}`);
-
-            // send a new update to the room (cos this client is waiting for it)
-            const newConfig = await wrapPanelConfig(panelId);
-            socket.emit("event", newConfig);
+        // The room's panel ID is also used as the container hostname.
+        if (!isValidPanelId(panelId)) {
+            logger.warning(`Socket ${socket.id} sent an invalid panel ID`);
+            socket.emit("event", { status: "error", message: "Invalid panel ID" });
+            return;
         }
+        lastPanelId = panelId;
+        logger.debug(`socket id ${socket.id} subscribed to panelId ${panelId}`);
+
+        socket.join(`panelId:${panelId}`);
+
+        const newConfig = await wrapPanelConfig(panelId);
+        socket.emit("event", newConfig);
     });
 
     socket.on("unsubscribe", (panelId) => {
-        if (panelId) {
+        if (isValidPanelId(panelId)) {
             // clear socket id from list and check if timer needs stopping
             logger.debug(`socket id ${socket.id} unsubscribed from panelId ${panelId}`);
             socket.leave(`panelId:${panelId}`);

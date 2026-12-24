@@ -5,7 +5,8 @@ import { useSelector } from "react-redux";
 import { faviconNotification } from "./FaviconNotification";
 import { setUseSnackbarRef } from "./snackHelpers"; // Import the setter
 
-const alert = io("/alert");
+// Each login needs a fresh handshake, even though this socket instance is reused.
+const alert = io("/alert", { autoConnect: false, forceNew: true });
 
 const InnerSnackbarConfigurator = (props) => {
     props.setUseSnackbarRef(useSnackbar());
@@ -20,13 +21,19 @@ export function SnackbarConfigurator() {
     const wasEnabled = useRef(false);
     const notificationsEnabled =
         strategies.status === "success" &&
-        (!strategies.data.some((strategy) => strategy.enabled) || (user.status === "success" && user.data?.id != null));
+        (!strategies.data.some((strategy) => strategy.enabled) ||
+            (user.status === "success" && user.data?.id != null && user.data.enabled));
+
+    useEffect(() => {
+        if (!notificationsEnabled && settings.data?.title) {
+            faviconNotification.setOptions({ title: settings.data.title });
+        }
+    }, [notificationsEnabled, settings.data?.title]);
 
     useEffect(() => {
         if (!notificationsEnabled) {
             if (wasEnabled.current) closeSnackbar();
             wasEnabled.current = false;
-            if (settings.data?.title) faviconNotification.setOptions({ title: settings.data.title });
             faviconNotification.clear();
             return;
         }
@@ -36,8 +43,12 @@ export function SnackbarConfigurator() {
             enqueueSnackbar(payload?.message, payload?.options);
         };
         alert.on("event", handleEvent);
-        return () => alert.off("event", handleEvent); // Cleanup prevents memory leaks
-    }, [notificationsEnabled, enqueueSnackbar, closeSnackbar, settings.data?.title]);
+        alert.connect();
+        return () => {
+            alert.off("event", handleEvent);
+            alert.disconnect();
+        };
+    }, [notificationsEnabled, enqueueSnackbar, closeSnackbar]);
 
     return <InnerSnackbarConfigurator setUseSnackbarRef={setUseSnackbarRef} />;
 }
@@ -48,12 +59,14 @@ export const useAlert = () => {
     const panelConfig = useSelector((state) => state?.panelConfig);
 
     return (message, options) => {
-        alert.emit("event", {
-            message,
-            userId: user?.data?.id,
-            panelId: panelConfig?.data?.id,
-            options,
-        });
+        if (alert.connected) {
+            alert.emit("event", {
+                message,
+                userId: user?.data?.id,
+                panelId: panelConfig?.data?.id,
+                options,
+            });
+        }
         const localOptions = { ...options };
         delete localOptions.broadcast;
         enqueueSnackbar(message, localOptions);

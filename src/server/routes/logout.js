@@ -4,6 +4,7 @@ const router = require("express").Router();
 const asyncHandler = require("express-async-handler");
 const hashResponse = require("@core/hash-response");
 const userGet = require("@services/user-get");
+const globalEmitter = require("@utils/globalEmitter");
 
 const logoutAsync = async (req) => {
     if (typeof req?.logout !== "function") {
@@ -43,10 +44,15 @@ router.post(
     "/",
     asyncHandler(async (req, res) => {
         const user = await userGet(req?.user);
+        // Passport regenerates the session during logout; sockets still belong to the old one.
+        const sessionId = req.sessionID;
         let status = null;
 
         try {
             await logoutAsync(req);
+            if (sessionId) {
+                globalEmitter.emit("session-logout", sessionId);
+            }
         } catch (error) {
             status = error;
         }

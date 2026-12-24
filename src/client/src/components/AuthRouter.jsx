@@ -1,6 +1,8 @@
 import PageLogin from "@components/pages/PageLogin";
 import PageRouter from "@components/pages/PageRouter";
 import BugLoading from "@core/BugLoading";
+import PanelListHandler from "@data/PanelListHandler";
+import SettingsHandler from "@data/SettingsHandler";
 import { useSelector } from "react-redux";
 import { BrowserRouter } from "react-router-dom";
 
@@ -13,31 +15,25 @@ const AuthRouter = () => {
         return <BugLoading />;
     }
 
-    // if they're loaded and none enabled, then we're done
     const enabledStrategiesCount = strategies.data.filter((eachStrategy) => eachStrategy.enabled).length;
 
-    if (enabledStrategiesCount === 0) {
-        return (
-            <BrowserRouter>
-                <PageRouter />
-            </BrowserRouter>
-        );
+    if (enabledStrategiesCount > 0) {
+        if (user.status === "idle") {
+            return <BugLoading />;
+        }
+        if (user.data?.id == null || !user.data.enabled) {
+            return <PageLogin />;
+        }
     }
 
-    // if we've got to here, then there must be a strategy enabled
-    if (user.status === "idle") {
-        return <BugLoading />;
-    }
-
-    if (user.data && user.data.id !== null) {
-        return (
-            <BrowserRouter>
-                <PageRouter />
-            </BrowserRouter>
-        );
-    }
-
-    return <PageLogin />;
+    // Start private subscriptions only after login or in intentional no-login mode.
+    return (
+        <BrowserRouter>
+            <SettingsHandler />
+            <PanelListHandler />
+            <PageRouter />
+        </BrowserRouter>
+    );
 };
 
 export default AuthRouter;

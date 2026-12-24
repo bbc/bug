@@ -1,5 +1,5 @@
 jest.mock("@services/panelconfig-get", () => jest.fn());
-jest.mock("@core/logger", () => () => ({ debug: jest.fn() }));
+jest.mock("@core/logger", () => () => ({ debug: jest.fn(), warning: jest.fn() }));
 
 const { EventEmitter } = require("events");
 
@@ -57,6 +57,17 @@ describe("panel config socket", () => {
             message: "Failed to get panel-1 config",
         });
     });
+
+    test.each(["nested/panel", "nested\\panel", ["panel-1"]])(
+        "rejects an invalid panel ID without joining a room or looking up config (%p)",
+        async (panelId) => {
+            await socket.listeners("subscribe")[0](panelId);
+
+            expect(socket.join).not.toHaveBeenCalled();
+            expect(getPanelConfig).not.toHaveBeenCalled();
+            expect(socket.emit).toHaveBeenCalledWith("event", { status: "error", message: "Invalid panel ID" });
+        }
+    );
 
     test("broadcasts changed configurations and stops polling when the room is deleted", async () => {
         getPanelConfig

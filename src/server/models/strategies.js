@@ -19,9 +19,15 @@ async function getStrategies() {
     try {
         return await readJson(filename);
     } catch (err) {
+        // Only a missing file is a first-run case; unreadable settings must not disable login.
+        if (err.code !== "ENOENT") {
+            throw err;
+        }
         try {
             const contents = await readJson(defaultFilename);
-            await writeJson(filename, contents);
+            if (!(await writeJson(filename, contents))) {
+                throw new Error("Failed to initialize security strategies");
+            }
             return contents;
         } catch (writeErr) {
             writeErr.message = `getStrategies: ${writeErr.message}`;
@@ -31,7 +37,7 @@ async function getStrategies() {
     }
 }
 
-exports.list = async function () {
+exports.list = async () => {
     try {
         return await getStrategies();
     } catch (err) {
@@ -41,7 +47,7 @@ exports.list = async function () {
     }
 };
 
-exports.get = async function (type) {
+exports.get = async (type) => {
     try {
         const strategies = await getStrategies();
         const index = await getStrategyIndex(strategies, type);
@@ -54,7 +60,7 @@ exports.get = async function (type) {
     }
 };
 
-exports.delete = async function (type) {
+exports.delete = async (type) => {
     try {
         const strategies = await getStrategies();
         const index = await getStrategyIndex(strategies, type);
@@ -68,9 +74,9 @@ exports.delete = async function (type) {
     }
 };
 
-exports.set = async function (strategy) {
+exports.set = async (strategy) => {
     try {
-        let strategies = await getStrategies();
+        const strategies = await getStrategies();
         const index = await getStrategyIndex(strategies, strategy?.type);
         if (index !== -1) {
             strategies[index] = strategy;
@@ -85,7 +91,7 @@ exports.set = async function (strategy) {
     }
 };
 
-exports.setAll = async function (strategies) {
+exports.setAll = async (strategies) => {
     try {
         return await writeJson(filename, strategies);
     } catch (err) {
@@ -95,9 +101,9 @@ exports.setAll = async function (strategies) {
     }
 };
 
-exports.update = async function (type, strategy) {
+exports.update = async (type, strategy) => {
     try {
-        let strategies = await getStrategies();
+        const strategies = await getStrategies();
         const index = await getStrategyIndex(strategies, type);
         if (index === -1) return null;
         strategies[index] = { ...strategies[index], ...strategy };

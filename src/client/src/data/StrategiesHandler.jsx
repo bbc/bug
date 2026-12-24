@@ -7,7 +7,8 @@ export default function StrategiesHandler() {
     const dispatch = useDispatch();
 
     useEffect(() => {
-        const socket = io("/strategies", {}, false);
+        // Do not let private namespaces reuse a transport opened before login.
+        const socket = io("/strategies", { forceNew: true });
 
         socket.on("event", (result) => {
             const action = strategiesSlice?.actions?.[result?.status];

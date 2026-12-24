@@ -1,19 +1,24 @@
 "use strict";
 
-const { promises: fs } = require("fs");
+const { promises: fs } = require("node:fs");
 const logger = require("@core/logger")(module);
-const path = require("path");
+const path = require("node:path");
 const readJson = require("@core/read-json");
 const writeJson = require("@core/write-json");
 const deleteFile = require("@core/delete-file");
+const isValidPanelId = require("@utils/panel-id-isvalid");
 
 const PANELS_DIR = path.join(__dirname, "..", "..", "..", "config", "panels");
 
 function panelFilename(panelId) {
+    // Require a single filename component for reads, writes, stats, and deletes alike.
+    if (!isValidPanelId(panelId)) {
+        throw new Error("Invalid panel ID");
+    }
     return path.join(PANELS_DIR, `${panelId}.json`);
 }
 
-exports.get = async function (panelId) {
+exports.get = async (panelId) => {
     try {
         return await readJson(panelFilename(panelId));
     } catch (err) {
@@ -23,7 +28,7 @@ exports.get = async function (panelId) {
     }
 };
 
-exports.getChangedDate = async function (panelId) {
+exports.getChangedDate = async (panelId) => {
     try {
         const stats = await fs.stat(panelFilename(panelId));
         return stats.mtime;
@@ -34,7 +39,7 @@ exports.getChangedDate = async function (panelId) {
     }
 };
 
-exports.set = async function (panelConfig) {
+exports.set = async (panelConfig) => {
     try {
         return await writeJson(panelFilename(panelConfig.id), panelConfig);
     } catch (err) {
@@ -44,7 +49,7 @@ exports.set = async function (panelConfig) {
     }
 };
 
-exports.delete = async function (panelId) {
+exports.delete = async (panelId) => {
     try {
         const filename = panelFilename(panelId);
         logger.debug(`deleting file ${filename}`);
@@ -56,7 +61,7 @@ exports.delete = async function (panelId) {
     }
 };
 
-exports.list = async function () {
+exports.list = async () => {
     try {
         const files = await fs.readdir(PANELS_DIR);
         const panelFiles = files.filter(file => file.endsWith(".json"));

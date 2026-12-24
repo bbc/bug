@@ -1,9 +1,10 @@
 const getPanelConfig = require("@services/panelconfig-get");
 const logger = require("@core/logger")(module);
+const isValidPanelId = require("@utils/panel-id-isvalid");
 
-let panelConfigs = {};
-let enablePanelPoll = {};
-let panelTimers = {};
+const panelConfigs = Object.create(null);
+const enablePanelPoll = Object.create(null);
+const panelTimers = Object.create(null);
 
 module.exports = (namespace, socket) => {
     let lastPanelId;
@@ -106,22 +107,24 @@ module.exports = (namespace, socket) => {
     });
 
     socket.on("subscribe", async (panelId) => {
-        if (panelId) {
-            // we store this in case the client gets disconnected - it's the last panel id they were looking at
-            lastPanelId = panelId;
-            logger.debug(`socket id ${socket.id} subscribed to paneId ${panelId}`);
-
-            // join the room
-            socket.join(`panelId:${panelId}`);
-
-            // send a new update to the room (cos this client is waiting for it)
-            const newConfig = await wrapPanelConfig(panelId);
-            socket.emit("event", newConfig);
+        // Joining a new room starts polling, so reject invalid IDs before joining.
+        if (!isValidPanelId(panelId)) {
+            logger.warning(`Socket ${socket.id} sent an invalid panel ID`);
+            socket.emit("event", { status: "error", message: "Invalid panel ID" });
+            return;
         }
+        // we store this in case the client gets disconnected - it's the last panel id they were looking at
+        lastPanelId = panelId;
+        logger.debug(`socket id ${socket.id} subscribed to panelId ${panelId}`);
+
+        socket.join(`panelId:${panelId}`);
+
+        const newConfig = await wrapPanelConfig(panelId);
+        socket.emit("event", newConfig);
     });
 
     socket.on("unsubscribe", async (panelId) => {
-        if (panelId) {
+        if (isValidPanelId(panelId)) {
             // leave the room
             logger.debug(`socket id ${socket.id} unsubscribed from panelId ${panelId}`);
             socket.leave(`panelId:${panelId}`);
