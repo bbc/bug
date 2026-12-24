@@ -11,6 +11,7 @@ import { useSelector } from "react-redux";
 
 export default function ConfigPanel() {
     const panelConfig = useSelector((state) => state.panelConfig);
+    const readOnly = useSelector((state) => state.panel.data?._status?.some(({ key }) => key === "sg200ReadOnly"));
 
     if (panelConfig.status === "loading") {
         return <BugLoading />;
@@ -71,12 +72,13 @@ export default function ConfigPanel() {
                     <BugConfigFormTextField
                         name="username"
                         control={control}
-                        rules={{ required: true }}
+                        rules={{ required: !readOnly }}
+                        disabled={readOnly}
                         fullWidth
                         error={errors?.username}
                         validationResult={validationResults.username}
                         defaultValue={panelConfig.data.username}
-                        supportsValidation
+                        supportsValidation={!readOnly}
                         onChange={(event) => validateServer(event, "username", ["address", "password"])}
                         label="SSH Username"
                     />
@@ -86,12 +88,13 @@ export default function ConfigPanel() {
                     <BugConfigFormPasswordTextField
                         name="password"
                         control={control}
-                        rules={{ required: true }}
+                        rules={{ required: !readOnly }}
+                        disabled={readOnly}
                         fullWidth
                         error={errors?.password}
                         validationResult={validationResults.password}
                         defaultValue={panelConfig.data.password}
-                        supportsValidation
+                        supportsValidation={!readOnly}
                         onChange={(event) => validateServer(event, "password", ["address", "username"])}
                         label="SSH Password"
                     />

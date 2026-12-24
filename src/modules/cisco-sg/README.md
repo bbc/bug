@@ -31,6 +31,7 @@ Status checks include:
 - stale interface, VLAN, and system data detection
 - pending configuration detection
 - password-expired detection
+- switch model detection, with a warning when changes are disabled
 
 SNMP polling operations run one at a time. Each request has a 5-second timeout,
 and each polling operation has a 15-second deadline. Requests are not retried,
@@ -42,7 +43,7 @@ matching the module's existing interface filter.
 PoE polling detects the legacy and newer Cisco PoE MIB layouts.
 The PoE icon is active when the standard PoE detection status reports that the port is delivering power.
 VLAN discovery also uses GETNEXT and stops above VLAN ID 4100.
-System polling uses one GETNEXT probe to detect the VLAN control version.
+System polling records the switch model and uses one GETNEXT probe to detect the VLAN control version on writable models.
 Interface aliases, admin states, PoE admin states, and VLAN memberships are
 reconciled every five minutes; changes made through BUG update the database immediately.
 Tasks that require discovered interfaces or VLANs retry every five seconds until
@@ -87,3 +88,5 @@ This module follows BUG's standard capabilities model. For more information, see
 
 - Create a username and password with write access for SSH actions.
 - Create an SNMP community with write access for monitoring and control.
+
+SG200 models without SSH support are detected automatically and run in read-only mode.

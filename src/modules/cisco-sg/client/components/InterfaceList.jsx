@@ -20,7 +20,11 @@ import AxiosCommand from "@utils/AxiosCommand";
 import AxiosPost from "@utils/AxiosPost";
 import { useAlert } from "@utils/Snackbar";
 import { useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
 export default function InterfaceList({ panelId, stackId = null }) {
+    const readOnly = useSelector((state) =>
+        state.panel.data?._status?.some(({ key }) => key === "sg200ReadOnly")
+    );
     const sendAlert = useAlert();
     const navigate = useNavigate();
     const { renameDialog } = useBugRenameDialog();
@@ -288,7 +292,7 @@ export default function InterfaceList({ panelId, stackId = null }) {
                             <BugApiSwitch
                                 checked={item["admin-state"]}
                                 onChange={(checked) => handleSwitchChanged(checked, item)}
-                                disabled={item._protected}
+                                disabled={readOnly || item._protected}
                             />
                         );
                     },
@@ -307,12 +311,16 @@ export default function InterfaceList({ panelId, stackId = null }) {
                     title: "Name",
                     content: (item) => (
                         <>
-                            <BugTableLinkButton
-                                disabled={item._protected}
-                                onClick={(event) => handleRenameClicked(event, item)}
-                            >
-                                {item.alias ? item.alias : item.description}
-                            </BugTableLinkButton>
+                            {readOnly ? (
+                                item.alias ? item.alias : item.description
+                            ) : (
+                                <BugTableLinkButton
+                                    disabled={item._protected}
+                                    onClick={(event) => handleRenameClicked(event, item)}
+                                >
+                                    {item.alias ? item.alias : item.description}
+                                </BugTableLinkButton>
+                            )}
                             {getItemSubName(item)}
                         </>
                     ),
@@ -327,7 +335,7 @@ export default function InterfaceList({ panelId, stackId = null }) {
                         }
                         return (
                             <BugApiVlanAutocomplete
-                                disabled={item._protected}
+                                disabled={readOnly || item._protected}
                                 options={vlans?.data}
                                 timeout={10000}
                                 taggedValue={item?.["tagged-vlans"]}
@@ -419,7 +427,7 @@ export default function InterfaceList({ panelId, stackId = null }) {
                     icon: (item) => (item._protected ? <CheckIcon fontSize="small" /> : null),
                     onClick: handleProtectClicked,
                 },
-            ]}
+            ].slice(0, readOnly ? 1 : undefined)}
             apiUrl={
                 stackId !== null
                     ? `/container/${panelId}/interface/stack/${stackId}`

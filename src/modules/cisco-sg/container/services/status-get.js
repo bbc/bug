@@ -3,6 +3,7 @@
 const statusCheckCollection = require("@core/status-checkcollection");
 const statusCheckPending = require("@services/status-checkpending");
 const statusCheckPasswordExpired = require("@services/status-checkpasswordexpired");
+const statusCheckModel = require("@services/status-checkmodel");
 const statusGetSystem = require("@services/status-getsystem");
 const { statusCheckHeartbeat } = require("@core/heartbeat");
 
@@ -17,6 +18,7 @@ module.exports = async () => {
             flags: ["restartPanel", "configurePanel"],
         }),
         await statusCheckPending(),
+        await statusCheckModel(),
         await statusCheckPasswordExpired(),
         await statusGetSystem()
     );

@@ -2,6 +2,7 @@ const mockConfigGet = jest.fn();
 const mockConfigPutViaCore = jest.fn();
 
 jest.mock("@core/config-get", () => mockConfigGet);
+jest.mock("@core/mongo-single", () => ({ get: async () => null }));
 jest.mock("@core/config-putviacore", () => mockConfigPutViaCore);
 jest.mock("@core/logger", () => () => ({ info: jest.fn(), error: jest.fn() }));
 

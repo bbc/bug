@@ -18,7 +18,8 @@ parentPort.postMessage({
 const main = async () => {
 	try {
 		if (!workerData?.address || !workerData?.username || !workerData?.password) {
-			throw new Error("missing connection details in workerData");
+			parentPort.ref();
+			return;
 		}
 
 		// Connect to the db
@@ -26,6 +27,12 @@ const main = async () => {
 
 		while (true) {
 			try {
+				if ((await mongoSingle.get("system"))?.sg200) {
+					await mongoSingle.set("passwordexpired", false, 1200000);
+					await delay(pollInterval);
+					continue;
+				}
+
 				await ciscoSGSSH({
 					host: workerData.address,
 					username: workerData.username,
