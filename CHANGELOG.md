@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.124
+
+- 2026-12-24: refactor socket connections to enforce fresh handshakes and improve authorization checks [copilot] (#445) ([7afd8e0](https://github.com/bbc/bug/commit/7afd8e0a2027198eef329cb81e49d07f72c4cbdf))
+
 ### version 3.1.123
 
 - 2026-12-23: [cisco-c1300] fix interface RX/TX stats not showing (BROADCON-2252) [copilot] (#443) ([8aae542](https://github.com/bbc/bug/commit/8aae542144f2ed4d2722beae209e8105871558f0))
