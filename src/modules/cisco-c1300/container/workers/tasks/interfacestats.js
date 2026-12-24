@@ -4,15 +4,14 @@ const delay = require("delay");
 const logger = require("@core/logger")(module);
 const formatBps = require("@core/format-bps");
 
-const convert32BitCounters = (results) => {
-    // older firmware versions of this switch incorrectly report these OIDs as 64 bit even though they are 32 bit
+const convertCounters = (results) => {
+    // depending on firmware, counters arrive as a number or as a big-endian buffer of varying length (4 or 8 bytes)
     const output = {}
     Object.entries(results).forEach(([key, value]) => {
-        if (value.length !== 4) {
-            output[key] = Number.parseInt(value, 10) || 0;
-        }
-        else {
-            output[key] = value.readInt32BE(0)
+        if (Buffer.isBuffer(value)) {
+            output[key] = value.length ? Number(BigInt(`0x${value.toString("hex")}`)) : 0;
+        } else {
+            output[key] = Number(value) || 0;
         }
     });
     return output;
@@ -36,14 +35,14 @@ module.exports = async ({ snmpAwait, interfacesCollection, historyCollection }) 
         oid: "1.3.6.1.2.1.2.2.1.10",
         raw: true
     });
-    const ifInOctets32Bit = convert32BitCounters(ifInOctets);
+    const ifInOctetsConverted = convertCounters(ifInOctets);
     // get subtree of interface output stats
     const ifOutOctets = await snmpAwait.subtree({
         maxRepetitions: 1000,
         oid: "1.3.6.1.2.1.2.2.1.16",
         raw: true
     });
-    const ifOutOctets32Bit = convert32BitCounters(ifOutOctets);
+    const ifOutOctetsConverted = convertCounters(ifOutOctets);
 
     // do this now - in case updating the DB takes a while ...
     const sampleDate = new Date();
@@ -56,8 +55,8 @@ module.exports = async ({ snmpAwait, interfacesCollection, historyCollection }) 
         const fieldsToUpdate = {};
 
         // fetch the values from the SNMP results
-        const inOctets = ifInOctets32Bit[`1.3.6.1.2.1.2.2.1.10.${eachInterface.interfaceId}`];
-        const outOctets = ifOutOctets32Bit[`1.3.6.1.2.1.2.2.1.16.${eachInterface.interfaceId}`];
+        const inOctets = ifInOctetsConverted[`1.3.6.1.2.1.2.2.1.10.${eachInterface.interfaceId}`];
+        const outOctets = ifOutOctetsConverted[`1.3.6.1.2.1.2.2.1.16.${eachInterface.interfaceId}`];
 
         let rxRate = 0;
         let txRate = 0;
@@ -76,6 +75,10 @@ module.exports = async ({ snmpAwait, interfacesCollection, historyCollection }) 
                 rxRate = ((inOctets - eachInterface["in-octets"]) / differenceSeconds) * 8;
             }
         }
+
+        // counter reset or wrap - don't show a negative rate
+        txRate = Math.max(txRate, 0);
+        rxRate = Math.max(rxRate, 0);
 
         // save current values back
         fieldsToUpdate["out-octets"] = outOctets;

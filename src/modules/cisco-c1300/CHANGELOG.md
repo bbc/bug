@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 1.2.34
+
+- 2026-12-23: fix interface RX/TX stats not showing (BROADCON-2252) [copilot] (#443) ([8aae542](https://github.com/bbc/bug/commit/8aae542144f2ed4d2722beae209e8105871558f0))
+
 ### version 1.2.33
 
 - 2026-12-22: appear updates (#437) ([ac3b62a](https://github.com/bbc/bug/commit/ac3b62ae2c5d522d19db27989e608c3ad1dd8796))
