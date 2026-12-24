@@ -11,7 +11,7 @@ import userSlice from "@redux/userSlice";
 import AxiosGet from "@utils/AxiosGet";
 import axios from "axios";
 import React, { useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import useAsyncEffect from "use-async-effect";
 
 const TabPanel = ({ children, value, index }) => {
@@ -57,10 +57,15 @@ export default function PageLogin() {
     const [tabIndex, setTabIndex] = useState(0);
     const [enabledStrategies, setEnabledStrategies] = React.useState([]);
     const [alert, setAlert] = React.useState("");
-    const settings = useSelector((state) => state.settings);
+    const [title, setTitle] = useState("BUG");
 
     useAsyncEffect(async () => {
-        const allStrategies = await AxiosGet(`/api/strategy/safe`);
+        // The private settings socket is not connected on the login screen.
+        const [allStrategies, settings] = await Promise.all([
+            AxiosGet(`/api/strategy/safe`),
+            AxiosGet(`/api/system/settings`),
+        ]);
+        setTitle(settings?.title ?? "BUG");
         setEnabledStrategies(allStrategies.filter((eachStrategy) => eachStrategy.enabled));
         setLoading(false);
     }, []);
@@ -92,173 +97,171 @@ export default function PageLogin() {
     }
 
     return (
-        <>
-            <div style={{ height: "100%", width: "100%", overflow: "auto" }}>
-                <Card
+        <div style={{ height: "100%", width: "100%", overflow: "auto" }}>
+            <Card
+                sx={{
+                    margin: "auto",
+                    marginTop: "4rem",
+                    maxWidth: "620px",
+                    minHeight: "800px",
+                    "@media (max-width:800px)": {
+                        minHeight: "680px",
+                    },
+                    "@media (max-width:624px)": {
+                        marginTop: "0px",
+                        minHeight: "inherit",
+                    },
+                    "@media (max-height:400px) and (max-width:800px)": {
+                        maxWidth: "inherit",
+                        marginTop: "0px",
+                        backgroundColor: "inherit",
+                        minHeight: "inherit",
+                    },
+                }}
+            >
+                <CardContent
                     sx={{
-                        margin: "auto",
-                        marginTop: "4rem",
-                        maxWidth: "620px",
-                        minHeight: "800px",
-                        "@media (max-width:800px)": {
-                            minHeight: "680px",
-                        },
-                        "@media (max-width:624px)": {
-                            marginTop: "0px",
-                            minHeight: "inherit",
-                        },
+                        textAlign: "center",
+                        marginLeft: "16px",
+                        marginRight: "16px",
                         "@media (max-height:400px) and (max-width:800px)": {
-                            maxWidth: "inherit",
-                            marginTop: "0px",
-                            backgroundColor: "inherit",
-                            minHeight: "inherit",
+                            margin: "0px",
+                            padding: "0px",
+                            "&:last-child": {
+                                paddingBottom: "0px",
+                            },
+                        },
+                        "@media (max-width:480px)": {
+                            padding: "8px",
+                            margin: "8px",
                         },
                     }}
                 >
-                    <CardContent
+                    <Grid
+                        container
                         sx={{
-                            textAlign: "center",
-                            marginLeft: "16px",
-                            marginRight: "16px",
+                            justifyContent: "center",
+                            alignItems: "center",
+                            flexDirection: "column",
                             "@media (max-height:400px) and (max-width:800px)": {
-                                margin: "0px",
-                                padding: "0px",
-                                "&:last-child": {
-                                    paddingBottom: "0px",
-                                },
-                            },
-                            "@media (max-width:480px)": {
-                                padding: "8px",
-                                margin: "8px",
+                                alignItems: "flex-start",
+                                flexWrap: "nowrap",
+                                flexDirection: "row",
                             },
                         }}
                     >
                         <Grid
-                            container
                             sx={{
-                                justifyContent: "center",
-                                alignItems: "center",
-                                flexDirection: "column",
                                 "@media (max-height:400px) and (max-width:800px)": {
-                                    alignItems: "flex-start",
-                                    flexWrap: "nowrap",
-                                    flexDirection: "row",
+                                    margin: "16px",
+                                    width: "300px",
                                 },
                             }}
                         >
-                            <Grid
+                            <Box
                                 sx={{
-                                    "@media (max-height:400px) and (max-width:800px)": {
-                                        margin: "16px",
-                                        width: "300px",
-                                    },
-                                }}
-                            >
-                                <Box
-                                    sx={{
-                                        "& .fa-bug": {
-                                            color: "primary.main",
-                                            fontSize: 120,
-                                            padding: "16px",
-                                            "@media (max-width:800px)": {
-                                                fontSize: 100,
-                                                padding: "10px",
-                                            },
-                                            "@media (max-width:600px)": {
-                                                fontSize: 80,
-                                                padding: "8px",
-                                            },
-                                        },
-                                    }}
-                                >
-                                    <FontAwesomeIcon size="lg" icon={faBug} />
-                                </Box>
-                                <Box
-                                    sx={{
-                                        fontSize: "50px",
+                                    "& .fa-bug": {
+                                        color: "primary.main",
+                                        fontSize: 120,
                                         padding: "16px",
-                                        fontWeight: 500,
-                                        marginBottom: "16px",
                                         "@media (max-width:800px)": {
-                                            fontSize: "44px",
-                                            marginBottom: "10px",
+                                            fontSize: 100,
+                                            padding: "10px",
                                         },
                                         "@media (max-width:600px)": {
-                                            fontSize: "32px",
-                                            paddingTop: "8px",
-                                            marginBottom: "8px",
+                                            fontSize: 80,
+                                            padding: "8px",
                                         },
-                                        "@media (max-height:400px) and (max-width:800px)": {
-                                            fontSize: "26px",
-                                            paddingTop: "4px",
-                                        },
-                                    }}
-                                >
-                                    {settings?.data?.title}
-                                </Box>
-                            </Grid>
-                            <Grid
-                                sx={{
-                                    width: "100%",
-                                    "@media (max-height:400px) and (max-width:800px)": {
-                                        backgroundColor: "background.paper",
                                     },
                                 }}
                             >
-                                <Tabs
-                                    sx={{
-                                        backgroundColor: "menu.main",
-                                    }}
-                                    value={tabIndex}
-                                    indicatorColor="primary"
-                                    textColor="primary"
-                                    onChange={handleChange}
-                                    variant={enabledStrategies.length < 4 ? `fullWidth` : `scrollable`}
-                                    scrollButtons={true}
-                                >
-                                    {enabledStrategies.map((eachStrategy, index) => (
-                                        <Tab label={eachStrategy.name} key={index} />
-                                    ))}
-                                </Tabs>
-
-                                {enabledStrategies.map((eachStrategy, index) => (
-                                    <TabPanel key={index} value={tabIndex} index={index}>
-                                        <LoginMethod type={eachStrategy.type} index={index} handleLogin={handleLogin} />
-                                    </TabPanel>
-                                ))}
-                                {alert && (
-                                    <Fade in={alert !== null}>
-                                        <Grid size={{ xs: 12 }}>
-                                            <Alert severity="error">{alert}</Alert>
-                                        </Grid>
-                                    </Fade>
-                                )}
-                            </Grid>
+                                <FontAwesomeIcon size="lg" icon={faBug} />
+                            </Box>
+                            <Box
+                                sx={{
+                                    fontSize: "50px",
+                                    padding: "16px",
+                                    fontWeight: 500,
+                                    marginBottom: "16px",
+                                    "@media (max-width:800px)": {
+                                        fontSize: "44px",
+                                        marginBottom: "10px",
+                                    },
+                                    "@media (max-width:600px)": {
+                                        fontSize: "32px",
+                                        paddingTop: "8px",
+                                        marginBottom: "8px",
+                                    },
+                                    "@media (max-height:400px) and (max-width:800px)": {
+                                        fontSize: "26px",
+                                        paddingTop: "4px",
+                                    },
+                                }}
+                            >
+                                {title}
+                            </Box>
                         </Grid>
-                    </CardContent>
-                </Card>
+                        <Grid
+                            sx={{
+                                width: "100%",
+                                "@media (max-height:400px) and (max-width:800px)": {
+                                    backgroundColor: "background.paper",
+                                },
+                            }}
+                        >
+                            <Tabs
+                                sx={{
+                                    backgroundColor: "menu.main",
+                                }}
+                                value={tabIndex}
+                                indicatorColor="primary"
+                                textColor="primary"
+                                onChange={handleChange}
+                                variant={enabledStrategies.length < 4 ? `fullWidth` : `scrollable`}
+                                scrollButtons={true}
+                            >
+                                {enabledStrategies.map((eachStrategy, index) => (
+                                    <Tab label={eachStrategy.name} key={index} />
+                                ))}
+                            </Tabs>
 
-                <Box
-                    sx={{
-                        margin: "auto",
-                        maxWidth: 620,
-                        fontSize: "1rem",
-                        textAlign: "center",
-                        "@media (max-height:400px) and (max-width:800px)": {
-                            maxWidth: "inherit",
-                            textOverflow: "ellipsis",
-                            overflow: "hidden",
-                            whiteSpace: "nowrap",
-                            fontSize: 15,
-                            "& .MuiBox-root": {
-                                margin: "12px",
-                            },
+                            {enabledStrategies.map((eachStrategy, index) => (
+                                <TabPanel key={index} value={tabIndex} index={index}>
+                                    <LoginMethod type={eachStrategy.type} index={index} handleLogin={handleLogin} />
+                                </TabPanel>
+                            ))}
+                            {alert && (
+                                <Fade in={alert !== null}>
+                                    <Grid size={{ xs: 12 }}>
+                                        <Alert severity="error">{alert}</Alert>
+                                    </Grid>
+                                </Fade>
+                            )}
+                        </Grid>
+                    </Grid>
+                </CardContent>
+            </Card>
+
+            <Box
+                sx={{
+                    margin: "auto",
+                    maxWidth: 620,
+                    fontSize: "1rem",
+                    textAlign: "center",
+                    "@media (max-height:400px) and (max-width:800px)": {
+                        maxWidth: "inherit",
+                        textOverflow: "ellipsis",
+                        overflow: "hidden",
+                        whiteSpace: "nowrap",
+                        fontSize: 15,
+                        "& .MuiBox-root": {
+                            margin: "12px",
                         },
-                    }}
-                >
-                    <BugQuote />
-                </Box>
-            </div>
-        </>
+                    },
+                }}
+            >
+                <BugQuote />
+            </Box>
+        </div>
     );
 }

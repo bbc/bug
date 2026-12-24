@@ -123,10 +123,6 @@ module.exports = (namespace, socket) => {
     });
 
     socket.on("disconnect", () => {
-        // leave the room
-        logger.debug(`socket id ${socket.id} unsubscribed from userId ${userId}`);
-        socket.leave(`userId:${userId}`);
-
         if (lastUserId) {
             // clear socket id from list and check if timer needs stopping
             logger.debug(`socket id ${socket.id} unsubscribed from userId ${lastUserId}`);

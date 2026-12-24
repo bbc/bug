@@ -1,4 +1,4 @@
-const strategyList = require("@services/strategy-list");
+const strategyListSafe = require("@services/strategy-listsafe");
 const logger = require("@core/logger")(module);
 
 let strategies;
@@ -17,7 +17,7 @@ module.exports = (namespace, socket) => {
         try {
             response = {
                 status: "success",
-                data: await strategyList(),
+                data: await strategyListSafe(),
             };
         } catch (error) {
             response = {

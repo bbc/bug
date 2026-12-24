@@ -2,8 +2,6 @@ import AuthRouter from "@components/AuthRouter";
 import { BugConfirmDialogProvider } from "@core/BugConfirmDialog";
 import { BugCustomDialogProvider } from "@core/BugCustomDialog";
 import { BugRenameDialogProvider } from "@core/BugRenameDialog";
-import PanelListHandler from "@data/PanelListHandler";
-import SettingsHandler from "@data/SettingsHandler";
 import StrategiesHandler from "@data/StrategiesHandler";
 import UserHandler from "@data/UserHandler";
 import { CssBaseline, Fade } from "@mui/material";
@@ -46,8 +44,6 @@ const ThemedApp = (props) => {
                                 <CssBaseline />
                                 <UserHandler />
                                 <StrategiesHandler />
-                                <SettingsHandler />
-                                <PanelListHandler />
                                 <ModalProvider>
                                     <AuthRouter />
                                 </ModalProvider>

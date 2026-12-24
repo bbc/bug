@@ -1,9 +1,10 @@
 const panelGet = require("@services/panel-get");
 const logger = require("@core/logger")(module);
 
-let panels = {};
-let enablePanelPoll = {};
-let panelTimers = {};
+const isValidPanelId = require("@utils/panel-id-isvalid");
+const panels = Object.create(null);
+const enablePanelPoll = Object.create(null);
+const panelTimers = Object.create(null);
 
 module.exports = (namespace, socket) => {
     // let lastPanelId;
@@ -107,23 +108,23 @@ module.exports = (namespace, socket) => {
     });
 
     socket.on("subscribe", async (panelId) => {
-        if (panelId) {
-            // we store this in case the client gets disconnected - it's the last panel id they were looking at
-            socket.data.lastPanelId = panelId;
-
-            logger.debug(`socket id ${socket.id} subscribed to panelId ${panelId}`);
-
-            // join the room
-            socket.join(`panelId:${panelId}`);
-
-            // send a new update to the room (cos this client is waiting for it)
-            panels[panelId] = await wrapPanel(panelId);
-            socket.emit("event", panels[panelId]);
+        if (!isValidPanelId(panelId)) {
+            logger.warning(`Socket ${socket.id} sent an invalid panel ID`);
+            socket.emit("event", { status: "error", message: "Invalid panel ID" });
+            return;
         }
+        socket.data.lastPanelId = panelId;
+
+        logger.debug(`socket id ${socket.id} subscribed to panelId ${panelId}`);
+
+        socket.join(`panelId:${panelId}`);
+
+        panels[panelId] = await wrapPanel(panelId);
+        socket.emit("event", panels[panelId]);
     });
 
     socket.on("unsubscribe", async (panelId) => {
-        if (panelId) {
+        if (isValidPanelId(panelId)) {
             // leave the room
             logger.debug(`socket id ${socket.id} unsubscribed from panelId ${panelId}`);
             socket.leave(`panelId:${panelId}`);
