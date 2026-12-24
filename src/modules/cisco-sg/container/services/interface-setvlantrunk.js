@@ -1,6 +1,6 @@
 "use strict";
 
-const configGet = require("@core/config-get");
+const ciscoSGWriteConfig = require("@utils/ciscosg-writeconfig");
 const mongoCollection = require("@core/mongo-collection");
 const ciscoSGSSH = require("@utils/ciscosg-ssh");
 const mongoSingle = require("@core/mongo-single");
@@ -23,10 +23,7 @@ module.exports = async (interfaceId, untaggedVlan = 1, taggedVlans = []) => {
             throw new Error("taggedVlans must be an array");
         }
 
-        const config = await configGet();
-        if (!config) {
-            throw new Error("failed to load config");
-        }
+        const config = await ciscoSGWriteConfig();
 
         logger.info(`setting VLAN ${untaggedVlan} on interface ${interfaceId}`);
 

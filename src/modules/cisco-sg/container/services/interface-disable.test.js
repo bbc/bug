@@ -7,6 +7,7 @@ jest.mock("@core/snmp-await", () => {
     return jest.fn().mockImplementation(() => ({ set: mockSet, close: jest.fn() }));
 });
 jest.mock("@core/config-get", () => mockConfigGet);
+jest.mock("@core/mongo-single", () => ({ get: async () => null }));
 jest.mock("@core/mongo-collection", () => mockMongoCollection);
 jest.mock("@services/device-setpending", () => mockDeviceSetPending);
 jest.mock("@core/logger", () => () => ({ info: jest.fn(), error: jest.fn() }));
