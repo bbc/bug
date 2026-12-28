@@ -36,7 +36,9 @@ export default function InterfaceTabDetails({ panelId, interfaceId }) {
                     { name: "Untagged VLAN", value: iface.data?.["untagged-vlan"] },
                     {
                         name: "Tagged VLANs",
-                        value: iface.data?.["tagged-vlans"] ? iface.data?.["tagged-vlans"].join(", ") : "",
+                        value: Array.isArray(iface.data?.["tagged-vlans"])
+                            ? iface.data["tagged-vlans"].join(", ")
+                            : iface.data?.["tagged-vlans"],
                     },
                 ]}
             />
