@@ -1,5 +1,9 @@
 ## Changelog
 
+### version 3.1.125
+
+- 2026-12-29: Bump the dependencies group with 4 updates (#450) ([6cd5aea](https://github.com/bbc/bug/commit/6cd5aea55fcfea9771a0ec0934ada58bf69ceb2f))
+
 ### version 3.1.124
 
 - 2026-12-24: refactor socket connections to enforce fresh handshakes and improve authorization checks [copilot] (#445) ([7afd8e0](https://github.com/bbc/bug/commit/7afd8e0a2027198eef329cb81e49d07f72c4cbdf))
