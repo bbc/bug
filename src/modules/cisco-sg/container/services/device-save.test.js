@@ -5,6 +5,7 @@ const mockConfigGet = jest.fn();
 const mockDeviceSetPending = jest.fn(async () => undefined);
 
 jest.mock("@core/config-get", () => mockConfigGet);
+jest.mock("@core/mongo-single", () => ({ get: async () => null }));
 jest.mock("@services/device-setpending", () => mockDeviceSetPending);
 
 const deviceSave = require("./device-save");

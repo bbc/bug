@@ -1,4 +1,4 @@
-const configGet = require("@core/config-get");
+const ciscoSGWriteConfig = require("@utils/ciscosg-writeconfig");
 const configPutViaCore = require("@core/config-putviacore");
 const logger = require("@core/logger")(module);
 
@@ -8,10 +8,7 @@ module.exports = async (interfaceId) => {
             throw new Error("interfaceId is required");
         }
 
-        const config = await configGet();
-        if (!config) {
-            throw new Error("failed to load config");
-        }
+        const config = await ciscoSGWriteConfig();
 
         if (config.protectedInterfaces.includes(interfaceId)) {
             logger.info(`interface ${interfaceId} already protected`);

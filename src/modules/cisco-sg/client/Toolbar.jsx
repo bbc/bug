@@ -12,9 +12,10 @@ export default function Toolbar({ panelId, ...props }) {
     const sendAlert = useAlert();
     const panelConfig = useSelector((state) => state.panelConfig);
     const panel = useSelector((state) => state.panel);
+    const readOnly = panel.data?._status?.some(({ key }) => key === "sg200ReadOnly");
 
     const pending = useApiPoller({
-        url: `/container/${panelId}/pending/`,
+        url: readOnly ? null : `/container/${panelId}/pending/`,
         interval: 1000,
     });
 
@@ -63,6 +64,17 @@ export default function Toolbar({ panelId, ...props }) {
     );
 
     const menuItems = () => {
+        const launch = (
+            <MenuItem key="launch" onClick={handleLaunchClicked}>
+                <ListItemIcon>
+                    <LaunchIcon fontSize="small" />
+                </ListItemIcon>
+                <ListItemText primary="Launch device webpage" />
+            </MenuItem>
+        );
+        if (readOnly) {
+            return [launch];
+        }
         return [
             <MenuItem key="save" disabled={!isPending} onClick={handleSave}>
                 <ListItemIcon>
@@ -71,16 +83,11 @@ export default function Toolbar({ panelId, ...props }) {
                 <ListItemText primary="Save Changes" />
             </MenuItem>,
             <Divider key="divider" />,
-            <MenuItem key="launch" onClick={handleLaunchClicked}>
-                <ListItemIcon>
-                    <LaunchIcon fontSize="small" />
-                </ListItemIcon>
-                <ListItemText primary="Launch device webpage" />
-            </MenuItem>,
+            launch,
         ];
     };
 
-    toolbarProps["buttons"] = buttons();
+    toolbarProps["buttons"] = readOnly ? null : buttons();
     toolbarProps["menuItems"] = menuItems();
     toolbarProps["onClick"] = null;
     return <BugToolbarWrapper {...toolbarProps} />;

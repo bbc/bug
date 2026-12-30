@@ -1,16 +1,13 @@
 "use strict";
 
 const ciscoSGSSH = require("@utils/ciscosg-ssh");
-const configGet = require("@core/config-get");
+const ciscoSGWriteConfig = require("@utils/ciscosg-writeconfig");
 const deviceSetPending = require("@services/device-setpending");
 const logger = require("@core/logger")(module);
 
 module.exports = async () => {
     try {
-        const config = await configGet();
-        if (!config) {
-            throw new Error("failed to load config");
-        }
+        const config = await ciscoSGWriteConfig();
 
         logger.info("saving device config ...");
 

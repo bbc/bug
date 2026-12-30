@@ -13,6 +13,7 @@ const mockMongoCollection = jest.fn();
 const mockDeviceSetPending = jest.fn(async () => undefined);
 
 jest.mock("@core/config-get", () => mockConfigGet);
+jest.mock("@core/mongo-single", () => ({ get: async () => null }));
 jest.mock("@core/mongo-collection", () => mockMongoCollection);
 jest.mock("@services/device-setpending", () => mockDeviceSetPending);
 jest.mock("@core/logger", () => () => ({ info: jest.fn(), error: jest.fn() }));

@@ -20,7 +20,11 @@ import AxiosCommand from "@utils/AxiosCommand";
 import AxiosPost from "@utils/AxiosPost";
 import { useAlert } from "@utils/Snackbar";
 import { useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
 export default function InterfaceList({ panelId, stackId = null }) {
+    const readOnly = useSelector((state) =>
+        state.panel.data?._status?.some(({ key }) => key === "sg200ReadOnly")
+    );
     const sendAlert = useAlert();
     const navigate = useNavigate();
     const { renameDialog } = useBugRenameDialog();
@@ -288,7 +292,7 @@ export default function InterfaceList({ panelId, stackId = null }) {
                             <BugApiSwitch
                                 checked={item["admin-state"]}
                                 onChange={(checked) => handleSwitchChanged(checked, item)}
-                                disabled={item._protected}
+                                disabled={readOnly || item._protected}
                             />
                         );
                     },
@@ -307,12 +311,16 @@ export default function InterfaceList({ panelId, stackId = null }) {
                     title: "Name",
                     content: (item) => (
                         <>
-                            <BugTableLinkButton
-                                disabled={item._protected}
-                                onClick={(event) => handleRenameClicked(event, item)}
-                            >
-                                {item.alias ? item.alias : item.description}
-                            </BugTableLinkButton>
+                            {readOnly ? (
+                                item.alias ? item.alias : item.description
+                            ) : (
+                                <BugTableLinkButton
+                                    disabled={item._protected}
+                                    onClick={(event) => handleRenameClicked(event, item)}
+                                >
+                                    {item.alias ? item.alias : item.description}
+                                </BugTableLinkButton>
+                            )}
                             {getItemSubName(item)}
                         </>
                     ),
@@ -327,7 +335,7 @@ export default function InterfaceList({ panelId, stackId = null }) {
                         }
                         return (
                             <BugApiVlanAutocomplete
-                                disabled={item._protected}
+                                disabled={readOnly || item._protected}
                                 options={vlans?.data}
                                 timeout={10000}
                                 taggedValue={item?.["tagged-vlans"]}
@@ -385,7 +393,7 @@ export default function InterfaceList({ panelId, stackId = null }) {
                 },
                 {
                     title: "Rename",
-                    disabled: (item) => item._protected,
+                    disabled: (item) => readOnly || item._protected,
                     icon: <EditIcon fontSize="small" />,
                     onClick: handleRenameClicked,
                 },
@@ -394,13 +402,13 @@ export default function InterfaceList({ panelId, stackId = null }) {
                 },
                 {
                     title: "Enable",
-                    disabled: (item) => item["admin-state"] || item._protected,
+                    disabled: (item) => readOnly || item["admin-state"] || item._protected,
                     icon: <ToggleOnIcon fontSize="small" />,
                     onClick: handleEnableClicked,
                 },
                 {
                     title: "Disable",
-                    disabled: (item) => !item["admin-state"] || item._protected,
+                    disabled: (item) => readOnly || !item["admin-state"] || item._protected,
                     icon: <ToggleOffIcon fontSize="small" />,
                     onClick: handleDisableClicked,
                 },
@@ -409,13 +417,13 @@ export default function InterfaceList({ panelId, stackId = null }) {
                 },
                 {
                     title: "POE",
-                    disabled: (item) => !item?.["poe-available"],
+                    disabled: (item) => readOnly || !item?.["poe-available"],
                     icon: (item) => (item?.["poe-admin-enable"] ? <CheckIcon fontSize="small" /> : null),
                     onClick: handlePoeClicked,
                 },
                 {
                     title: "Protect",
-                    disabled: (item) => item._protected && !item._allowunprotect,
+                    disabled: (item) => readOnly || (item._protected && !item._allowunprotect),
                     icon: (item) => (item._protected ? <CheckIcon fontSize="small" /> : null),
                     onClick: handleProtectClicked,
                 },

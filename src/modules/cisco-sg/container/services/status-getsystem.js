@@ -23,10 +23,9 @@ module.exports = async () => {
         }
 
         let description = dbSystem.description;
-        const match = description.match(/SG[A-Z0-9-]*/i);
 
-        if (match) {
-            description = `Switch model ${match[0]} active and running`;
+        if (dbSystem.model) {
+            description = `Switch model ${dbSystem.model} active and running`;
         }
 
         return new StatusItem({
